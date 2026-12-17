@@ -2,10 +2,19 @@
 
 SafeCare is a telehealth and specialist care booking platform built for patients, doctors, and clinic administrators. It streamlines specialist discovery, verified doctor profiles, transparent consultation fees, secure authentication, and care coordination in one modern web application.
 
-## Live URL
+## Live Links & Repositories
 
-- **Production Site:** `TBD (Deployment pending)`
-- **Production API:** `TBD (Deployment pending)`
+- **Live Website:** https://safecare-health.vercel.app
+- **Client Repository:** https://github.com/nahiyandev/safecare-client
+- **Server Repository:** https://github.com/nahiyandev/safecare-server
+
+### Demo Test Accounts
+
+| Role            | Email                  | Password      |
+| --------------- | ---------------------- | ------------- |
+| Admin           | `admin@safecare.com`   | `Admin@1234`  |
+| Doctor/Operator | `doctor@safecare.com`  | `Doctor@1234` |
+| Patient         | `patient@safecare.com` | `Patient@1234`|
 
 ## Tech Stack
 
@@ -108,6 +117,14 @@ Guarded by `ProtectedRoute` (`allowedRoles={["admin"]}`), so patients and operat
    ```
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Deployment (Vercel)
+
+1. Import `nahiyandev/safecare-client` in Vercel (Next.js preset).
+2. Configure environment variables in Vercel Project Settings:
+   - `NEXT_PUBLIC_API_URL` — your deployed Render API URL
+   - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — Google OAuth Web Client ID (with `http://localhost:3000` and `https://safecare-health.vercel.app` added to Authorized JavaScript origins)
+3. Deploy to `https://safecare-health.vercel.app`.
 
 ## Test Credentials
 
