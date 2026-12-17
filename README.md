@@ -59,6 +59,15 @@ Guarded by `ProtectedRoute` (`allowedRoles={["operator"]}`), so patients and adm
 - **Patient Queue (`/dashboard/operator/patients`):** Incoming appointments grouped by date with status filters, Confirm (`Pending` → `Confirmed`) and Mark Completed (`Confirmed` → `Completed`) actions, plus an inline digital prescription composer and printable on-screen prescription card for completed visits.
 - **Earnings (`/dashboard/operator/earnings`):** Total revenue, monthly revenue, completed consultations, average rating, and a daily breakdown of completed paid visits with honest empty states.
 
+### Admin Dashboard (`/dashboard/admin`)
+
+Guarded by `ProtectedRoute` (`allowedRoles={["admin"]}`), so patients and operators never see platform administration data:
+
+- **Admin Overview (`/dashboard/admin`):** Global MongoDB-aggregated metrics (Total Users & role breakdown, Verified Doctors, Pending Verifications, Total & Active Appointments, Total Revenue in Taka), Top Specialties list, and recent pending verifications with quick Approve/Reject actions.
+- **Doctor Verification (`/dashboard/admin/verification`):** Searchable queue of pending operators with full license and clinic details, Approve action (immediately publishes the specialist to `/doctors`), and Reject action with inline reason input.
+- **User Management (`/dashboard/admin/users`):** Paginated directory of all accounts with role filter and search, role management (with inline second confirmation before promoting to Admin and self-protection on the admin's own row), and Suspend/Reactivate toggles.
+- **Transaction Audit (`/dashboard/admin/transactions`):** Filterable, paginated platform-wide payment audit table showing honest empty states before payments occur.
+
 ## Authentication & Session Persistence
 
 - On login or registration, the 7-day JWT returned by the API is stored in `localStorage` under `safecare_token`.
