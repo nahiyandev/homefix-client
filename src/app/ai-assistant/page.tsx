@@ -288,96 +288,118 @@ export default function AiHealthAssistantPage() {
                           {reply.summary}
                         </p>
 
+                        {/* DB-grounded account details (when user asks about own appointments/payments/earnings) */}
+                        {reply.accountDetails && reply.accountDetails.length > 0 ? (
+                          <div className="space-y-1.5 rounded-xl border border-teal-200 bg-teal-50/50 p-3.5">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
+                              Your SafeCare Records
+                            </h3>
+                            <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-800">
+                              {reply.accountDetails.map((detail, idx) => (
+                                <li key={idx}>{detail}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+
                         {/* Possible Areas */}
-                        <div className="space-y-1.5">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                            What This May Relate To (General Possibilities)
-                          </h3>
-                          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
-                            {reply.possibleAreas.map((area, idx) => (
-                              <li key={idx}>{area}</li>
-                            ))}
-                          </ul>
-                        </div>
+                        {reply.possibleAreas.length > 0 ? (
+                          <div className="space-y-1.5">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
+                              What This May Relate To (General Possibilities)
+                            </h3>
+                            <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+                              {reply.possibleAreas.map((area, idx) => (
+                                <li key={idx}>{area}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
 
                         {/* Self-care steps */}
-                        <div className="space-y-1.5">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                            Safe Self-Care Steps
-                          </h3>
-                          <ul className="space-y-1.5">
-                            {reply.selfCare.map((step, idx) => (
-                              <li
-                                key={idx}
-                                className="flex items-start gap-2 text-sm text-slate-700"
-                              >
-                                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                                <span>{step}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                        {reply.selfCare.length > 0 ? (
+                          <div className="space-y-1.5">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
+                              Safe Self-Care Steps
+                            </h3>
+                            <ul className="space-y-1.5">
+                              {reply.selfCare.map((step, idx) => (
+                                <li
+                                  key={idx}
+                                  className="flex items-start gap-2 text-sm text-slate-700"
+                                >
+                                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-teal-600" />
+                                  <span>{step}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
 
                         {/* Warning Signs */}
-                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-900">
-                            <AlertTriangle className="size-4 text-amber-600" />
-                            Warning Signs — Seek Urgent Care If You Notice
+                        {reply.warningSigns.length > 0 ? (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-900">
+                              <AlertTriangle className="size-4 text-amber-600" />
+                              Warning Signs — Seek Urgent Care If You Notice
+                            </div>
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-amber-950">
+                              {reply.warningSigns.map((flag, idx) => (
+                                <li key={idx}>{flag}</li>
+                              ))}
+                            </ul>
                           </div>
-                          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-amber-950">
-                            {reply.warningSigns.map((flag, idx) => (
-                              <li key={idx}>{flag}</li>
-                            ))}
-                          </ul>
-                        </div>
+                        ) : null}
 
                         {/* Suggested Verified Specialists */}
-                        <div className="space-y-2.5 border-t border-slate-200 pt-3.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                              See a Verified Specialist
-                            </h3>
-                            <div className="flex flex-wrap gap-1.5">
-                              {reply.suggestedSpecialties.map((dept) => (
-                                <Link
-                                  key={dept}
-                                  href={`/doctors?department=${encodeURIComponent(dept)}`}
-                                  className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
-                                >
-                                  {dept}
-                                </Link>
-                              ))}
+                        {reply.suggestedSpecialties.length > 0 ? (
+                          <div className="space-y-2.5 border-t border-slate-200 pt-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
+                                See a Verified Specialist
+                              </h3>
+                              <div className="flex flex-wrap gap-1.5">
+                                {reply.suggestedSpecialties.map((dept) => (
+                                  <Link
+                                    key={dept}
+                                    href={`/doctors?department=${encodeURIComponent(dept)}`}
+                                    className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
+                                  >
+                                    {dept}
+                                  </Link>
+                                ))}
+                              </div>
                             </div>
-                          </div>
 
-                          {msg.loadingSpecialists ? (
-                            <div className="space-y-2">
-                              <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
-                              <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
-                            </div>
-                          ) : msg.specialists && msg.specialists.length > 0 ? (
-                            <div className="space-y-2.5">
-                              {msg.specialists.map((doctor) => (
-                                <SpecialistSuggestionCard
-                                  key={doctor.id}
-                                  doctor={doctor}
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-                              <span>
-                                Browse all verified specialists in these
-                                departments.
-                              </span>
-                              <Link href="/doctors">
-                                <Button type="button" size="xs" variant="outline">
-                                  All Doctors
-                                </Button>
-                              </Link>
-                            </div>
-                          )}
-                        </div>
+                            {msg.loadingSpecialists ? (
+                              <div className="space-y-2">
+                                <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
+                                <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
+                              </div>
+                            ) : msg.specialists && msg.specialists.length > 0 ? (
+                              <div className="space-y-2.5">
+                                {msg.specialists.map((doctor) => (
+                                  <SpecialistSuggestionCard
+                                    key={doctor.id}
+                                    doctor={doctor}
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+                                <span>
+                                  Browse all verified specialists in these
+                                  departments.
+                                </span>
+                                <Link href="/doctors">
+                                  <Button type="button" size="xs" variant="outline">
+                                    All Doctors
+                                  </Button>
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+                        ) : null}
 
                         {/* Disclaimer in every assistant reply */}
                         <p className="border-t border-slate-200 pt-2.5 text-[11px] leading-relaxed text-slate-500">

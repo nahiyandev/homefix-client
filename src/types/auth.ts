@@ -446,6 +446,7 @@ export interface AiStructuredReply {
   isEmergency: boolean;
   urgentWarning?: string;
   summary: string;
+  accountDetails?: string[];
   possibleAreas: string[];
   selfCare: string[];
   warningSigns: string[];
