@@ -1,5 +1,6 @@
 import type {
   AdminAnalyticsResponse,
+  AdminContactsResponse,
   AdminTransactionsResponse,
   AdminUsersResponse,
   AiChatHistoryItem,
@@ -10,10 +11,16 @@ import type {
   AvatarUploadResponse,
   CreateAppointmentPayload,
   CreateAppointmentResponse,
+  CreateContactPayload,
+  CreateContactResponse,
+  CreateReviewPayload,
+  CreateReviewResponse,
+  DepartmentsResponse,
   Doctor,
   DoctorAppointmentsResponse,
   DoctorPublicSlotsResponse,
   DoctorQueryParams,
+  DoctorReviewsResponse,
   DoctorsResponse,
   FeaturedDoctorsResponse,
   InitiatePaymentResponse,
@@ -24,6 +31,8 @@ import type {
   PendingDoctorsResponse,
   PrescriptionResponse,
   ProfileUpdatePayload,
+  PublicAnalyticsResponse,
+  PublicReviewsResponse,
   RegisterPayload,
   SingleAppointmentResponse,
   SingleDoctorAppointmentResponse,
@@ -159,10 +168,23 @@ export const doctorApi = {
       method: "GET",
     }),
 
+  departments: () =>
+    apiFetch<DepartmentsResponse>("/api/departments", {
+      method: "GET",
+    }),
+
   getById: (id: string) =>
     apiFetch<SingleDoctorResponse>(`/api/doctors/${encodeURIComponent(id)}`, {
       method: "GET",
     }),
+
+  reviews: (doctorId: string) =>
+    apiFetch<DoctorReviewsResponse>(
+      `/api/doctors/${encodeURIComponent(doctorId)}/reviews`,
+      {
+        method: "GET",
+      }
+    ),
 
   slots: (doctorId: string, date?: string) => {
     const qs = date ? `?date=${encodeURIComponent(date)}` : "";
@@ -430,6 +452,17 @@ export const adminApi = {
       { method: "GET" }
     );
   },
+
+  contacts: (params?: { page?: number; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return apiFetch<AdminContactsResponse>(
+      `/api/admin/contacts${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  },
 };
 
 export const aiApi = {
@@ -472,4 +505,32 @@ export const wishlistApi = {
         method: "DELETE",
       }
     ),
+};
+
+export const reviewApi = {
+  create: (payload: CreateReviewPayload) =>
+    apiFetch<CreateReviewResponse>("/api/reviews", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  publicList: () =>
+    apiFetch<PublicReviewsResponse>("/api/reviews/public", {
+      method: "GET",
+    }),
+};
+
+export const analyticsApi = {
+  public: () =>
+    apiFetch<PublicAnalyticsResponse>("/api/analytics/public", {
+      method: "GET",
+    }),
+};
+
+export const contactApi = {
+  submit: (payload: CreateContactPayload) =>
+    apiFetch<CreateContactResponse>("/api/contact", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

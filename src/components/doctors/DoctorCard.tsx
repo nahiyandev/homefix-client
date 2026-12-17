@@ -85,11 +85,20 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
             ) : null}
 
             <div className="flex items-center gap-1 pt-0.5 text-xs text-slate-600">
-              <Star className="size-3.5 fill-amber-400 text-amber-400" />
-              <span className="font-semibold text-slate-800">
-                {doctor.rating.toFixed(1)}
-              </span>
-              <span>({doctor.totalReviews} reviews)</span>
+              {doctor.reviewCount > 0 && doctor.averageRating !== null ? (
+                <>
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                  <span className="font-semibold text-slate-800">
+                    {doctor.averageRating.toFixed(1)}
+                  </span>
+                  <span>
+                    ({doctor.reviewCount}{" "}
+                    {doctor.reviewCount === 1 ? "review" : "reviews"})
+                  </span>
+                </>
+              ) : (
+                <span className="text-slate-500">No ratings yet</span>
+              )}
             </div>
           </div>
         </div>

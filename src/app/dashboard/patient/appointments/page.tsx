@@ -6,10 +6,12 @@ import {
   ArrowRight,
   Building2,
   CalendarClock,
+  CheckCircle2,
   Clock,
   CreditCard,
   Download,
   Loader2,
+  Star,
   Stethoscope,
   XCircle,
 } from "lucide-react";
@@ -22,7 +24,8 @@ import {
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
+import { Label } from "@/components/ui/label";
+import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
 import type { Appointment } from "@/types/auth";
 
 export default function PatientAppointmentsPage() {
@@ -33,6 +36,10 @@ export default function PatientAppointmentsPage() {
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
     string | null
   >(null);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewFeedback, setReviewFeedback] = useState<string>("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -129,6 +136,46 @@ export default function PatientAppointmentsPage() {
     }
   };
 
+  const openReviewForm = (appointmentId: string) => {
+    setReviewingId((prev) => (prev === appointmentId ? null : appointmentId));
+    setReviewRating(5);
+    setReviewFeedback("");
+  };
+
+  const handleSubmitReview = async (appointmentId: string) => {
+    if (reviewFeedback.trim().length < 3) {
+      toast.error("Please write a short feedback note before submitting.");
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      await reviewApi.create({
+        appointmentId,
+        rating: reviewRating,
+        feedback: reviewFeedback.trim(),
+      });
+
+      setAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? { ...item, hasReviewed: true } : item
+        )
+      );
+      setReviewingId(null);
+      setReviewFeedback("");
+      setReviewRating(5);
+      toast.success("Thank you! Your review has been published.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to submit your review."
+      );
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   const renderAppointmentCard = (appointment: Appointment, canCancel: boolean) => {
     const isCancelling = cancellingId === appointment.id;
     const isPaying = payingId === appointment.id;
@@ -136,128 +183,224 @@ export default function PatientAppointmentsPage() {
     const canPay =
       appointment.status === "Pending" && appointment.paymentStatus !== "Paid";
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
+    const canLeaveReview =
+      appointment.status === "Completed" && !appointment.hasReviewed;
+    const isReviewOpen = reviewingId === appointment.id;
 
     return (
       <Card
         key={appointment.id}
         className="border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-sm"
       >
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3.5">
-            <DoctorAvatar
-              name={appointment.doctor?.name || "Specialist"}
-              src={appointment.doctor?.profileImage}
-              size="md"
-            />
+        <CardContent className="space-y-4 p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3.5">
+              <DoctorAvatar
+                name={appointment.doctor?.name || "Specialist"}
+                src={appointment.doctor?.profileImage}
+                size="md"
+              />
 
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-slate-900">
-                  {appointment.doctor?.name || "Assigned Specialist"}
-                </h3>
-                <AppointmentStatusBadge status={appointment.status} />
-                <PaymentStatusBadge status={appointment.paymentStatus} />
-              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-semibold text-slate-900">
+                    {appointment.doctor?.name || "Assigned Specialist"}
+                  </h3>
+                  <AppointmentStatusBadge status={appointment.status} />
+                  <PaymentStatusBadge status={appointment.paymentStatus} />
+                  {appointment.status === "Completed" &&
+                  appointment.hasReviewed ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                      <CheckCircle2 className="size-3" />
+                      Reviewed
+                    </span>
+                  ) : null}
+                </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-                {appointment.doctor?.department ? (
-                  <span className="font-medium text-teal-700">
-                    {appointment.doctor.department}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                  {appointment.doctor?.department ? (
+                    <span className="font-medium text-teal-700">
+                      {appointment.doctor.department}
+                    </span>
+                  ) : null}
+                  {appointment.doctor?.clinic ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                      <Building2 className="size-3.5 text-teal-600" />
+                      {appointment.doctor.clinic}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarClock className="size-3.5 text-teal-600" />
+                    {formatDate(appointment.date)}
                   </span>
-                ) : null}
-                {appointment.doctor?.clinic ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                    <Building2 className="size-3.5 text-teal-600" />
-                    {appointment.doctor.clinic}
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="size-3.5 text-teal-600" />
+                    {appointment.slotTime}
                   </span>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarClock className="size-3.5 text-teal-600" />
-                  {formatDate(appointment.date)}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-3.5 text-teal-600" />
-                  {appointment.slotTime}
-                </span>
-                <span className="font-semibold text-teal-800">
-                  ৳{appointment.consultationFee.toLocaleString()}
-                </span>
+                  <span className="font-semibold text-teal-800">
+                    ৳{appointment.consultationFee.toLocaleString()}
+                  </span>
+                </div>
               </div>
             </div>
+
+            {canCancel || canPay || canDownloadInvoice || canLeaveReview ? (
+              <div className="flex flex-wrap shrink-0 items-center gap-2 sm:self-center">
+                {canLeaveReview ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openReviewForm(appointment.id)}
+                    className="gap-1.5 border-amber-200 text-amber-800 hover:bg-amber-50"
+                  >
+                    <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                    {isReviewOpen ? "Close Review" : "Leave a Review"}
+                  </Button>
+                ) : null}
+
+                {canDownloadInvoice ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={isDownloading}
+                    onClick={() => handleDownloadInvoice(appointment.id)}
+                    className="gap-1.5"
+                  >
+                    {isDownloading ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Invoice...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="size-3.5 text-teal-600" />
+                        Download Invoice
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+
+                {canPay ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isPaying || isCancelling}
+                    onClick={() => handlePayNow(appointment.id)}
+                    className="gap-1.5"
+                  >
+                    {isPaying ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Redirecting...
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="size-3.5" />
+                        Pay Now
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+
+                {canCancel ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isCancelling || isPaying}
+                    onClick={() => handleCancel(appointment.id)}
+                    className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    {isCancelling ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Cancelling...
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="size-3.5" />
+                        Cancel
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
-          {canCancel || canPay || canDownloadInvoice ? (
-            <div className="flex flex-wrap shrink-0 items-center gap-2 sm:self-center">
-              {canDownloadInvoice ? (
+          {isReviewOpen ? (
+            <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-sm font-semibold text-slate-900">
+                  Rate your consultation with{" "}
+                  {appointment.doctor?.name || "this specialist"}
+                </Label>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((starValue) => (
+                    <button
+                      key={starValue}
+                      type="button"
+                      aria-label={`Rate ${starValue} out of 5`}
+                      disabled={submittingReview}
+                      onClick={() => setReviewRating(starValue)}
+                      className="rounded p-1 transition-transform hover:scale-110"
+                    >
+                      <Star
+                        className={`size-5 ${
+                          starValue <= reviewRating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-slate-300"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-1 text-xs font-medium text-slate-600">
+                    {reviewRating} / 5
+                  </span>
+                </div>
+              </div>
+
+              <textarea
+                rows={3}
+                placeholder="Share your experience with this specialist..."
+                value={reviewFeedback}
+                onChange={(e) => setReviewFeedback(e.target.value)}
+                disabled={submittingReview}
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+
+              <div className="flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  disabled={isDownloading}
-                  onClick={() => handleDownloadInvoice(appointment.id)}
+                  variant="ghost"
+                  disabled={submittingReview}
+                  onClick={() => setReviewingId(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={submittingReview}
+                  onClick={() => void handleSubmitReview(appointment.id)}
                   className="gap-1.5"
                 >
-                  {isDownloading ? (
+                  {submittingReview ? (
                     <>
                       <Loader2 className="size-3.5 animate-spin" />
-                      Invoice...
+                      Submitting...
                     </>
                   ) : (
-                    <>
-                      <Download className="size-3.5 text-teal-600" />
-                      Download Invoice
-                    </>
+                    "Submit Review"
                   )}
                 </Button>
-              ) : null}
-
-              {canPay ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isPaying || isCancelling}
-                  onClick={() => handlePayNow(appointment.id)}
-                  className="gap-1.5"
-                >
-                  {isPaying ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Redirecting...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="size-3.5" />
-                      Pay Now
-                    </>
-                  )}
-                </Button>
-              ) : null}
-
-              {canCancel ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isCancelling || isPaying}
-                  onClick={() => handleCancel(appointment.id)}
-                  className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                >
-                  {isCancelling ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Cancelling...
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="size-3.5" />
-                      Cancel
-                    </>
-                  )}
-                </Button>
-              ) : null}
+              </div>
             </div>
           ) : null}
         </CardContent>

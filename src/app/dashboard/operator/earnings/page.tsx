@@ -74,8 +74,16 @@ export default function OperatorEarningsPage() {
     },
     {
       label: "Average Rating",
-      value: `${(analytics?.averageRating ?? 0).toFixed(1)} / 5.0`,
-      note: "Patient feedback score",
+      value:
+        analytics &&
+        analytics.reviewCount > 0 &&
+        analytics.averageRating !== null
+          ? `${analytics.averageRating.toFixed(1)} / 5.0`
+          : "No ratings yet",
+      note:
+        analytics && analytics.reviewCount > 0
+          ? `Based on ${analytics.reviewCount} patient ${analytics.reviewCount === 1 ? "review" : "reviews"}`
+          : "Reviews appear after patients rate completed visits",
       icon: Star,
       accent: "bg-amber-50 text-amber-700",
     },

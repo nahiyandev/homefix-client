@@ -17,8 +17,6 @@ export interface AuthUser {
   isVerified?: boolean;
   rejectionReason?: string;
   isSuspended?: boolean;
-  rating?: number;
-  totalReviews?: number;
   createdAt: string;
 }
 
@@ -33,15 +31,38 @@ export interface Doctor {
   location?: string;
   licenseNumber?: string;
   isVerified: boolean;
-  rating: number;
-  totalReviews: number;
+  averageRating: number | null;
+  reviewCount: number;
   createdAt: string;
 }
 
 export interface PlatformStats {
   verifiedDoctors: number;
   departmentsCount: number;
+  completedAppointments?: number;
   totalReviews: number;
+}
+
+export interface PublicAnalytics {
+  verifiedDoctors: number;
+  departmentsCount: number;
+  completedAppointments: number;
+  totalReviews: number;
+}
+
+export interface PublicAnalyticsResponse {
+  status: "ok";
+  analytics: PublicAnalytics;
+}
+
+export interface DepartmentSummary {
+  name: string;
+  doctorCount: number;
+}
+
+export interface DepartmentsResponse {
+  status: "ok";
+  departments: DepartmentSummary[];
 }
 
 export interface AuthResponse {
@@ -151,6 +172,7 @@ export interface Appointment {
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
+  hasReviewed?: boolean;
   createdAt: string;
 }
 
@@ -316,7 +338,8 @@ export interface OperatorAnalytics {
   completedCount: number;
   totalRevenue: number;
   monthlyRevenue: number;
-  averageRating: number;
+  averageRating: number | null;
+  reviewCount: number;
   totalPatients: number;
   dailyBreakdown: OperatorDailyRevenue[];
 }
@@ -427,4 +450,88 @@ export interface AiSpecialistsResponse {
 export interface WishlistResponse {
   status: "ok";
   doctors: Doctor[];
+}
+
+export interface DoctorReview {
+  id: string;
+  appointment: string;
+  patientName: string;
+  rating: number;
+  feedback: string;
+  createdAt: string;
+}
+
+export interface DoctorReviewsResponse {
+  status: "ok";
+  averageRating: number | null;
+  reviewCount: number;
+  reviews: DoctorReview[];
+}
+
+export interface PublicReview {
+  id: string;
+  patientName: string;
+  doctorName: string;
+  department: string;
+  rating: number;
+  feedback: string;
+  createdAt: string;
+}
+
+export interface PublicReviewsResponse {
+  status: "ok";
+  reviews: PublicReview[];
+}
+
+export interface CreateReviewPayload {
+  appointmentId: string;
+  rating: number;
+  feedback: string;
+}
+
+export interface CreateReviewResponse {
+  status: "ok";
+  review: {
+    id: string;
+    appointment: string;
+    doctor: string;
+    patientName: string;
+    rating: number;
+    feedback: string;
+    createdAt: string;
+  };
+  doctorRating: {
+    averageRating: number | null;
+    reviewCount: number;
+  };
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface CreateContactPayload {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+export interface CreateContactResponse {
+  status: "ok";
+  contact: ContactMessage;
+}
+
+export interface AdminContactsResponse {
+  status: "ok";
+  contacts: ContactMessage[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }

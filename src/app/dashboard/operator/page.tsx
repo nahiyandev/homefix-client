@@ -145,7 +145,12 @@ export default function OperatorOverviewPage() {
     },
     {
       label: "Average Rating",
-      value: (analytics?.averageRating ?? 0).toFixed(1),
+      value:
+        analytics &&
+        analytics.reviewCount > 0 &&
+        analytics.averageRating !== null
+          ? analytics.averageRating.toFixed(1)
+          : "No ratings yet",
       icon: Star,
       accent: "bg-amber-50 text-amber-700",
     },

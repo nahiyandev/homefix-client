@@ -15,6 +15,7 @@ import {
   Heart,
   Loader2,
   MapPin,
+  MessageSquareText,
   Star,
   Stethoscope,
   Video,
@@ -35,7 +36,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { ApiError, appointmentApi, doctorApi, paymentApi } from "@/lib/api";
-import type { Doctor, PublicDoctorSlot } from "@/types/auth";
+import type { Doctor, DoctorReview, PublicDoctorSlot } from "@/types/auth";
 
 export default function DoctorProfilePage() {
   const params = useParams<{ id: string }>();
@@ -45,6 +46,7 @@ export default function DoctorProfilePage() {
   const doctorId = typeof params?.id === "string" ? params.id : "";
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
+  const [reviews, setReviews] = useState<DoctorReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,14 +96,16 @@ export default function DoctorProfilePage() {
       setIsLoading(true);
       setError(null);
       try {
-        const [doctorRes, slotsRes] = await Promise.all([
+        const [doctorRes, slotsRes, reviewsRes] = await Promise.all([
           doctorApi.getById(doctorId),
           doctorApi.slots(doctorId),
+          doctorApi.reviews(doctorId),
         ]);
 
         if (!active) return;
 
         setDoctor(doctorRes.doctor);
+        setReviews(reviewsRes.reviews);
         setAvailableDates(slotsRes.availableDates);
 
         if (slotsRes.availableDates.length > 0) {
@@ -277,11 +281,26 @@ export default function DoctorProfilePage() {
 
                       <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
                         <span className="inline-flex items-center gap-1">
-                          <Star className="size-4 fill-amber-400 text-amber-400" />
-                          <strong className="text-slate-900">
-                            {doctor.rating.toFixed(1)}
-                          </strong>
-                          <span>({doctor.totalReviews} reviews)</span>
+                          {doctor.reviewCount > 0 &&
+                          doctor.averageRating !== null ? (
+                            <>
+                              <Star className="size-4 fill-amber-400 text-amber-400" />
+                              <strong className="text-slate-900">
+                                {doctor.averageRating.toFixed(1)}
+                              </strong>
+                              <span>
+                                ({doctor.reviewCount}{" "}
+                                {doctor.reviewCount === 1
+                                  ? "review"
+                                  : "reviews"}
+                                )
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-slate-500">
+                              No ratings yet
+                            </span>
+                          )}
                         </span>
 
                         {doctor.licenseNumber ? (
@@ -566,6 +585,87 @@ export default function DoctorProfilePage() {
                       </div>
                     </div>
                   </>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Patient Reviews Card */}
+            <Card
+              id="patient-reviews"
+              className="border-slate-200 bg-white shadow-sm"
+            >
+              <CardHeader className="border-b border-slate-100 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                      <MessageSquareText className="size-5 text-teal-600" />
+                      Patient Reviews
+                    </CardTitle>
+                    <CardDescription>
+                      Verified feedback submitted by patients after completed
+                      consultations.
+                    </CardDescription>
+                  </div>
+                  {doctor.reviewCount > 0 && doctor.averageRating !== null ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                      <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                      {doctor.averageRating.toFixed(1)} ({doctor.reviewCount}{" "}
+                      {doctor.reviewCount === 1 ? "review" : "reviews"})
+                    </span>
+                  ) : null}
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-6">
+                {reviews.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center">
+                    <Star className="mx-auto size-8 text-slate-300" />
+                    <p className="mt-2 text-sm font-medium text-slate-800">
+                      No ratings yet
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Ratings and feedback will appear here once patients review
+                      completed consultations with {doctor.name}.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {reviews.map((review) => (
+                      <div
+                        key={review.id}
+                        className="rounded-xl border border-slate-100 bg-slate-50/70 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900">
+                              {review.patientName}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {formatDate(review.createdAt)}
+                            </p>
+                          </div>
+                          <div
+                            aria-label={`${review.rating} out of 5 stars`}
+                            className="flex items-center gap-0.5"
+                          >
+                            {Array.from({ length: 5 }).map((_, idx) => (
+                              <Star
+                                key={idx}
+                                className={`size-4 ${
+                                  idx < review.rating
+                                    ? "fill-amber-400 text-amber-400"
+                                    : "text-slate-300"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="mt-2.5 text-sm leading-relaxed text-slate-700">
+                          {review.feedback}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>

@@ -53,8 +53,14 @@ export function SpecialistSuggestionCard({ doctor }: { doctor: Doctor }) {
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1">
-              <Star className="size-3 fill-amber-400 text-amber-400" />
-              {doctor.rating.toFixed(1)}
+              {doctor.reviewCount > 0 && doctor.averageRating !== null ? (
+                <>
+                  <Star className="size-3 fill-amber-400 text-amber-400" />
+                  {doctor.averageRating.toFixed(1)} ({doctor.reviewCount})
+                </>
+              ) : (
+                <span className="text-slate-500">No ratings yet</span>
+              )}
             </span>
           </div>
         </div>
