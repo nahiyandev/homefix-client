@@ -5,11 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
+  CalendarClock,
   CreditCard,
   HeartPulse,
   LayoutDashboard,
   LogOut,
   UserCircle,
+  Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
@@ -50,6 +53,21 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
   if (role === "operator") {
     return [
       { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
+      {
+        label: "My Slots",
+        href: "/dashboard/operator/slots",
+        icon: CalendarClock,
+      },
+      {
+        label: "Patient Queue",
+        href: "/dashboard/operator/patients",
+        icon: Users,
+      },
+      {
+        label: "Earnings",
+        href: "/dashboard/operator/earnings",
+        icon: Wallet,
+      },
       { label: "My Profile", href: "/profile", icon: UserCircle },
     ];
   }

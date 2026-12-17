@@ -19,6 +19,11 @@ export default function DashboardAppointmentsRedirectPage() {
       return;
     }
 
+    if (user.role === "operator") {
+      router.replace("/dashboard/operator/patients");
+      return;
+    }
+
     router.replace(getRoleDashboardPath(user.role));
   }, [isLoading, router, user]);
 

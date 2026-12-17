@@ -2,15 +2,23 @@ import type {
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
+  DoctorAppointmentsResponse,
   DoctorQueryParams,
   DoctorsResponse,
   FeaturedDoctorsResponse,
   LoginPayload,
+  MedicineItem,
   MeResponse,
+  OperatorAnalyticsResponse,
+  PrescriptionResponse,
   ProfileUpdatePayload,
   RegisterPayload,
   SingleAppointmentResponse,
+  SingleDoctorAppointmentResponse,
   SingleDoctorResponse,
+  SingleSlotResponse,
+  SlotPayload,
+  SlotsResponse,
   TransactionsResponse,
 } from "@/types/auth";
 
@@ -184,4 +192,79 @@ export const paymentApi = {
     apiFetch<TransactionsResponse>("/api/payments/mine", {
       method: "GET",
     }),
+};
+
+export const slotApi = {
+  mine: () =>
+    apiFetch<SlotsResponse>("/api/slots/mine", {
+      method: "GET",
+    }),
+
+  create: (payload: SlotPayload) =>
+    apiFetch<SingleSlotResponse>("/api/slots", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: string, payload: Partial<SlotPayload>) =>
+    apiFetch<SingleSlotResponse>(`/api/slots/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: string) =>
+    apiFetch<{ status: "ok"; message: string; id: string }>(
+      `/api/slots/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      }
+    ),
+};
+
+export const operatorApi = {
+  analytics: () =>
+    apiFetch<OperatorAnalyticsResponse>("/api/operator/analytics", {
+      method: "GET",
+    }),
+
+  appointments: (params?: { status?: string; date?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== "all") {
+      query.set("status", params.status);
+    }
+    if (params?.date) {
+      query.set("date", params.date);
+    }
+    const qs = query.toString();
+    return apiFetch<DoctorAppointmentsResponse>(
+      `/api/appointments/doctor${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      }
+    );
+  },
+
+  updateAppointmentStatus: (
+    id: string,
+    status: "Confirmed" | "Completed"
+  ) =>
+    apiFetch<SingleDoctorAppointmentResponse>(
+      `/api/appointments/${encodeURIComponent(id)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }
+    ),
+
+  createPrescription: (
+    appointmentId: string,
+    payload: { medicines: MedicineItem[]; advice?: string }
+  ) =>
+    apiFetch<PrescriptionResponse>(
+      `/api/appointments/${encodeURIComponent(appointmentId)}/prescription`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
 };

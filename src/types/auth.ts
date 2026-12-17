@@ -173,3 +173,109 @@ export interface TransactionsResponse {
   status: "ok";
   transactions: Transaction[];
 }
+
+export type SlotMode = "In-Person" | "Online";
+
+export interface Slot {
+  id: string;
+  doctor: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  fee: number;
+  mode: SlotMode;
+  isBooked: boolean;
+  createdAt: string;
+}
+
+export interface SlotsResponse {
+  status: "ok";
+  slots: Slot[];
+}
+
+export interface SingleSlotResponse {
+  status: "ok";
+  slot: Slot;
+}
+
+export interface SlotPayload {
+  date: string;
+  startTime: string;
+  endTime: string;
+  fee: number;
+  mode: SlotMode;
+}
+
+export interface MedicineItem {
+  name: string;
+  dosage: string;
+  duration: string;
+}
+
+export interface Prescription {
+  id: string;
+  appointment: string;
+  doctor: string;
+  patient: string;
+  medicines: MedicineItem[];
+  advice?: string;
+  createdAt: string;
+}
+
+export interface PrescriptionResponse {
+  status: "ok";
+  prescription: Prescription;
+}
+
+export interface AppointmentPatientSummary {
+  id: string;
+  name: string;
+  phone?: string;
+  profileImage?: string;
+}
+
+export interface DoctorAppointment {
+  id: string;
+  doctor: string;
+  patient: AppointmentPatientSummary | null;
+  date: string;
+  slotTime: string;
+  status: AppointmentStatus;
+  paymentStatus: AppointmentPaymentStatus;
+  transactionId?: string;
+  consultationFee: number;
+  prescription: Prescription | null;
+  createdAt: string;
+}
+
+export interface DoctorAppointmentsResponse {
+  status: "ok";
+  appointments: DoctorAppointment[];
+}
+
+export interface SingleDoctorAppointmentResponse {
+  status: "ok";
+  appointment: DoctorAppointment;
+}
+
+export interface OperatorDailyRevenue {
+  date: string;
+  revenue: number;
+  consultations: number;
+}
+
+export interface OperatorAnalytics {
+  totalAppointments: number;
+  confirmedCount: number;
+  completedCount: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+  averageRating: number;
+  totalPatients: number;
+  dailyBreakdown: OperatorDailyRevenue[];
+}
+
+export interface OperatorAnalyticsResponse {
+  status: "ok";
+  analytics: OperatorAnalytics;
+}
