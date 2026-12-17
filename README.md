@@ -29,7 +29,8 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 ### Public Pages
 
 - **Find Specialists (`/doctors`):** Server-driven search, department filter, city/location filter, fee range (`minFee` / `maxFee`), sorting (`rating-desc`, `fee-asc`, `fee-desc`), and server-side pagination with loading skeletons and empty states.
-- **Specialist Profile (`/doctors/[id]`):** Verified doctor details including BMDC license badge, department, clinic, location, consultation fee, rating, and biography.
+- **Specialist Profile (`/doctors/[id]`):** Verified doctor details including BMDC license badge, department, clinic, location, consultation fee, rating, biography, and interactive slot booking (date picker limited to future dates with open slots, live available/booked slot buttons, and **Book & Pay** via SSLCommerz).
+- **Booking & Payment Status Pages (`/payment/success`, `/payment/fail`, `/payment/cancel`):** End-to-end checkout return pages that verify real appointment status from `GET /api/appointments/:id` (showing confirmed details on success, or clear unpaid/retry and pick-another-slot actions on failure or cancellation).
 - **About (`/about`):** Platform overview, mission, and who SafeCare serves.
 - **Contact (`/contact`):** Support ticket request form with toast feedback, hotline & 24/7 emergency helpline (`999`), and an embedded Dhaka location map.
 - **Auth (`/login`, `/register`):** Email/password auth, Patient or Doctor/Operator registration with inline validation, and Google Identity Services sign-in.
