@@ -181,7 +181,9 @@ export default function PatientAppointmentsPage() {
     const isPaying = payingId === appointment.id;
     const isDownloading = downloadingInvoiceId === appointment.id;
     const canPay =
-      appointment.status === "Pending" && appointment.paymentStatus !== "Paid";
+      (appointment.status === "Pending" ||
+        appointment.status === "Confirmed") &&
+      appointment.paymentStatus !== "Paid";
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
     const canLeaveReview =
       appointment.status === "Completed" && !appointment.hasReviewed;
