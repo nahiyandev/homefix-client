@@ -139,7 +139,7 @@ export interface DoctorQueryParams {
   minFee?: string;
   maxFee?: string;
   location?: string;
-  sort?: "rating-desc" | "fee-asc" | "fee-desc";
+  sort?: "rating-desc" | "fee-asc" | "fee-desc" | "createdAt-desc";
   page?: number;
   pageSize?: number;
 }

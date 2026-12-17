@@ -19,7 +19,46 @@ import type { DepartmentSummary, Doctor } from "@/types/auth";
 
 const PAGE_LIMIT = 3;
 
-type SortOption = "rating-desc" | "fee-asc" | "fee-desc";
+type SortOption = "rating-desc" | "fee-asc" | "fee-desc" | "createdAt-desc";
+
+const parseSortParam = (raw: string | null): SortOption => {
+  if (
+    raw === "fee-asc" ||
+    raw === "fee-desc" ||
+    raw === "rating-desc" ||
+    raw === "createdAt-desc"
+  ) {
+    return raw;
+  }
+  return "rating-desc";
+};
+
+const parsePageParam = (raw: string | null): number => {
+  const parsed = Number.parseInt(raw || "1", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+};
+
+const buildFilterQueryString = (params: {
+  search: string;
+  department: string;
+  location: string;
+  minFee: string;
+  maxFee: string;
+  sort: SortOption;
+  page: number;
+}): string => {
+  const query = new URLSearchParams();
+  if (params.search.trim()) query.set("search", params.search.trim());
+  if (params.department && params.department !== "all") {
+    query.set("department", params.department);
+  }
+  if (params.location.trim()) query.set("location", params.location.trim());
+  if (params.minFee.trim()) query.set("minFee", params.minFee.trim());
+  if (params.maxFee.trim()) query.set("maxFee", params.maxFee.trim());
+  if (params.sort !== "rating-desc") query.set("sort", params.sort);
+  if (params.page > 1) query.set("page", String(params.page));
+  return query.toString();
+};
 
 function DoctorsDirectoryContent() {
   const router = useRouter();
@@ -34,17 +73,12 @@ function DoctorsDirectoryContent() {
   );
   const [minFee, setMinFee] = useState(() => searchParams.get("minFee") || "");
   const [maxFee, setMaxFee] = useState(() => searchParams.get("maxFee") || "");
-  const [sort, setSort] = useState<SortOption>(() => {
-    const raw = searchParams.get("sort");
-    if (raw === "fee-asc" || raw === "fee-desc" || raw === "rating-desc") {
-      return raw;
-    }
-    return "rating-desc";
-  });
-  const [page, setPage] = useState(() => {
-    const raw = Number.parseInt(searchParams.get("page") || "1", 10);
-    return Number.isFinite(raw) && raw > 0 ? raw : 1;
-  });
+  const [sort, setSort] = useState<SortOption>(() =>
+    parseSortParam(searchParams.get("sort"))
+  );
+  const [page, setPage] = useState(() =>
+    parsePageParam(searchParams.get("page"))
+  );
 
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
@@ -75,7 +109,7 @@ function DoctorsDirectoryContent() {
   const paramsKey = searchParams.toString();
   const [prevParamsKey, setPrevParamsKey] = useState(paramsKey);
 
-  // Sync URL query param changes (e.g. clicking a department link in Footer/Navbar)
+  // Sync URL query param changes (e.g. clicking a department link in Footer/Navbar or browser back/forward)
   if (prevParamsKey !== paramsKey) {
     setPrevParamsKey(paramsKey);
     setSearch(searchParams.get("search") || "");
@@ -83,15 +117,33 @@ function DoctorsDirectoryContent() {
     setLocation(searchParams.get("location") || "");
     setMinFee(searchParams.get("minFee") || "");
     setMaxFee(searchParams.get("maxFee") || "");
-    const rawSort = searchParams.get("sort");
-    setSort(
-      rawSort === "fee-asc" || rawSort === "fee-desc" || rawSort === "rating-desc"
-        ? rawSort
-        : "rating-desc"
-    );
-    const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
-    setPage(Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1);
+    setSort(parseSortParam(searchParams.get("sort")));
+    setPage(parsePageParam(searchParams.get("page")));
   }
+
+  // Write active filters, sort, and page back into the URL so views are shareable & bookmarkable
+  useEffect(() => {
+    const nextQs = buildFilterQueryString({
+      search,
+      department,
+      location,
+      minFee,
+      maxFee,
+      sort,
+      page,
+    });
+    if (nextQs === paramsKey) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      router.replace(nextQs ? `/doctors?${nextQs}` : "/doctors", {
+        scroll: false,
+      });
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [department, location, maxFee, minFee, page, paramsKey, router, search, sort]);
 
   const fetchDoctors = useCallback(async () => {
     setIsLoading(true);
@@ -108,6 +160,12 @@ function DoctorsDirectoryContent() {
         page,
         pageSize: PAGE_LIMIT,
       });
+
+      // Safe fallback when URL ?page= exceeds available totalPages
+      if (data.pagination.totalPages > 0 && page > data.pagination.totalPages) {
+        setPage(data.pagination.totalPages);
+        return;
+      }
 
       setDoctors(data.data);
       setTotal(data.pagination.totalItems);
@@ -290,6 +348,7 @@ function DoctorsDirectoryContent() {
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="rating-desc">Top Rated</option>
+                <option value="createdAt-desc">Newest</option>
                 <option value="fee-asc">Fee: Low to High</option>
                 <option value="fee-desc">Fee: High to Low</option>
               </select>
