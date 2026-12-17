@@ -1,0 +1,215 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  CalendarCheck,
+  CreditCard,
+  HeartPulse,
+  LayoutDashboard,
+  LogOut,
+  UserCircle,
+  type LucideIcon,
+} from "lucide-react";
+import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import type { UserRole } from "@/types/auth";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  patient: "Patient",
+  operator: "Doctor / Operator",
+  admin: "Administrator",
+};
+
+const getNavItemsForRole = (role: UserRole): NavItem[] => {
+  if (role === "patient") {
+    return [
+      { label: "Overview", href: "/dashboard/patient", icon: LayoutDashboard },
+      {
+        label: "My Appointments",
+        href: "/dashboard/patient/appointments",
+        icon: CalendarCheck,
+      },
+      {
+        label: "Payment History",
+        href: "/dashboard/patient/payments",
+        icon: CreditCard,
+      },
+      { label: "My Profile", href: "/profile", icon: UserCircle },
+    ];
+  }
+
+  if (role === "operator") {
+    return [
+      { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
+      { label: "My Profile", href: "/profile", icon: UserCircle },
+    ];
+  }
+
+  return [
+    { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    { label: "My Profile", href: "/profile", icon: UserCircle },
+  ];
+};
+
+export function DashboardShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { user, logout } = useAuth();
+
+  if (!user) {
+    return null;
+  }
+
+  const navItems = getNavItemsForRole(user.role);
+
+  const isActive = (href: string) => {
+    if (
+      href === "/dashboard/patient" ||
+      href === "/dashboard/operator" ||
+      href === "/dashboard/admin"
+    ) {
+      return pathname === href;
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  return (
+    <div className="flex flex-1 flex-col bg-slate-50/70 lg:flex-row">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
+        <div className="border-b border-slate-100 p-5">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+              <HeartPulse className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-bold tracking-tight text-slate-900">
+                Safe<span className="text-teal-600">Care</span>
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {ROLE_LABELS[user.role]} Portal
+              </p>
+            </div>
+          </Link>
+        </div>
+
+        <nav
+          aria-label="Dashboard navigation"
+          className="flex-1 space-y-1 p-3"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-teal-50 text-teal-800"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <Icon
+                  className={`size-4 ${
+                    active ? "text-teal-600" : "text-slate-400"
+                  }`}
+                />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-slate-100 p-4">
+          <div className="mb-3 flex items-center gap-3">
+            <DoctorAvatar
+              name={user.name}
+              src={user.profileImage}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {user.name}
+              </p>
+              <p className="truncate text-xs text-slate-500">{user.email}</p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="w-full justify-center gap-2 text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <LogOut className="size-4" />
+            Logout
+          </Button>
+        </div>
+      </aside>
+
+      {/* Mobile dashboard top nav */}
+      <div className="border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex size-7 items-center justify-center rounded-lg bg-teal-600 text-white">
+              <HeartPulse className="size-4" />
+            </span>
+            <span className="text-sm font-semibold text-slate-900">
+              {ROLE_LABELS[user.role]} Portal
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={logout}
+            className="gap-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <LogOut className="size-3.5" />
+            Logout
+          </Button>
+        </div>
+
+        <nav
+          aria-label="Mobile dashboard navigation"
+          className="mt-3 flex gap-1.5 overflow-x-auto pb-1"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-teal-200 bg-teal-50 text-teal-800"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <Icon className="size-3.5" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Main dashboard content */}
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
+    </div>
+  );
+}

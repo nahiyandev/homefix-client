@@ -10,6 +10,18 @@ interface ProtectedRouteProps {
   allowedRoles?: UserRole[];
 }
 
+export const getRoleDashboardPath = (role: UserRole): string => {
+  switch (role) {
+    case "operator":
+      return "/dashboard/operator";
+    case "admin":
+      return "/dashboard/admin";
+    case "patient":
+    default:
+      return "/dashboard/patient";
+  }
+};
+
 export function ProtectedRoute({
   children,
   allowedRoles,
@@ -27,8 +39,12 @@ export function ProtectedRoute({
       return;
     }
 
-    if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-      router.replace("/");
+    if (
+      allowedRoles &&
+      allowedRoles.length > 0 &&
+      !allowedRoles.includes(user.role)
+    ) {
+      router.replace(getRoleDashboardPath(user.role));
     }
   }, [allowedRoles, isLoading, router, user]);
 
@@ -44,7 +60,11 @@ export function ProtectedRoute({
     return null;
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+  if (
+    allowedRoles &&
+    allowedRoles.length > 0 &&
+    !allowedRoles.includes(user.role)
+  ) {
     return null;
   }
 

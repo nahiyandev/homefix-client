@@ -1,4 +1,5 @@
 import type {
+  AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
   DoctorQueryParams,
@@ -8,7 +9,9 @@ import type {
   MeResponse,
   ProfileUpdatePayload,
   RegisterPayload,
+  SingleAppointmentResponse,
   SingleDoctorResponse,
+  TransactionsResponse,
 } from "@/types/auth";
 
 export const TOKEN_STORAGE_KEY = "safecare_token";
@@ -157,4 +160,28 @@ export const uploadApi = {
       body: formData,
     });
   },
+};
+
+export const appointmentApi = {
+  mine: (status?: "upcoming" | "completed" | "cancelled") => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return apiFetch<AppointmentsResponse>(`/api/appointments/mine${qs}`, {
+      method: "GET",
+    });
+  },
+
+  cancel: (id: string) =>
+    apiFetch<SingleAppointmentResponse>(
+      `/api/appointments/${encodeURIComponent(id)}/cancel`,
+      {
+        method: "PATCH",
+      }
+    ),
+};
+
+export const paymentApi = {
+  mine: () =>
+    apiFetch<TransactionsResponse>("/api/payments/mine", {
+      method: "GET",
+    }),
 };

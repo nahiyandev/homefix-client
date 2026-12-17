@@ -113,3 +113,63 @@ export interface DoctorQueryParams {
   page?: number;
   limit?: number;
 }
+
+export type AppointmentStatus =
+  | "Pending"
+  | "Confirmed"
+  | "Completed"
+  | "Cancelled";
+
+export type AppointmentPaymentStatus = "Paid" | "Unpaid";
+
+export interface AppointmentDoctorSummary {
+  id: string;
+  name: string;
+  department?: string;
+  clinic?: string;
+  consultationFee?: number;
+  location?: string;
+  profileImage?: string;
+  isVerified: boolean;
+}
+
+export interface Appointment {
+  id: string;
+  patient: string;
+  doctor: AppointmentDoctorSummary | null;
+  date: string;
+  slotTime: string;
+  status: AppointmentStatus;
+  paymentStatus: AppointmentPaymentStatus;
+  transactionId?: string;
+  consultationFee: number;
+  createdAt: string;
+}
+
+export interface AppointmentsResponse {
+  status: "ok";
+  appointments: Appointment[];
+}
+
+export interface SingleAppointmentResponse {
+  status: "ok";
+  appointment: Appointment;
+}
+
+export type TransactionStatus = "Paid" | "Unpaid" | "Failed";
+
+export interface Transaction {
+  id: string;
+  appointment?: string;
+  amount: number;
+  method: string;
+  transactionId: string;
+  status: TransactionStatus;
+  date: string;
+  createdAt: string;
+}
+
+export interface TransactionsResponse {
+  status: "ok";
+  transactions: Transaction[];
+}
