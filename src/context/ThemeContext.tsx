@@ -6,7 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -22,6 +22,42 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
+const listeners = new Set<() => void>();
+
+const emitThemeChange = () => {
+  listeners.forEach((listener) => listener());
+};
+
+const subscribeTheme = (listener: () => void) => {
+  listeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY) {
+      listener();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
+};
+
+const getThemeSnapshot = (): ThemeMode => {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark"
+      ? "dark"
+      : "light";
+  } catch {
+    return "light";
+  }
+};
+
+const getServerThemeSnapshot = (): ThemeMode => "light";
+
 const applyThemeToDom = (mode: ThemeMode) => {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
@@ -35,41 +71,31 @@ const applyThemeToDom = (mode: ThemeMode) => {
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("light");
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-      const initial: ThemeMode = stored === "dark" ? "dark" : "light";
-      setThemeState(initial);
-      applyThemeToDom(initial);
-    } catch {
-      applyThemeToDom("light");
-    }
-  }, []);
+    applyThemeToDom(theme);
+  }, [theme]);
 
   const setTheme = useCallback((next: ThemeMode) => {
-    setThemeState(next);
     applyThemeToDom(next);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Ignore storage quota / privacy mode errors
     }
+    emitThemeChange();
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: ThemeMode = prev === "dark" ? "light" : "dark";
-      applyThemeToDom(next);
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+    const current = getThemeSnapshot();
+    const next: ThemeMode = current === "dark" ? "light" : "dark";
+    setTheme(next);
+  }, [setTheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, setTheme, toggleTheme }),

@@ -35,28 +35,40 @@ export default function AdminOverviewPage() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const loadOverview = async () => {
-    setIsLoading(true);
-    try {
-      const [analyticsRes, pendingRes] = await Promise.all([
-        adminApi.analytics(),
-        adminApi.pendingDoctors(),
-      ]);
-      setAnalytics(analyticsRes.analytics);
-      setPendingDoctors(pendingRes.doctors);
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Failed to load admin overview."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
+    let active = true;
+
+    const loadOverview = async () => {
+      setIsLoading(true);
+      try {
+        const [analyticsRes, pendingRes] = await Promise.all([
+          adminApi.analytics(),
+          adminApi.pendingDoctors(),
+        ]);
+        if (active) {
+          setAnalytics(analyticsRes.analytics);
+          setPendingDoctors(pendingRes.doctors);
+        }
+      } catch (error) {
+        if (active) {
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Failed to load admin overview."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     void loadOverview();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleVerifyAction = async (

@@ -31,8 +31,8 @@ function PaymentSuccessContent() {
   const { user, isLoading: authLoading } = useAuth();
 
   const [appointment, setAppointment] = useState<Appointment | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const handleDownloadInvoice = async () => {
@@ -53,24 +53,13 @@ function PaymentSuccessContent() {
   };
 
   useEffect(() => {
-    if (authLoading) return;
-
-    if (!appointmentId) {
-      setError("No appointment reference was provided.");
-      setIsLoading(false);
-      return;
-    }
-
-    if (!user) {
-      setError("Please sign in to view your confirmed appointment details.");
-      setIsLoading(false);
-      return;
-    }
+    if (authLoading || !appointmentId || !user) return;
 
     let active = true;
 
     const loadAppointment = async () => {
-      setIsLoading(true);
+      setFetching(true);
+      setFetchError(null);
       try {
         const res = await appointmentApi.getById(appointmentId);
         if (active) {
@@ -78,7 +67,7 @@ function PaymentSuccessContent() {
         }
       } catch (err) {
         if (active) {
-          setError(
+          setFetchError(
             err instanceof ApiError
               ? err.message
               : "Could not verify appointment status."
@@ -86,7 +75,7 @@ function PaymentSuccessContent() {
         }
       } finally {
         if (active) {
-          setIsLoading(false);
+          setFetching(false);
         }
       }
     };
@@ -97,6 +86,13 @@ function PaymentSuccessContent() {
       active = false;
     };
   }, [appointmentId, authLoading, user]);
+
+  const isLoading = authLoading || fetching;
+  const error = !authLoading && !appointmentId
+    ? "No appointment reference was provided."
+    : !authLoading && !user
+      ? "Please sign in to view your confirmed appointment details."
+      : fetchError;
 
   const isConfirmedAndPaid =
     appointment?.status === "Confirmed" &&

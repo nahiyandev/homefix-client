@@ -32,27 +32,36 @@ function ProfileEditor() {
   const { user, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [bio, setBio] = useState("");
-  const [profileImage, setProfileImage] = useState("");
+  const [name, setName] = useState(() => user?.name || "");
+  const [phone, setPhone] = useState(() => user?.phone || "");
+  const [bio, setBio] = useState(() => user?.bio || "");
+  const [profileImage, setProfileImage] = useState(
+    () => user?.profileImage || ""
+  );
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
   // Operator-only fields
-  const [department, setDepartment] = useState("");
+  const [department, setDepartment] = useState(() => user?.department || "");
   const [availableDepartments, setAvailableDepartments] = useState<
     DepartmentSummary[]
   >([]);
-  const [clinic, setClinic] = useState("");
-  const [consultationFee, setConsultationFee] = useState("");
-  const [location, setLocation] = useState("");
-  const [licenseNumber, setLicenseNumber] = useState("");
+  const [clinic, setClinic] = useState(() => user?.clinic || "");
+  const [consultationFee, setConsultationFee] = useState(() =>
+    typeof user?.consultationFee === "number"
+      ? String(user.consultationFee)
+      : ""
+  );
+  const [location, setLocation] = useState(() => user?.location || "");
+  const [licenseNumber, setLicenseNumber] = useState(
+    () => user?.licenseNumber || ""
+  );
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!user) return;
+  const [syncedUserId, setSyncedUserId] = useState(() => user?.id || "");
+  if (user && user.id !== syncedUserId) {
+    setSyncedUserId(user.id);
     setName(user.name || "");
     setPhone(user.phone || "");
     setBio(user.bio || "");
@@ -66,7 +75,7 @@ function ProfileEditor() {
     );
     setLocation(user.location || "");
     setLicenseNumber(user.licenseNumber || "");
-  }, [user]);
+  }
 
   useEffect(() => {
     if (user?.role !== "operator") return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -29,31 +29,43 @@ export default function AdminTransactionsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadTransactions = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.transactions({
-        status: statusFilter,
-        page,
-        limit: PAGE_LIMIT,
-      });
-      setTransactions(res.transactions);
-      setTotal(res.total);
-      setTotalPages(res.totalPages);
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Failed to load transactions."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, statusFilter]);
-
   useEffect(() => {
+    let active = true;
+
+    const loadTransactions = async () => {
+      setIsLoading(true);
+      try {
+        const res = await adminApi.transactions({
+          status: statusFilter,
+          page,
+          limit: PAGE_LIMIT,
+        });
+        if (active) {
+          setTransactions(res.transactions);
+          setTotal(res.total);
+          setTotalPages(res.totalPages);
+        }
+      } catch (error) {
+        if (active) {
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Failed to load transactions."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     void loadTransactions();
-  }, [loadTransactions]);
+
+    return () => {
+      active = false;
+    };
+  }, [page, statusFilter]);
 
   return (
     <div className="space-y-6">

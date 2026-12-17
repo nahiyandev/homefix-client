@@ -71,8 +71,12 @@ function DoctorsDirectoryContent() {
     };
   }, []);
 
+  const paramsKey = searchParams.toString();
+  const [prevParamsKey, setPrevParamsKey] = useState(paramsKey);
+
   // Sync URL query param changes (e.g. clicking a department link in Footer/Navbar)
-  useEffect(() => {
+  if (prevParamsKey !== paramsKey) {
+    setPrevParamsKey(paramsKey);
     setSearch(searchParams.get("search") || "");
     setDepartment(searchParams.get("department") || "all");
     setLocation(searchParams.get("location") || "");
@@ -86,7 +90,7 @@ function DoctorsDirectoryContent() {
     );
     const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
     setPage(Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1);
-  }, [searchParams]);
+  }
 
   const fetchDoctors = useCallback(async () => {
     setIsLoading(true);

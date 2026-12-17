@@ -47,8 +47,10 @@ export default function DoctorProfilePage() {
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [reviews, setReviews] = useState<DoctorReview[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(doctorId));
+  const [error, setError] = useState<string | null>(
+    doctorId ? null : "Specialist not found."
+  );
 
   // Booking slot state
   const [availableDates, setAvailableDates] = useState<string[]>([]);
@@ -85,8 +87,6 @@ export default function DoctorProfilePage() {
 
   useEffect(() => {
     if (!doctorId) {
-      setError("Specialist not found.");
-      setIsLoading(false);
       return;
     }
 
@@ -180,7 +180,7 @@ export default function DoctorProfilePage() {
 
       try {
         const payment = await paymentApi.initiate(booking.appointment.id);
-        window.location.href = payment.gatewayUrl;
+        window.location.assign(payment.gatewayUrl);
       } catch (payError) {
         const payMsg =
           payError instanceof ApiError

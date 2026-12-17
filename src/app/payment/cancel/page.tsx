@@ -27,17 +27,17 @@ function PaymentCancelContent() {
   const { user, isLoading: authLoading } = useAuth();
 
   const [appointment, setAppointment] = useState<Appointment | null>(null);
-  const [isLoading, setIsLoading] = useState(Boolean(appointmentId));
+  const [fetching, setFetching] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (authLoading || !appointmentId || !user) {
-      setIsLoading(false);
       return;
     }
 
     let active = true;
     const loadAppointment = async () => {
+      setFetching(true);
       try {
         const res = await appointmentApi.getById(appointmentId);
         if (active) {
@@ -47,7 +47,7 @@ function PaymentCancelContent() {
         // Keep clean cancellation screen even if appointment lookup fails
       } finally {
         if (active) {
-          setIsLoading(false);
+          setFetching(false);
         }
       }
     };
@@ -58,12 +58,14 @@ function PaymentCancelContent() {
     };
   }, [appointmentId, authLoading, user]);
 
+  const isLoading = authLoading || fetching;
+
   const handleRetryPayment = async () => {
     if (!appointment) return;
     setRetrying(true);
     try {
       const res = await paymentApi.initiate(appointment.id);
-      window.location.href = res.gatewayUrl;
+      window.location.assign(res.gatewayUrl);
     } catch (error) {
       toast.error(
         error instanceof ApiError

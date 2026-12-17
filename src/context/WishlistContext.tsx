@@ -30,21 +30,17 @@ const WishlistContext = createContext<WishlistContextValue | undefined>(
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
   const [savedDoctors, setSavedDoctors] = useState<Doctor[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (authLoading) return;
+  const isPatient = Boolean(user && user.role === "patient");
 
-    if (!user || user.role !== "patient") {
-      setSavedDoctors([]);
-      setIsLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (authLoading || !isPatient) return;
 
     let active = true;
     const loadWishlist = async () => {
-      setIsLoading(true);
+      setFetching(true);
       try {
         const res = await wishlistApi.list();
         if (active) {
@@ -54,7 +50,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         // Non-blocking on initial background load
       } finally {
         if (active) {
-          setIsLoading(false);
+          setFetching(false);
         }
       }
     };
@@ -64,11 +60,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, user]);
+  }, [authLoading, isPatient]);
+
+  const visibleDoctors = useMemo(
+    () => (isPatient ? savedDoctors : []),
+    [isPatient, savedDoctors]
+  );
+  const isLoading = isPatient && fetching;
 
   const savedIdSet = useMemo(
-    () => new Set(savedDoctors.map((d) => d.id)),
-    [savedDoctors]
+    () => new Set(visibleDoctors.map((d) => d.id)),
+    [visibleDoctors]
   );
 
   const isSaved = useCallback(
@@ -133,14 +135,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WishlistContextValue>(
     () => ({
-      savedDoctors,
+      savedDoctors: visibleDoctors,
       isLoading,
       togglingId,
       isSaved,
       toggleWishlist,
       removeFromWishlist,
     }),
-    [savedDoctors, isLoading, togglingId, isSaved, toggleWishlist, removeFromWishlist]
+    [visibleDoctors, isLoading, togglingId, isSaved, toggleWishlist, removeFromWishlist]
   );
 
   return (

@@ -109,7 +109,7 @@ export default function PatientAppointmentsPage() {
     setPayingId(appointmentId);
     try {
       const payment = await paymentApi.initiate(appointmentId);
-      window.location.href = payment.gatewayUrl;
+      window.location.assign(payment.gatewayUrl);
     } catch (error) {
       toast.error(
         error instanceof ApiError

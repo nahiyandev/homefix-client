@@ -90,12 +90,6 @@ export default function OperatorSlotsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof user?.consultationFee === "number") {
-      setFee(String(user.consultationFee));
-    }
-  }, [user?.consultationFee]);
-
-  useEffect(() => {
     let active = true;
 
     const loadSlots = async () => {
