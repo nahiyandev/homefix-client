@@ -31,18 +31,18 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 
 - **Hero Banner & Search:** Animated telehealth hero with specialty/city search redirecting directly to the filtered specialist directory.
 - **Featured Medical Specialists:** Top-rated verified doctors loaded live from `GET /api/doctors/featured`.
-- **Browse by Department:** Six department cards (Cardiology, Neurology, Pediatrics, Dermatology, Orthopedics, General Medicine) linked to filtered directory views.
+- **Browse by Department:** Dynamic department cards loaded from `GET /api/departments` (distinct specialties of verified doctors with live specialist counts and honest empty state).
 - **How SafeCare Works:** Four-step overview from discovering a doctor to completing a consultation.
-- **Trust Metrics & Patient Feedback:** Database-backed platform metrics paired with an interactive patient testimonial slider.
+- **Trust Metrics & Patient Feedback:** Live platform counts from `GET /api/analytics/public` paired with real patient reviews from `GET /api/reviews/public` (the feedback section stays hidden until real reviews exist).
 
 ### Public Pages
 
 - **Find Specialists (`/doctors`):** Server-driven search, department filter, city/location filter, fee range (`minFee` / `maxFee`), sorting (`rating-desc`, `fee-asc`, `fee-desc`), and server-side pagination with loading skeletons and empty states.
-- **Specialist Profile (`/doctors/[id]`):** Verified doctor details including BMDC license badge, department, clinic, location, consultation fee, rating, biography, and interactive slot booking (date picker limited to future dates with open slots, live available/booked slot buttons, and **Book & Pay** via SSLCommerz).
+- **Specialist Profile (`/doctors/[id]`):** Verified doctor details including BMDC license badge, department, clinic, location, consultation fee, live aggregated rating (`"No ratings yet"` until reviewed), biography, interactive slot booking (**Book & Pay** via SSLCommerz), and real **Patient Reviews** loaded from `GET /api/doctors/:id/reviews`.
 - **Booking & Payment Status Pages (`/payment/success`, `/payment/fail`, `/payment/cancel`):** End-to-end checkout return pages that verify real appointment status from `GET /api/appointments/:id` (showing confirmed details on success, or clear unpaid/retry and pick-another-slot actions on failure or cancellation).
 - **AI Health Assistant (`/ai-assistant`):** Accessible directly from the navbar. Signed-in users describe symptoms in plain language (or tap quick-start chips) to receive structured, non-diagnostic Gemini guidance (summary, general possible areas, safe self-care steps, warning signs, urgent-care warnings when emergency signs are present, and a persistent disclaimer) paired with verified specialist cards linking directly into the slot booking flow.
 - **About (`/about`):** Platform overview, mission, and who SafeCare serves.
-- **Contact (`/contact`):** Support ticket request form with toast feedback, hotline & 24/7 emergency helpline (`999`), and an embedded Dhaka location map.
+- **Contact (`/contact`):** Support contact form (`name`, `email`, `subject`, `message`) backed by `POST /api/contact` with real API confirmation/error toasts, hotline & 24/7 emergency helpline (`999`), and an embedded Dhaka location map.
 - **Auth (`/login`, `/register`):** Email/password auth, Patient or Doctor/Operator registration with inline validation, and Google Identity Services sign-in.
 
 ### Authenticated Profile & Avatar Upload (`/profile`)
@@ -58,7 +58,7 @@ All dashboard views are protected by role-aware route guards (`ProtectedRoute`) 
 
 - **Role Redirect (`/dashboard`):** Automatically routes signed-in users to their role-specific workspace (`/dashboard/patient`, `/dashboard/operator`, or `/dashboard/admin`), preventing operators or admins from viewing patient data.
 - **Patient Overview (`/dashboard/patient`):** Four live metric cards computed from API data (Upcoming Appointments, Completed Appointments, Total Spent in Taka, Cancelled Appointments), next upcoming appointment summary, and recent payments list.
-- **My Appointments (`/dashboard/patient/appointments`):** Split into Upcoming (`Pending` / `Confirmed`) and Completed & Cancelled history with color-coded status and payment badges, plus instant cancellation for `Pending` and `Confirmed` appointments.
+- **My Appointments (`/dashboard/patient/appointments`):** Split into Upcoming (`Pending` / `Confirmed`) and Completed & Cancelled history with color-coded status and payment badges, instant cancellation for `Pending` and `Confirmed` appointments, and an inline **Leave a Review** form for `Completed` appointments (`POST /api/reviews`).
 - **Payment History (`/dashboard/patient/payments`):** Transaction table displaying date, transaction ID, payment method, amount in Taka, status badge, and a **Download Invoice** button for every paid consultation (also available on paid appointments and payment confirmation).
 - **Doctor Wishlist (`/dashboard/patient/wishlist`):** Persistent saved-specialists list backed by MongoDB — patients can save or remove doctors from any doctor card, specialist profile, or directly inside the dashboard with one-click Book links.
 - **Light / Dark Theme Toggle:** Persistent sun/moon theme toggle in the sticky navbar (`localStorage`, light default, zero-flash startup script) styled across every public, auth, AI, and dashboard page.
@@ -80,6 +80,7 @@ Guarded by `ProtectedRoute` (`allowedRoles={["admin"]}`), so patients and operat
 - **Doctor Verification (`/dashboard/admin/verification`):** Searchable queue of pending operators with full license and clinic details, Approve action (immediately publishes the specialist to `/doctors`), and Reject action with inline reason input.
 - **User Management (`/dashboard/admin/users`):** Paginated directory of all accounts with role filter and search, role management (with inline second confirmation before promoting to Admin and self-protection on the admin's own row), and Suspend/Reactivate toggles.
 - **Transaction Audit (`/dashboard/admin/transactions`):** Filterable, paginated platform-wide payment audit table showing honest empty states before payments occur.
+- **Contact Messages (`/dashboard/admin/contacts`):** Paginated inbox of all support messages submitted through `/contact`, backed by `GET /api/admin/contacts`.
 
 ## Authentication & Session Persistence
 
