@@ -1,4 +1,7 @@
 import type {
+  AdminAnalyticsResponse,
+  AdminTransactionsResponse,
+  AdminUsersResponse,
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
@@ -10,6 +13,7 @@ import type {
   MedicineItem,
   MeResponse,
   OperatorAnalyticsResponse,
+  PendingDoctorsResponse,
   PrescriptionResponse,
   ProfileUpdatePayload,
   RegisterPayload,
@@ -20,6 +24,7 @@ import type {
   SlotPayload,
   SlotsResponse,
   TransactionsResponse,
+  UserRole,
 } from "@/types/auth";
 
 export const TOKEN_STORAGE_KEY = "safecare_token";
@@ -267,4 +272,83 @@ export const operatorApi = {
         body: JSON.stringify(payload),
       }
     ),
+};
+
+export const adminApi = {
+  analytics: () =>
+    apiFetch<AdminAnalyticsResponse>("/api/admin/analytics", {
+      method: "GET",
+    }),
+
+  pendingDoctors: (search?: string) => {
+    const qs = search?.trim()
+      ? `?search=${encodeURIComponent(search.trim())}`
+      : "";
+    return apiFetch<PendingDoctorsResponse>(`/api/admin/doctors/pending${qs}`, {
+      method: "GET",
+    });
+  },
+
+  verifyDoctor: (
+    id: string,
+    payload: { verified: boolean; reason?: string }
+  ) =>
+    apiFetch<MeResponse>(
+      `/api/admin/doctors/${encodeURIComponent(id)}/verify`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  users: (params?: {
+    role?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.role && params.role !== "all") query.set("role", params.role);
+    if (params?.search?.trim()) query.set("search", params.search.trim());
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return apiFetch<AdminUsersResponse>(
+      `/api/admin/users${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  },
+
+  updateUserRole: (id: string, role: UserRole) =>
+    apiFetch<MeResponse>(`/api/admin/users/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+
+  updateUserSuspension: (id: string, suspended: boolean) =>
+    apiFetch<MeResponse>(
+      `/api/admin/users/${encodeURIComponent(id)}/suspend`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ suspended }),
+      }
+    ),
+
+  transactions: (params?: {
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== "all") {
+      query.set("status", params.status);
+    }
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return apiFetch<AdminTransactionsResponse>(
+      `/api/admin/transactions${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  },
 };

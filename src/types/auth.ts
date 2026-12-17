@@ -15,6 +15,8 @@ export interface AuthUser {
   location?: string;
   licenseNumber?: string;
   isVerified?: boolean;
+  rejectionReason?: string;
+  isSuspended?: boolean;
   rating?: number;
   totalReviews?: number;
   createdAt: string;
@@ -278,4 +280,75 @@ export interface OperatorAnalytics {
 export interface OperatorAnalyticsResponse {
   status: "ok";
   analytics: OperatorAnalytics;
+}
+
+export interface SpecialtyMetric {
+  department: string;
+  count: number;
+}
+
+export interface AdminAnalytics {
+  totalUsers: number;
+  usersByRole: Record<UserRole, number>;
+  totalVerifiedDoctors: number;
+  pendingVerifications: number;
+  totalAppointments: number;
+  activeAppointments: number;
+  totalRevenue: number;
+  topSpecialties: SpecialtyMetric[];
+}
+
+export interface AdminAnalyticsResponse {
+  status: "ok";
+  analytics: AdminAnalytics;
+}
+
+export interface PendingDoctor {
+  id: string;
+  name: string;
+  email: string;
+  profileImage?: string;
+  department?: string;
+  clinic?: string;
+  location?: string;
+  licenseNumber?: string;
+  bio?: string;
+  consultationFee?: number;
+  isVerified: boolean;
+  createdAt: string;
+}
+
+export interface PendingDoctorsResponse {
+  status: "ok";
+  doctors: PendingDoctor[];
+}
+
+export interface AdminUsersResponse {
+  status: "ok";
+  users: AuthUser[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminTransaction {
+  id: string;
+  appointment?: string;
+  patientName: string;
+  amount: number;
+  method: string;
+  transactionId: string;
+  status: TransactionStatus;
+  date: string;
+  createdAt: string;
+}
+
+export interface AdminTransactionsResponse {
+  status: "ok";
+  transactions: AdminTransaction[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }

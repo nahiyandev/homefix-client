@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BadgeCheck,
   CalendarCheck,
   CalendarClock,
   CreditCard,
   HeartPulse,
   LayoutDashboard,
   LogOut,
+  Receipt,
   UserCircle,
   Users,
   Wallet,
@@ -74,6 +76,21 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
 
   return [
     { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    {
+      label: "Doctor Verification",
+      href: "/dashboard/admin/verification",
+      icon: BadgeCheck,
+    },
+    {
+      label: "User Management",
+      href: "/dashboard/admin/users",
+      icon: Users,
+    },
+    {
+      label: "Transactions",
+      href: "/dashboard/admin/transactions",
+      icon: Receipt,
+    },
     { label: "My Profile", href: "/profile", icon: UserCircle },
   ];
 };
