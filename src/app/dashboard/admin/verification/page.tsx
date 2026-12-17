@@ -1,0 +1,289 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  BadgeCheck,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  FileBadge,
+  Loader2,
+  MapPin,
+  Search,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { formatDate } from "@/components/dashboard/StatusBadge";
+import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ApiError, adminApi } from "@/lib/api";
+import type { PendingDoctor } from "@/types/auth";
+
+export default function AdminVerificationPage() {
+  const [doctors, setDoctors] = useState<PendingDoctor[]>([]);
+  const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const loadPending = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await adminApi.pendingDoctors(search);
+      setDoctors(res.doctors);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to load pending verification queue."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadPending();
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [loadPending]);
+
+  const handleVerify = async (
+    doctor: PendingDoctor,
+    verified: boolean,
+    reason?: string
+  ) => {
+    setBusyId(doctor.id);
+    try {
+      await adminApi.verifyDoctor(doctor.id, {
+        verified,
+        ...(reason?.trim() ? { reason: reason.trim() } : {}),
+      });
+
+      setDoctors((prev) => prev.filter((item) => item.id !== doctor.id));
+      setRejectingId(null);
+      setRejectReason("");
+
+      toast.success(
+        verified
+          ? `${doctor.name} is now verified and listed on All Doctors.`
+          : `${doctor.name}'s verification request was rejected.`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to process verification action."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+            Credential Review
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Doctor Verification Queue
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review medical credentials before approving doctors for the public
+            specialist directory.
+          </p>
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            type="text"
+            placeholder="Search name or department..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="bg-white pl-9"
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-4">
+          {Array.from({ length: 2 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-44 animate-pulse rounded-xl border border-slate-200 bg-white p-6"
+            />
+          ))}
+        </div>
+      ) : doctors.length === 0 ? (
+        <Card className="border-slate-200 bg-white shadow-xs">
+          <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <BadgeCheck className="size-10 text-teal-600" />
+            <h2 className="text-lg font-semibold text-slate-900">
+              No pending verifications
+            </h2>
+            <p className="max-w-md text-sm text-slate-600">
+              {search.trim()
+                ? "No pending doctors match that search."
+                : "All submitted specialist applications have been reviewed."}
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {doctors.map((doctor) => {
+            const isBusy = busyId === doctor.id;
+            const isRejecting = rejectingId === doctor.id;
+
+            return (
+              <Card
+                key={doctor.id}
+                className="border-slate-200 bg-white shadow-xs"
+              >
+                <CardContent className="space-y-4 p-6">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                    <div className="flex items-start gap-4">
+                      <DoctorAvatar
+                        name={doctor.name}
+                        src={doctor.profileImage}
+                        size="lg"
+                      />
+
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-lg font-semibold text-slate-900">
+                            {doctor.name}
+                          </h2>
+                          {doctor.department ? (
+                            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
+                              {doctor.department}
+                            </span>
+                          ) : null}
+                          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                            Pending Review
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-slate-500">{doctor.email}</p>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-slate-600">
+                          {doctor.clinic ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <Building2 className="size-3.5 text-teal-600" />
+                              {doctor.clinic}
+                            </span>
+                          ) : null}
+                          {doctor.location ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="size-3.5 text-teal-600" />
+                              {doctor.location}
+                            </span>
+                          ) : null}
+                          <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                            <FileBadge className="size-3.5 text-teal-600" />
+                            License: {doctor.licenseNumber || "Not provided"}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="size-3.5 text-teal-600" />
+                            Registered {formatDate(doctor.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+                      <p className="text-base font-bold text-teal-800">
+                        {typeof doctor.consultationFee === "number"
+                          ? `৳${doctor.consultationFee.toLocaleString()} / visit`
+                          : "Fee not set"}
+                      </p>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isBusy}
+                          onClick={() => handleVerify(doctor, true)}
+                          className="gap-1.5"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="size-3.5" />
+                          )}
+                          Approve
+                        </Button>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isBusy}
+                          onClick={() => {
+                            if (isRejecting) {
+                              setRejectingId(null);
+                              setRejectReason("");
+                            } else {
+                              setRejectingId(doctor.id);
+                              setRejectReason("");
+                            }
+                          }}
+                          className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <XCircle className="size-3.5" />
+                          {isRejecting ? "Cancel" : "Reject"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {doctor.bio ? (
+                    <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600">
+                      {doctor.bio}
+                    </p>
+                  ) : null}
+
+                  {isRejecting ? (
+                    <div className="flex flex-col gap-2.5 rounded-xl border border-rose-200 bg-rose-50/50 p-4 sm:flex-row sm:items-center">
+                      <Input
+                        placeholder="Provide a short reason for rejection (e.g. license number could not be verified)"
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        disabled={isBusy}
+                        className="bg-white"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={isBusy}
+                        onClick={() =>
+                          handleVerify(doctor, false, rejectReason)
+                        }
+                        className="shrink-0"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          "Confirm Rejection"
+                        )}
+                      </Button>
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
