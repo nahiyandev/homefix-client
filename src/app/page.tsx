@@ -1,57 +1,63 @@
 "use client";
 
-import Link from "next/link";
-import { LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthContext";
+import { useEffect, useState } from "react";
+import { DepartmentsSection } from "@/components/home/DepartmentsSection";
+import { FeaturedDoctorsSection } from "@/components/home/FeaturedDoctorsSection";
+import { HeroSection } from "@/components/home/HeroSection";
+import { HowItWorksSection } from "@/components/home/HowItWorksSection";
+import { TrustAndFeedbackSection } from "@/components/home/TrustAndFeedbackSection";
+import { ApiError, doctorApi } from "@/lib/api";
+import type { Doctor, PlatformStats } from "@/types/auth";
 
-export default function Home() {
-  const { user, isLoading, logout } = useAuth();
+export default function HomePage() {
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadFeatured = async () => {
+      try {
+        const data = await doctorApi.featured();
+        if (active) {
+          setDoctors(data.doctors);
+          setStats(data.stats);
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : "Could not load featured specialists right now."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadFeatured();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center bg-background px-6 py-16 text-center text-foreground">
-      <div className="flex max-w-md flex-col items-center gap-4">
-        <h1 className="text-4xl font-semibold tracking-tight">SafeCare</h1>
-        <p className="text-lg text-muted-foreground">
-          Telehealth &amp; Specialist Care Booking Platform
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Setup complete - features coming in the next steps.
-        </p>
-
-        <div className="pt-2">
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Restoring session...</p>
-          ) : user ? (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-border px-5 py-4">
-              <div className="space-y-0.5 text-sm">
-                <p className="font-medium">{user.name}</p>
-                <p className="text-muted-foreground">{user.email}</p>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Role: {user.role}
-                </p>
-              </div>
-              <Button type="button" variant="outline" onClick={logout}>
-                <LogOut className="size-4" />
-                Log out
-              </Button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3">
-              <Link href="/login">
-                <Button type="button" size="lg">
-                  Sign in
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button type="button" variant="outline" size="lg">
-                  Register
-                </Button>
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
+    <main className="flex-1">
+      <HeroSection />
+      <FeaturedDoctorsSection
+        doctors={doctors}
+        isLoading={isLoading}
+        error={error}
+      />
+      <DepartmentsSection />
+      <HowItWorksSection />
+      <TrustAndFeedbackSection stats={stats} isLoading={isLoading} />
     </main>
   );
 }
