@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { WishlistProvider } from "@/context/WishlistContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -52,11 +53,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider>
           <AuthProvider>
-            <DashboardRouteGuard />
-            <Navbar />
-            <div className="flex flex-1 flex-col">{children}</div>
-            <Footer />
-            <Toaster richColors position="top-right" />
+            <WishlistProvider>
+              <DashboardRouteGuard />
+              <Navbar />
+              <div className="flex flex-1 flex-col">{children}</div>
+              <Footer />
+              <Toaster richColors position="top-right" />
+            </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

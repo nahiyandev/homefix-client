@@ -5,12 +5,15 @@ import {
   BadgeCheck,
   Building2,
   CalendarClock,
+  Heart,
   MapPin,
   Star,
 } from "lucide-react";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { useAuth } from "@/context/AuthContext";
+import { useWishlist } from "@/context/WishlistContext";
 import type { Doctor } from "@/types/auth";
 
 interface DoctorCardProps {
@@ -18,6 +21,12 @@ interface DoctorCardProps {
 }
 
 export function DoctorCard({ doctor }: DoctorCardProps) {
+  const { user } = useAuth();
+  const { isSaved, toggleWishlist, togglingId } = useWishlist();
+
+  const showWishlistButton = user?.role === "patient";
+  const saved = isSaved(doctor.id);
+  const isToggling = togglingId === doctor.id;
   return (
     <Card className="group flex h-full flex-col justify-between border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md">
       <CardContent className="space-y-4 pt-5">
@@ -29,18 +38,43 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           />
 
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5">
-              <Link
-                href={`/doctors/${doctor.id}`}
-                className="truncate text-base font-semibold text-slate-900 transition-colors hover:text-teal-700"
-              >
-                {doctor.name}
-              </Link>
-              {doctor.isVerified ? (
-                <BadgeCheck
-                  aria-label="Verified Specialist"
-                  className="size-4 shrink-0 text-teal-600"
-                />
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Link
+                  href={`/doctors/${doctor.id}`}
+                  className="truncate text-base font-semibold text-slate-900 transition-colors hover:text-teal-700"
+                >
+                  {doctor.name}
+                </Link>
+                {doctor.isVerified ? (
+                  <BadgeCheck
+                    aria-label="Verified Specialist"
+                    className="size-4 shrink-0 text-teal-600"
+                  />
+                ) : null}
+              </div>
+
+              {showWishlistButton ? (
+                <button
+                  type="button"
+                  disabled={isToggling}
+                  aria-label={
+                    saved
+                      ? `Remove ${doctor.name} from wishlist`
+                      : `Save ${doctor.name} to wishlist`
+                  }
+                  title={saved ? "Remove from wishlist" : "Save to wishlist"}
+                  onClick={() => void toggleWishlist(doctor)}
+                  className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    saved
+                      ? "border-rose-200 bg-rose-50 text-rose-600"
+                      : "border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:text-rose-500"
+                  }`}
+                >
+                  <Heart
+                    className={`size-4 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
+                  />
+                </button>
               ) : null}
             </div>
 

@@ -423,3 +423,8 @@ export interface AiSpecialistsResponse {
   specialty: string;
   doctors: Doctor[];
 }
+
+export interface WishlistResponse {
+  status: "ok";
+  doctors: Doctor[];
+}

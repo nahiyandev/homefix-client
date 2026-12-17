@@ -12,6 +12,7 @@ import {
   Clock,
   CreditCard,
   FileBadge,
+  Heart,
   Loader2,
   MapPin,
   Star,
@@ -32,6 +33,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useWishlist } from "@/context/WishlistContext";
 import { ApiError, appointmentApi, doctorApi, paymentApi } from "@/lib/api";
 import type { Doctor, PublicDoctorSlot } from "@/types/auth";
 
@@ -39,6 +41,7 @@ export default function DoctorProfilePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { isSaved, toggleWishlist, togglingId } = useWishlist();
   const doctorId = typeof params?.id === "string" ? params.id : "";
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
@@ -300,12 +303,37 @@ export default function DoctorProfilePage() {
                         ? `৳${doctor.consultationFee.toLocaleString()}`
                         : "Contact clinic"}
                     </span>
-                    <a href="#book-slot">
-                      <Button type="button" size="sm" className="mt-1 gap-1.5">
-                        <CalendarClock className="size-4" />
-                        Select a Slot
-                      </Button>
-                    </a>
+                    <div className="mt-1 flex items-center gap-2">
+                      {user?.role === "patient" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={togglingId === doctor.id}
+                          onClick={() => void toggleWishlist(doctor)}
+                          className={`gap-1.5 ${
+                            isSaved(doctor.id)
+                              ? "border-rose-200 bg-rose-50 text-rose-600"
+                              : ""
+                          }`}
+                        >
+                          <Heart
+                            className={`size-4 ${
+                              isSaved(doctor.id)
+                                ? "fill-rose-500 text-rose-500"
+                                : ""
+                            }`}
+                          />
+                          {isSaved(doctor.id) ? "Saved" : "Save"}
+                        </Button>
+                      ) : null}
+                      <a href="#book-slot">
+                        <Button type="button" size="sm" className="gap-1.5">
+                          <CalendarClock className="size-4" />
+                          Select a Slot
+                        </Button>
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>

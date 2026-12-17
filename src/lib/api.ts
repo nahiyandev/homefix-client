@@ -10,6 +10,7 @@ import type {
   AvatarUploadResponse,
   CreateAppointmentPayload,
   CreateAppointmentResponse,
+  Doctor,
   DoctorAppointmentsResponse,
   DoctorPublicSlotsResponse,
   DoctorQueryParams,
@@ -32,6 +33,7 @@ import type {
   SlotsResponse,
   TransactionsResponse,
   UserRole,
+  WishlistResponse,
 } from "@/types/auth";
 
 export const TOKEN_STORAGE_KEY = "safecare_token";
@@ -445,6 +447,29 @@ export const aiApi = {
       `/api/ai/specialists?specialty=${encodeURIComponent(specialty)}`,
       {
         method: "GET",
+      }
+    ),
+};
+
+export const wishlistApi = {
+  list: () =>
+    apiFetch<WishlistResponse>("/api/wishlist", {
+      method: "GET",
+    }),
+
+  add: (doctorId: string) =>
+    apiFetch<{ status: "ok"; message: string; doctor?: Doctor }>(
+      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+      {
+        method: "POST",
+      }
+    ),
+
+  remove: (doctorId: string) =>
+    apiFetch<{ status: "ok"; message: string; doctorId: string }>(
+      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+      {
+        method: "DELETE",
       }
     ),
 };

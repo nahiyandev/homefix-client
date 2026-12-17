@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CreditCard,
+  Heart,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -47,6 +48,11 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
         label: "Payment History",
         href: "/dashboard/patient/payments",
         icon: CreditCard,
+      },
+      {
+        label: "Wishlist",
+        href: "/dashboard/patient/wishlist",
+        icon: Heart,
       },
       { label: "My Profile", href: "/profile", icon: UserCircle },
     ];
