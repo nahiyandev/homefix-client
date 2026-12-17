@@ -3,37 +3,47 @@
 import { useState, type FormEvent } from "react";
 import {
   Clock,
+  Loader2,
   Mail,
   MapPin,
   Phone,
   Send,
   ShieldAlert,
-  Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ApiError, contactApi } from "@/lib/api";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface ContactErrors {
   name?: string;
   email?: string;
+  subject?: string;
   message?: string;
 }
 
 export default function ContactPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<ContactErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const validate = (): boolean => {
     const nextErrors: ContactErrors = {};
 
-    if (!name.trim()) {
+    if (name.trim().length < 2) {
       nextErrors.name = "Please enter your name.";
     }
 
@@ -43,29 +53,52 @@ export default function ContactPage() {
       nextErrors.email = "Please enter a valid email address.";
     }
 
-    if (message.trim().length < 10) {
+    if (subject.trim().length < 2) {
+      nextErrors.subject = "Please enter a subject.";
+    }
+
+    if (message.trim().length < 5) {
       nextErrors.message =
-        "Please include a message of at least 10 characters.";
+        "Please include a message of at least 5 characters.";
     }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!validate()) {
       return;
     }
 
-    toast.success(
-      "Your support request has been received. Our care team will reply shortly."
-    );
-    setName("");
-    setEmail("");
-    setMessage("");
-    setErrors({});
+    setSubmitting(true);
+    try {
+      await contactApi.submit({
+        name: name.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+      });
+
+      toast.success(
+        "Your message has been sent. Our support team will review it shortly."
+      );
+      setName("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+      setErrors({});
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to send your message. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -80,7 +113,7 @@ export default function ContactPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
             Have a question about finding a specialist, doctor verification, or
-            your account? Reach our Dhaka support team anytime.
+            your account? Send a message directly to our support team.
           </p>
         </div>
       </section>
@@ -91,57 +124,82 @@ export default function ContactPage() {
           <Card className="border-slate-200 bg-white shadow-xs lg:col-span-3">
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-slate-900">
-                Send a Support Request
+                Send a Support Message
               </CardTitle>
-              <div className="mt-2 flex items-start gap-2 rounded-lg border border-teal-100 bg-teal-50/60 px-3.5 py-2.5 text-xs text-teal-900">
-                <Ticket className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                <span>
-                  Submitting this form creates a support ticket request that you
-                  will be able to track in your account once ticket tracking is
-                  enabled.
-                </span>
-              </div>
+              <CardDescription>
+                Messages submitted here are delivered directly to the SafeCare
+                administration team.
+              </CardDescription>
             </CardHeader>
 
             <CardContent>
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-name">Your Name</Label>
-                  <Input
-                    id="contact-name"
-                    type="text"
-                    placeholder="Full name"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (errors.name) {
-                        setErrors((prev) => ({ ...prev, name: undefined }));
-                      }
-                    }}
-                    aria-invalid={Boolean(errors.name)}
-                  />
-                  {errors.name ? (
-                    <p className="text-xs text-destructive">{errors.name}</p>
-                  ) : null}
+              <form
+                onSubmit={(e) => void handleSubmit(e)}
+                noValidate
+                className="space-y-4"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contact-name">Your Name</Label>
+                    <Input
+                      id="contact-name"
+                      type="text"
+                      placeholder="Full name"
+                      value={name}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (errors.name) {
+                          setErrors((prev) => ({ ...prev, name: undefined }));
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.name)}
+                    />
+                    {errors.name ? (
+                      <p className="text-xs text-destructive">{errors.name}</p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contact-email">Email Address</Label>
+                    <Input
+                      id="contact-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (errors.email) {
+                          setErrors((prev) => ({ ...prev, email: undefined }));
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.email)}
+                    />
+                    {errors.email ? (
+                      <p className="text-xs text-destructive">{errors.email}</p>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="contact-email">Email Address</Label>
+                  <Label htmlFor="contact-subject">Subject</Label>
                   <Input
-                    id="contact-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
+                    id="contact-subject"
+                    type="text"
+                    placeholder="What is your inquiry about?"
+                    value={subject}
+                    disabled={submitting}
                     onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) {
-                        setErrors((prev) => ({ ...prev, email: undefined }));
+                      setSubject(e.target.value);
+                      if (errors.subject) {
+                        setErrors((prev) => ({ ...prev, subject: undefined }));
                       }
                     }}
-                    aria-invalid={Boolean(errors.email)}
+                    aria-invalid={Boolean(errors.subject)}
                   />
-                  {errors.email ? (
-                    <p className="text-xs text-destructive">{errors.email}</p>
+                  {errors.subject ? (
+                    <p className="text-xs text-destructive">{errors.subject}</p>
                   ) : null}
                 </div>
 
@@ -152,6 +210,7 @@ export default function ContactPage() {
                     rows={5}
                     placeholder="Tell us how we can assist you..."
                     value={message}
+                    disabled={submitting}
                     onChange={(e) => {
                       setMessage(e.target.value);
                       if (errors.message) {
@@ -166,9 +225,23 @@ export default function ContactPage() {
                   ) : null}
                 </div>
 
-                <Button type="submit" size="lg" className="w-full gap-2 sm:w-auto">
-                  <Send className="size-4" />
-                  Submit Support Request
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={submitting}
+                  className="w-full gap-2 sm:w-auto"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="size-4" />
+                      Send Message
+                    </>
+                  )}
                 </Button>
               </form>
             </CardContent>

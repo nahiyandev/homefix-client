@@ -12,6 +12,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   LogOut,
+  Mail,
   Receipt,
   UserCircle,
   Users,
@@ -96,6 +97,11 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
       label: "Transactions",
       href: "/dashboard/admin/transactions",
       icon: Receipt,
+    },
+    {
+      label: "Contact Messages",
+      href: "/dashboard/admin/contacts",
+      icon: Mail,
     },
     { label: "My Profile", href: "/profile", icon: UserCircle },
   ];
