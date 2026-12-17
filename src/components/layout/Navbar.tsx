@@ -10,13 +10,16 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Sparkles,
+  Sun,
   UserCircle,
   X,
 } from "lucide-react";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import type { UserRole } from "@/types/auth";
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -34,6 +37,7 @@ const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
 export function Navbar() {
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -110,8 +114,26 @@ export function Navbar() {
           </Link>
         </nav>
 
-        {/* Desktop auth area */}
-        <div className="hidden items-center gap-3 lg:flex">
+        {/* Desktop auth area + theme toggle */}
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            title={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/40"
+          >
+            {theme === "dark" ? (
+              <Sun className="size-4 text-amber-400" />
+            ) : (
+              <Moon className="size-4 text-slate-600" />
+            )}
+          </button>
+
           {isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded-lg bg-slate-100" />
           ) : user ? (
@@ -218,16 +240,32 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((open) => !open)}
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
-        >
-          {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+        {/* Mobile theme toggle + menu button */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          >
+            {theme === "dark" ? (
+              <Sun className="size-4 text-amber-400" />
+            ) : (
+              <Moon className="size-4 text-slate-600" />
+            )}
+          </button>
+          <button
+            type="button"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((open) => !open)}
+            className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile drawer */}

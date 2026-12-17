@@ -5,6 +5,7 @@ import { DashboardRouteGuard } from "@/components/auth/DashboardRouteGuard";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,20 +24,41 @@ export const metadata: Metadata = {
     "Find verified medical specialists across Bangladesh, compare consultation fees, and coordinate telehealth or in-clinic care with SafeCare.",
 };
 
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var t = localStorage.getItem('safecare_theme');
+    if (t === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = 'dark';
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <AuthProvider>
-          <DashboardRouteGuard />
-          <Navbar />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <Footer />
-          <Toaster richColors position="top-right" />
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <DashboardRouteGuard />
+            <Navbar />
+            <div className="flex flex-1 flex-col">{children}</div>
+            <Footer />
+            <Toaster richColors position="top-right" />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
