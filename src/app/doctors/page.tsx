@@ -17,7 +17,35 @@ import { Label } from "@/components/ui/label";
 import { ApiError, doctorApi } from "@/lib/api";
 import type { DepartmentSummary, Doctor } from "@/types/auth";
 
-const PAGE_LIMIT = 3;
+const PAGE_LIMIT = 6;
+
+const getWindowedPages = (
+  currentPage: number,
+  totalPages: number
+): Array<number | "ellipsis-left" | "ellipsis-right"> => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+
+  const pages: Array<number | "ellipsis-left" | "ellipsis-right"> = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    pages.push("ellipsis-left");
+  }
+
+  for (let p = windowStart; p <= windowEnd; p += 1) {
+    pages.push(p);
+  }
+
+  if (windowEnd < totalPages - 1) {
+    pages.push("ellipsis-right");
+  }
+
+  pages.push(totalPages);
+  return pages;
+};
 
 type SortOption = "rating-desc" | "fee-asc" | "fee-desc" | "createdAt-desc";
 
@@ -444,17 +472,25 @@ function DoctorsDirectoryContent() {
                   Previous
                 </Button>
 
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                  (pageNum) => (
+                {getWindowedPages(page, totalPages).map((entry) =>
+                  typeof entry === "number" ? (
                     <Button
-                      key={pageNum}
+                      key={entry}
                       type="button"
                       size="sm"
-                      variant={pageNum === page ? "default" : "outline"}
-                      onClick={() => setPage(pageNum)}
+                      variant={entry === page ? "default" : "outline"}
+                      onClick={() => setPage(entry)}
                     >
-                      {pageNum}
+                      {entry}
                     </Button>
+                  ) : (
+                    <span
+                      key={entry}
+                      aria-hidden="true"
+                      className="px-1.5 text-sm text-slate-400 select-none"
+                    >
+                      &hellip;
+                    </span>
                   )
                 )}
 
