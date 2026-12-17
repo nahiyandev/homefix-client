@@ -122,7 +122,11 @@ export type AppointmentStatus =
   | "Completed"
   | "Cancelled";
 
-export type AppointmentPaymentStatus = "Paid" | "Unpaid";
+export type AppointmentPaymentStatus =
+  | "Paid"
+  | "Unpaid"
+  | "Failed"
+  | "Cancelled";
 
 export interface AppointmentDoctorSummary {
   id: string;
@@ -139,13 +143,53 @@ export interface Appointment {
   id: string;
   patient: string;
   doctor: AppointmentDoctorSummary | null;
+  slot?: string;
   date: string;
   slotTime: string;
+  reason?: string;
   status: AppointmentStatus;
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
   createdAt: string;
+}
+
+export interface PublicDoctorSlot {
+  id: string;
+  doctor: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  fee: number;
+  mode: SlotMode;
+  isBooked: boolean;
+  booked: boolean;
+}
+
+export interface DoctorPublicSlotsResponse {
+  status: "ok";
+  availableDates: string[];
+  slots: PublicDoctorSlot[];
+}
+
+export interface CreateAppointmentPayload {
+  doctorId: string;
+  date: string;
+  slotId: string;
+  reason?: string;
+}
+
+export interface CreateAppointmentResponse {
+  status: "ok";
+  appointment: Appointment;
+  consultationFee: number;
+}
+
+export interface InitiatePaymentResponse {
+  status: "ok";
+  gatewayUrl: string;
+  GatewayPageURL: string;
+  transactionId: string;
 }
 
 export interface AppointmentsResponse {

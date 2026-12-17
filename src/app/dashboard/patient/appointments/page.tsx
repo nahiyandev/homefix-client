@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarClock,
   Clock,
+  CreditCard,
   Loader2,
   Stethoscope,
   XCircle,
@@ -20,13 +21,14 @@ import {
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ApiError, appointmentApi } from "@/lib/api";
+import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
 import type { Appointment } from "@/types/auth";
 
 export default function PatientAppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -92,8 +94,26 @@ export default function PatientAppointmentsPage() {
     }
   };
 
+  const handlePayNow = async (appointmentId: string) => {
+    setPayingId(appointmentId);
+    try {
+      const payment = await paymentApi.initiate(appointmentId);
+      window.location.href = payment.gatewayUrl;
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to start payment session."
+      );
+      setPayingId(null);
+    }
+  };
+
   const renderAppointmentCard = (appointment: Appointment, canCancel: boolean) => {
     const isCancelling = cancellingId === appointment.id;
+    const isPaying = payingId === appointment.id;
+    const canPay =
+      appointment.status === "Pending" && appointment.paymentStatus !== "Paid";
 
     return (
       <Card
@@ -147,28 +167,52 @@ export default function PatientAppointmentsPage() {
             </div>
           </div>
 
-          {canCancel ? (
-            <div className="flex shrink-0 items-center sm:self-center">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isCancelling}
-                onClick={() => handleCancel(appointment.id)}
-                className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-              >
-                {isCancelling ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Cancelling...
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="size-3.5" />
-                    Cancel
-                  </>
-                )}
-              </Button>
+          {canCancel || canPay ? (
+            <div className="flex shrink-0 items-center gap-2 sm:self-center">
+              {canPay ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPaying || isCancelling}
+                  onClick={() => handlePayNow(appointment.id)}
+                  className="gap-1.5"
+                >
+                  {isPaying ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Redirecting...
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="size-3.5" />
+                      Pay Now
+                    </>
+                  )}
+                </Button>
+              ) : null}
+
+              {canCancel ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isCancelling || isPaying}
+                  onClick={() => handleCancel(appointment.id)}
+                  className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                >
+                  {isCancelling ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Cancelling...
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="size-3.5" />
+                      Cancel
+                    </>
+                  )}
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </CardContent>

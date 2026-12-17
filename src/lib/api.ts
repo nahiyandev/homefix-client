@@ -5,10 +5,14 @@ import type {
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
+  CreateAppointmentPayload,
+  CreateAppointmentResponse,
   DoctorAppointmentsResponse,
+  DoctorPublicSlotsResponse,
   DoctorQueryParams,
   DoctorsResponse,
   FeaturedDoctorsResponse,
+  InitiatePaymentResponse,
   LoginPayload,
   MedicineItem,
   MeResponse,
@@ -154,6 +158,16 @@ export const doctorApi = {
     apiFetch<SingleDoctorResponse>(`/api/doctors/${encodeURIComponent(id)}`, {
       method: "GET",
     }),
+
+  slots: (doctorId: string, date?: string) => {
+    const qs = date ? `?date=${encodeURIComponent(date)}` : "";
+    return apiFetch<DoctorPublicSlotsResponse>(
+      `/api/doctors/${encodeURIComponent(doctorId)}/slots${qs}`,
+      {
+        method: "GET",
+      }
+    );
+  },
 };
 
 export const userApi = {
@@ -176,12 +190,26 @@ export const uploadApi = {
 };
 
 export const appointmentApi = {
+  create: (payload: CreateAppointmentPayload) =>
+    apiFetch<CreateAppointmentResponse>("/api/appointments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   mine: (status?: "upcoming" | "completed" | "cancelled") => {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
     return apiFetch<AppointmentsResponse>(`/api/appointments/mine${qs}`, {
       method: "GET",
     });
   },
+
+  getById: (id: string) =>
+    apiFetch<SingleAppointmentResponse>(
+      `/api/appointments/${encodeURIComponent(id)}`,
+      {
+        method: "GET",
+      }
+    ),
 
   cancel: (id: string) =>
     apiFetch<SingleAppointmentResponse>(
@@ -196,6 +224,12 @@ export const paymentApi = {
   mine: () =>
     apiFetch<TransactionsResponse>("/api/payments/mine", {
       method: "GET",
+    }),
+
+  initiate: (appointmentId: string) =>
+    apiFetch<InitiatePaymentResponse>("/api/payments/initiate", {
+      method: "POST",
+      body: JSON.stringify({ appointmentId }),
     }),
 };
 

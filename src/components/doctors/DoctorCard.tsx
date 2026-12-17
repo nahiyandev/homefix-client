@@ -8,7 +8,6 @@ import {
   MapPin,
   Star,
 } from "lucide-react";
-import { toast } from "sonner";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -91,17 +90,12 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              toast.info("Appointment booking opens in the next update.")
-            }
-          >
-            <CalendarClock className="size-3.5" />
-            Book
-          </Button>
+          <Link href={`/doctors/${doctor.id}#book-slot`}>
+            <Button type="button" variant="outline" size="sm">
+              <CalendarClock className="size-3.5" />
+              Book
+            </Button>
+          </Link>
           <Link href={`/doctors/${doctor.id}`}>
             <Button type="button" size="sm">
               View Profile
