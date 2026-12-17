@@ -53,13 +53,53 @@ const API_BASE_URL =
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
+  requestId?: string;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    requestId?: string
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.requestId = requestId;
   }
 }
+
+interface ServerErrorPayload {
+  message?: string;
+  error?: {
+    code?: string;
+    message?: string;
+    requestId?: string;
+  };
+}
+
+const parseServerError = (
+  payload: unknown,
+  fallbackMessage: string
+): { message: string; code?: string; requestId?: string } => {
+  if (!payload || typeof payload !== "object") {
+    return { message: fallbackMessage };
+  }
+
+  const record = payload as ServerErrorPayload;
+  if (record.error && typeof record.error === "object") {
+    return {
+      message: record.error.message || fallbackMessage,
+      code: record.error.code,
+      requestId: record.error.requestId,
+    };
+  }
+
+  return {
+    message: record.message || fallbackMessage,
+  };
+};
 
 export const getStoredToken = (): string | null => {
   if (typeof window === "undefined") {
@@ -104,14 +144,18 @@ export async function apiFetch<T>(
     headers,
   });
 
-  const data = (await response.json().catch(() => null)) as {
-    message?: string;
-  } | null;
+  const data = (await response.json().catch(() => null)) as unknown;
 
   if (!response.ok) {
+    const parsed = parseServerError(
+      data,
+      "Something went wrong. Please try again."
+    );
     throw new ApiError(
-      data?.message || "Something went wrong. Please try again.",
-      response.status
+      parsed.message,
+      response.status,
+      parsed.code,
+      parsed.requestId
     );
   }
 
@@ -286,12 +330,16 @@ export const paymentApi = {
     );
 
     if (!response.ok) {
-      const errData = (await response.json().catch(() => null)) as {
-        message?: string;
-      } | null;
+      const errData = (await response.json().catch(() => null)) as unknown;
+      const parsed = parseServerError(
+        errData,
+        "Unable to download PDF invoice."
+      );
       throw new ApiError(
-        errData?.message || "Unable to download PDF invoice.",
-        response.status
+        parsed.message,
+        response.status,
+        parsed.code,
+        parsed.requestId
       );
     }
 
