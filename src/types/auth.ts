@@ -349,6 +349,7 @@ export interface OperatorAnalytics {
   monthlyRevenue: number;
   averageRating: number | null;
   reviewCount: number;
+  totalReviews?: number;
   totalPatients: number;
   dailyBreakdown: OperatorDailyRevenue[];
 }
