@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CreditCard } from "lucide-react";
+import { ArrowRight, CreditCard, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   formatDate,
@@ -16,6 +16,23 @@ import type { Transaction } from "@/types/auth";
 export default function PatientPaymentsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownloadInvoice = async (appointmentId: string) => {
+    setDownloadingId(appointmentId);
+    try {
+      await paymentApi.downloadInvoice(appointmentId);
+      toast.success("Invoice PDF downloaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to download invoice PDF."
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -106,28 +123,67 @@ export default function PatientPaymentsPage() {
                   <th className="px-5 py-3.5 font-semibold">Method</th>
                   <th className="px-5 py-3.5 font-semibold">Amount</th>
                   <th className="px-5 py-3.5 font-semibold">Status</th>
+                  <th className="px-5 py-3.5 text-right font-semibold">
+                    Invoice
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {transactions.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-700">
-                      {formatDate(tx.date)}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-800">
-                      {tx.transactionId}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                      {tx.method}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
-                      ৳{tx.amount.toLocaleString()}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      <PaymentStatusBadge status={tx.status} />
-                    </td>
-                  </tr>
-                ))}
+                {transactions.map((tx) => {
+                  const canDownload =
+                    tx.status === "Paid" && Boolean(tx.appointment);
+                  const isDownloading =
+                    Boolean(tx.appointment) &&
+                    downloadingId === tx.appointment;
+
+                  return (
+                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                      <td className="whitespace-nowrap px-5 py-4 text-slate-700">
+                        {formatDate(tx.date)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-800">
+                        {tx.transactionId}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-slate-600">
+                        {tx.method}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
+                        ৳{tx.amount.toLocaleString()}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <PaymentStatusBadge status={tx.status} />
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        {canDownload && tx.appointment ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isDownloading}
+                            onClick={() =>
+                              handleDownloadInvoice(tx.appointment!)
+                            }
+                            className="gap-1.5"
+                          >
+                            {isDownloading ? (
+                              <>
+                                <Loader2 className="size-3.5 animate-spin" />
+                                Generating...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="size-3.5 text-teal-600" />
+                                Download Invoice
+                              </>
+                            )}
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

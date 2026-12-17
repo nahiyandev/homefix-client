@@ -9,9 +9,11 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Download,
   Loader2,
   Stethoscope,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   AppointmentStatusBadge,
   formatDate,
@@ -20,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi } from "@/lib/api";
+import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
 import type { Appointment } from "@/types/auth";
 
 function PaymentSuccessContent() {
@@ -31,6 +33,24 @@ function PaymentSuccessContent() {
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownloadInvoice = async () => {
+    if (!appointment) return;
+    setDownloading(true);
+    try {
+      await paymentApi.downloadInvoice(appointment.id);
+      toast.success("Invoice PDF downloaded.");
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to download invoice PDF."
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -183,15 +203,30 @@ function PaymentSuccessContent() {
               </div>
 
               <div className="flex flex-wrap justify-center gap-3 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={downloading}
+                  onClick={handleDownloadInvoice}
+                  className="gap-2"
+                >
+                  {downloading ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Generating PDF...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="size-4 text-teal-600" />
+                      Download Invoice
+                    </>
+                  )}
+                </Button>
                 <Link href="/dashboard/patient">
                   <Button type="button" size="lg" className="gap-2">
                     Go to Patient Dashboard
                     <ArrowRight className="size-4" />
-                  </Button>
-                </Link>
-                <Link href="/dashboard/patient/appointments">
-                  <Button type="button" variant="outline" size="lg">
-                    View My Appointments
                   </Button>
                 </Link>
               </div>

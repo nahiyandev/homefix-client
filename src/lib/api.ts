@@ -234,6 +234,46 @@ export const paymentApi = {
       method: "POST",
       body: JSON.stringify({ appointmentId }),
     }),
+
+  downloadInvoice: async (appointmentId: string): Promise<void> => {
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/payments/${encodeURIComponent(appointmentId)}/invoice`,
+      {
+        method: "GET",
+        headers,
+      }
+    );
+
+    if (!response.ok) {
+      const errData = (await response.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      throw new ApiError(
+        errData?.message || "Unable to download PDF invoice.",
+        response.status
+      );
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = /filename="([^"]+)"/i.exec(disposition);
+    const filename = match?.[1] || `SafeCare-Invoice-${appointmentId}.pdf`;
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  },
 };
 
 export const slotApi = {

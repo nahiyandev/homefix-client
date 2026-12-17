@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Clock,
   CreditCard,
+  Download,
   Loader2,
   Stethoscope,
   XCircle,
@@ -29,6 +30,9 @@ export default function PatientAppointmentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     let active = true;
@@ -109,11 +113,29 @@ export default function PatientAppointmentsPage() {
     }
   };
 
+  const handleDownloadInvoice = async (appointmentId: string) => {
+    setDownloadingInvoiceId(appointmentId);
+    try {
+      await paymentApi.downloadInvoice(appointmentId);
+      toast.success("Invoice PDF downloaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to download invoice PDF."
+      );
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
+
   const renderAppointmentCard = (appointment: Appointment, canCancel: boolean) => {
     const isCancelling = cancellingId === appointment.id;
     const isPaying = payingId === appointment.id;
+    const isDownloading = downloadingInvoiceId === appointment.id;
     const canPay =
       appointment.status === "Pending" && appointment.paymentStatus !== "Paid";
+    const canDownloadInvoice = appointment.paymentStatus === "Paid";
 
     return (
       <Card
@@ -167,8 +189,31 @@ export default function PatientAppointmentsPage() {
             </div>
           </div>
 
-          {canCancel || canPay ? (
-            <div className="flex shrink-0 items-center gap-2 sm:self-center">
+          {canCancel || canPay || canDownloadInvoice ? (
+            <div className="flex flex-wrap shrink-0 items-center gap-2 sm:self-center">
+              {canDownloadInvoice ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isDownloading}
+                  onClick={() => handleDownloadInvoice(appointment.id)}
+                  className="gap-1.5"
+                >
+                  {isDownloading ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Invoice...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="size-3.5 text-teal-600" />
+                      Download Invoice
+                    </>
+                  )}
+                </Button>
+              ) : null}
+
               {canPay ? (
                 <Button
                   type="button"
