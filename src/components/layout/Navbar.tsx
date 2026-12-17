@@ -14,7 +14,6 @@ import {
   UserCircle,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -59,11 +58,6 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleAiAssistantClick = () => {
-    setMobileOpen(false);
-    toast.info("AI Health Assistant is coming soon in an upcoming update.");
-  };
-
   const navLinkClass = (href: string) => {
     const isActive =
       href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -107,14 +101,13 @@ export function Navbar() {
           >
             How It Works
           </Link>
-          <button
-            type="button"
-            onClick={handleAiAssistantClick}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-teal-700"
+          <Link
+            href="/ai-assistant"
+            className={`inline-flex items-center gap-1.5 ${navLinkClass("/ai-assistant")}`}
           >
             <Sparkles className="size-3.5 text-teal-600" />
             AI Health Assistant
-          </button>
+          </Link>
         </nav>
 
         {/* Desktop auth area */}
@@ -269,14 +262,14 @@ export function Navbar() {
             >
               How It Works
             </Link>
-            <button
-              type="button"
-              onClick={handleAiAssistantClick}
+            <Link
+              href="/ai-assistant"
+              onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
               <Sparkles className="size-4 text-teal-600" />
               AI Health Assistant
-            </button>
+            </Link>
           </nav>
 
           <div className="mt-4 border-t border-slate-100 pt-4">

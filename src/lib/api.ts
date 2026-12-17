@@ -2,6 +2,9 @@ import type {
   AdminAnalyticsResponse,
   AdminTransactionsResponse,
   AdminUsersResponse,
+  AiChatHistoryItem,
+  AiChatResponse,
+  AiSpecialistsResponse,
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
@@ -385,4 +388,23 @@ export const adminApi = {
       { method: "GET" }
     );
   },
+};
+
+export const aiApi = {
+  chat: (message: string, history?: AiChatHistoryItem[]) =>
+    apiFetch<AiChatResponse>("/api/ai/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        message,
+        ...(history && history.length > 0 ? { history } : {}),
+      }),
+    }),
+
+  specialists: (specialty: string) =>
+    apiFetch<AiSpecialistsResponse>(
+      `/api/ai/specialists?specialty=${encodeURIComponent(specialty)}`,
+      {
+        method: "GET",
+      }
+    ),
 };

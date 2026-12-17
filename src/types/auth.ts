@@ -396,3 +396,30 @@ export interface AdminTransactionsResponse {
   limit: number;
   totalPages: number;
 }
+
+export interface AiChatHistoryItem {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AiStructuredReply {
+  isEmergency: boolean;
+  urgentWarning?: string;
+  summary: string;
+  possibleAreas: string[];
+  selfCare: string[];
+  warningSigns: string[];
+  suggestedSpecialties: string[];
+  disclaimer: string;
+}
+
+export interface AiChatResponse {
+  status: "ok";
+  reply: AiStructuredReply;
+}
+
+export interface AiSpecialistsResponse {
+  status: "ok";
+  specialty: string;
+  doctors: Doctor[];
+}
