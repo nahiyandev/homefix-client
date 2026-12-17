@@ -50,6 +50,15 @@ All dashboard views are protected by role-aware route guards (`ProtectedRoute`) 
 - **My Appointments (`/dashboard/patient/appointments`):** Split into Upcoming (`Pending` / `Confirmed`) and Completed & Cancelled history with color-coded status and payment badges, plus instant cancellation for `Pending` and `Confirmed` appointments.
 - **Payment History (`/dashboard/patient/payments`):** Transaction table displaying date, transaction ID, payment method, amount in Taka, and status badge, with an empty state before the first payment.
 
+### Operator (Doctor) Dashboard (`/dashboard/operator`)
+
+Guarded by `ProtectedRoute` (`allowedRoles={["operator"]}`), so patients and admins cannot view doctor data:
+
+- **Operator Overview (`/dashboard/operator`):** Live MongoDB-aggregated metrics (Total Appointments, Completed Consultations, Total Revenue in Taka, Average Rating, Total Patients), today's appointments with quick Confirm/Complete actions, and the next 3 upcoming slots.
+- **My Slots (`/dashboard/operator/slots`):** Create, edit, and delete consultation slots with client & server overlap validation; booked slots are locked (`"Booked — cannot edit or delete"`).
+- **Patient Queue (`/dashboard/operator/patients`):** Incoming appointments grouped by date with status filters, Confirm (`Pending` → `Confirmed`) and Mark Completed (`Confirmed` → `Completed`) actions, plus an inline digital prescription composer and printable on-screen prescription card for completed visits.
+- **Earnings (`/dashboard/operator/earnings`):** Total revenue, monthly revenue, completed consultations, average rating, and a daily breakdown of completed paid visits with honest empty states.
+
 ## Authentication & Session Persistence
 
 - On login or registration, the 7-day JWT returned by the API is stored in `localStorage` under `safecare_token`.
