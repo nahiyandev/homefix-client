@@ -6,24 +6,40 @@ import { FeaturedDoctorsSection } from "@/components/home/FeaturedDoctorsSection
 import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { TrustAndFeedbackSection } from "@/components/home/TrustAndFeedbackSection";
-import { ApiError, doctorApi } from "@/lib/api";
-import type { Doctor, PlatformStats } from "@/types/auth";
+import { analyticsApi, ApiError, doctorApi, reviewApi } from "@/lib/api";
+import type {
+  DepartmentSummary,
+  Doctor,
+  PublicAnalytics,
+  PublicReview,
+} from "@/types/auth";
 
 export default function HomePage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
+  const [stats, setStats] = useState<PublicAnalytics | null>(null);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    const loadFeatured = async () => {
+    const loadHomeData = async () => {
       try {
-        const data = await doctorApi.featured();
+        const [featuredRes, departmentsRes, analyticsRes, reviewsRes] =
+          await Promise.all([
+            doctorApi.featured(),
+            doctorApi.departments(),
+            analyticsApi.public(),
+            reviewApi.publicList(),
+          ]);
+
         if (active) {
-          setDoctors(data.doctors);
-          setStats(data.stats);
+          setDoctors(featuredRes.doctors);
+          setDepartments(departmentsRes.departments);
+          setStats(analyticsRes.analytics);
+          setReviews(reviewsRes.reviews);
         }
       } catch (err) {
         if (active) {
@@ -40,7 +56,7 @@ export default function HomePage() {
       }
     };
 
-    void loadFeatured();
+    void loadHomeData();
 
     return () => {
       active = false;
@@ -55,9 +71,13 @@ export default function HomePage() {
         isLoading={isLoading}
         error={error}
       />
-      <DepartmentsSection />
+      <DepartmentsSection departments={departments} isLoading={isLoading} />
       <HowItWorksSection />
-      <TrustAndFeedbackSection stats={stats} isLoading={isLoading} />
+      <TrustAndFeedbackSection
+        stats={stats}
+        reviews={reviews}
+        isLoading={isLoading}
+      />
     </main>
   );
 }
