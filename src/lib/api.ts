@@ -1,5 +1,6 @@
 import type {
   AdminAnalyticsResponse,
+  AdminAppointmentsResponse,
   AdminContactsResponse,
   AdminTransactionsResponse,
   AdminUsersResponse,
@@ -35,6 +36,7 @@ import type {
   PublicReviewsResponse,
   RegisterPayload,
   SingleAppointmentResponse,
+  SingleDepartmentResponse,
   SingleDoctorAppointmentResponse,
   SingleDoctorResponse,
   SingleSlotResponse,
@@ -535,6 +537,63 @@ export const adminApi = {
     const qs = query.toString();
     return apiFetch<AdminContactsResponse>(
       `/api/admin/contacts${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  },
+
+  departments: () =>
+    apiFetch<DepartmentsResponse>("/api/admin/departments", {
+      method: "GET",
+    }),
+
+  createDepartment: (payload: { name: string; description?: string }) =>
+    apiFetch<SingleDepartmentResponse>("/api/admin/departments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateDepartment: (
+    id: string,
+    payload: { name?: string; description?: string }
+  ) =>
+    apiFetch<SingleDepartmentResponse>(
+      `/api/admin/departments/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  deleteDepartment: (id: string) =>
+    apiFetch<{ status: "ok"; message: string; id: string }>(
+      `/api/admin/departments/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      }
+    ),
+
+  appointments: (params?: {
+    status?: string;
+    date?: string;
+    doctor?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== "all") {
+      query.set("status", params.status);
+    }
+    if (params?.date) query.set("date", params.date);
+    if (params?.doctor && params.doctor !== "all") {
+      query.set("doctor", params.doctor);
+    }
+    if (params?.search?.trim()) query.set("search", params.search.trim());
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<AdminAppointmentsResponse>(
+      `/api/admin/appointments${qs ? `?${qs}` : ""}`,
       { method: "GET" }
     );
   },

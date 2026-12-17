@@ -56,13 +56,21 @@ export interface PublicAnalyticsResponse {
 }
 
 export interface DepartmentSummary {
+  id: string;
   name: string;
+  description?: string;
   doctorCount: number;
+  createdAt?: string;
 }
 
 export interface DepartmentsResponse {
   status: "ok";
   departments: DepartmentSummary[];
+}
+
+export interface SingleDepartmentResponse {
+  status: "ok";
+  department: DepartmentSummary;
 }
 
 export interface AuthResponse {
@@ -403,6 +411,30 @@ export interface AdminTransaction {
 }
 
 export type AdminTransactionsResponse = PaginatedResponse<AdminTransaction>;
+
+export interface AdminAppointment {
+  id: string;
+  patient: {
+    id: string;
+    name: string;
+    email?: string;
+  } | null;
+  doctor: {
+    id: string;
+    name: string;
+    department?: string;
+    clinic?: string;
+  } | null;
+  date: string;
+  slotTime: string;
+  consultationFee: number;
+  paymentStatus: AppointmentPaymentStatus;
+  status: AppointmentStatus;
+  transactionId?: string;
+  createdAt: string;
+}
+
+export type AdminAppointmentsResponse = PaginatedResponse<AdminAppointment>;
 
 export interface AiChatHistoryItem {
   role: "user" | "assistant";

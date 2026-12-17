@@ -376,20 +376,20 @@ function ProfileEditor() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="profile-department">Department</Label>
-                      <Input
+                      <select
                         id="profile-department"
-                        type="text"
-                        list="safecare-department-suggestions"
-                        placeholder="e.g. Cardiology"
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
                         disabled={saving}
-                      />
-                      <datalist id="safecare-department-suggestions">
+                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <option value="">Select a department</option>
                         {availableDepartments.map((dept) => (
-                          <option key={dept.name} value={dept.name} />
+                          <option key={dept.id} value={dept.name}>
+                            {dept.name}
+                          </option>
                         ))}
-                      </datalist>
+                      </select>
                     </div>
 
                     <div className="space-y-1.5">

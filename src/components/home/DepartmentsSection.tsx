@@ -102,14 +102,19 @@ export function DepartmentsSection({
                       <Icon className="size-5" />
                     </span>
 
-                    <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-teal-700">
                           {dept.name}
                         </h3>
                         <ChevronRight className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-600" />
                       </div>
-                      <p className="text-xs text-slate-600">
+                      {dept.description ? (
+                        <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
+                          {dept.description}
+                        </p>
+                      ) : null}
+                      <p className="text-[11px] font-medium text-teal-700">
                         {dept.doctorCount}{" "}
                         {dept.doctorCount === 1
                           ? "verified specialist"

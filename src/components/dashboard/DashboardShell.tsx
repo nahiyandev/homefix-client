@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BadgeCheck,
+  Building2,
   CalendarCheck,
   CalendarClock,
   CreditCard,
@@ -87,6 +88,16 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
       label: "Doctor Verification",
       href: "/dashboard/admin/verification",
       icon: BadgeCheck,
+    },
+    {
+      label: "Departments",
+      href: "/dashboard/admin/departments",
+      icon: Building2,
+    },
+    {
+      label: "All Bookings",
+      href: "/dashboard/admin/bookings",
+      icon: CalendarCheck,
     },
     {
       label: "User Management",
