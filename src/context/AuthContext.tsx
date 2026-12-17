@@ -1,0 +1,143 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { toast } from "sonner";
+import {
+  authApi,
+  clearStoredToken,
+  getStoredToken,
+  setStoredToken,
+} from "@/lib/api";
+import type {
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+} from "@/types/auth";
+
+interface AuthContextValue {
+  user: AuthUser | null;
+  token: string | null;
+  isLoading: boolean;
+  login: (payload: LoginPayload) => Promise<AuthUser>;
+  register: (payload: RegisterPayload) => Promise<AuthUser>;
+  loginWithGoogle: (credential: string) => Promise<AuthUser>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      const existingToken = getStoredToken();
+
+      if (!existingToken) {
+        if (active) {
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (active) {
+        setToken(existingToken);
+      }
+
+      try {
+        const response = await authApi.me();
+        if (active) {
+          setUser(response.user);
+        }
+      } catch {
+        clearStoredToken();
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
+    const response = await authApi.login(payload);
+    setStoredToken(response.token);
+    setToken(response.token);
+    setUser(response.user);
+    return response.user;
+  }, []);
+
+  const register = useCallback(
+    async (payload: RegisterPayload): Promise<AuthUser> => {
+      const response = await authApi.register(payload);
+      setStoredToken(response.token);
+      setToken(response.token);
+      setUser(response.user);
+      return response.user;
+    },
+    []
+  );
+
+  const loginWithGoogle = useCallback(
+    async (credential: string): Promise<AuthUser> => {
+      const response = await authApi.loginWithGoogle(credential);
+      setStoredToken(response.token);
+      setToken(response.token);
+      setUser(response.user);
+      return response.user;
+    },
+    []
+  );
+
+  const logout = useCallback(() => {
+    clearStoredToken();
+    setToken(null);
+    setUser(null);
+    toast.success("Logged out successfully");
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token,
+      isLoading,
+      login,
+      register,
+      loginWithGoogle,
+      logout,
+    }),
+    [user, token, isLoading, login, register, loginWithGoogle, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
