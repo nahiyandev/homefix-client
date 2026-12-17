@@ -1,3 +1,12 @@
+import {
+  normalizeAdminAppointmentsList,
+  normalizeAdminTransactionsList,
+  normalizeAppointmentsList,
+  normalizeDoctorAppointmentsList,
+  normalizeDoctorsList,
+  normalizePagination,
+  normalizeTransactionsList,
+} from "@/lib/normalizers";
 import type {
   AdminAnalyticsResponse,
   AdminAppointmentsResponse,
@@ -190,7 +199,7 @@ export const authApi = {
 };
 
 export const doctorApi = {
-  list: (params: DoctorQueryParams = {}) => {
+  list: async (params: DoctorQueryParams = {}): Promise<DoctorsResponse> => {
     const query = new URLSearchParams();
     if (params.search?.trim()) query.set("search", params.search.trim());
     if (params.department && params.department !== "all") {
@@ -204,15 +213,33 @@ export const doctorApi = {
     if (params.pageSize) query.set("pageSize", String(params.pageSize));
 
     const qs = query.toString();
-    return apiFetch<DoctorsResponse>(`/api/doctors${qs ? `?${qs}` : ""}`, {
-      method: "GET",
-    });
+    const res = await apiFetch<DoctorsResponse>(
+      `/api/doctors${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      }
+    );
+    const data = normalizeDoctorsList(res?.data);
+    return {
+      status: "ok",
+      data,
+      pagination: normalizePagination(res?.pagination, data.length),
+    };
   },
 
-  featured: () =>
-    apiFetch<FeaturedDoctorsResponse>("/api/doctors/featured", {
-      method: "GET",
-    }),
+  featured: async (): Promise<FeaturedDoctorsResponse> => {
+    const res = await apiFetch<FeaturedDoctorsResponse>(
+      "/api/doctors/featured",
+      {
+        method: "GET",
+      }
+    );
+    return {
+      ...res,
+      status: "ok",
+      doctors: normalizeDoctorsList(res?.doctors),
+    };
+  },
 
   departments: () =>
     apiFetch<DepartmentsResponse>("/api/departments", {
@@ -269,22 +296,28 @@ export const appointmentApi = {
       body: JSON.stringify(payload),
     }),
 
-  mine: (params?: {
+  mine: async (params?: {
     status?: "upcoming" | "completed" | "cancelled";
     page?: number;
     pageSize?: number;
-  }) => {
+  }): Promise<AppointmentsResponse> => {
     const query = new URLSearchParams();
     if (params?.status) query.set("status", params.status);
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    return apiFetch<AppointmentsResponse>(
+    const res = await apiFetch<AppointmentsResponse>(
       `/api/appointments/mine${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
+    const data = normalizeAppointmentsList(res?.data);
+    return {
+      status: "ok",
+      data,
+      pagination: normalizePagination(res?.pagination, data.length),
+    };
   },
 
   getById: (id: string) =>
@@ -305,10 +338,15 @@ export const appointmentApi = {
 };
 
 export const paymentApi = {
-  mine: () =>
-    apiFetch<TransactionsResponse>("/api/payments/mine", {
+  mine: async (): Promise<TransactionsResponse> => {
+    const res = await apiFetch<TransactionsResponse>("/api/payments/mine", {
       method: "GET",
-    }),
+    });
+    return {
+      status: "ok",
+      transactions: normalizeTransactionsList(res?.transactions),
+    };
+  },
 
   initiate: (appointmentId: string) =>
     apiFetch<InitiatePaymentResponse>("/api/payments/initiate", {
@@ -394,12 +432,12 @@ export const operatorApi = {
       method: "GET",
     }),
 
-  appointments: (params?: {
+  appointments: async (params?: {
     status?: string;
     date?: string;
     page?: number;
     pageSize?: number;
-  }) => {
+  }): Promise<DoctorAppointmentsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
@@ -410,12 +448,18 @@ export const operatorApi = {
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    return apiFetch<DoctorAppointmentsResponse>(
+    const res = await apiFetch<DoctorAppointmentsResponse>(
       `/api/appointments/doctor${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
+    const data = normalizeDoctorAppointmentsList(res?.data);
+    return {
+      status: "ok",
+      data,
+      pagination: normalizePagination(res?.pagination, data.length),
+    };
   },
 
   updateAppointmentStatus: (
@@ -512,11 +556,11 @@ export const adminApi = {
       }
     ),
 
-  transactions: (params?: {
+  transactions: async (params?: {
     status?: string;
     page?: number;
     pageSize?: number;
-  }) => {
+  }): Promise<AdminTransactionsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
@@ -524,10 +568,16 @@ export const adminApi = {
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    return apiFetch<AdminTransactionsResponse>(
+    const res = await apiFetch<AdminTransactionsResponse>(
       `/api/admin/transactions${qs ? `?${qs}` : ""}`,
       { method: "GET" }
     );
+    const data = normalizeAdminTransactionsList(res?.data);
+    return {
+      status: "ok",
+      data,
+      pagination: normalizePagination(res?.pagination, data.length),
+    };
   },
 
   contacts: (params?: { page?: number; pageSize?: number }) => {
@@ -572,14 +622,14 @@ export const adminApi = {
       }
     ),
 
-  appointments: (params?: {
+  appointments: async (params?: {
     status?: string;
     date?: string;
     doctor?: string;
     search?: string;
     page?: number;
     pageSize?: number;
-  }) => {
+  }): Promise<AdminAppointmentsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
@@ -592,10 +642,16 @@ export const adminApi = {
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    return apiFetch<AdminAppointmentsResponse>(
+    const res = await apiFetch<AdminAppointmentsResponse>(
       `/api/admin/appointments${qs ? `?${qs}` : ""}`,
       { method: "GET" }
     );
+    const data = normalizeAdminAppointmentsList(res?.data);
+    return {
+      status: "ok",
+      data,
+      pagination: normalizePagination(res?.pagination, data.length),
+    };
   },
 };
 
@@ -609,20 +665,31 @@ export const aiApi = {
       }),
     }),
 
-  specialists: (specialty: string) =>
-    apiFetch<AiSpecialistsResponse>(
+  specialists: async (specialty: string): Promise<AiSpecialistsResponse> => {
+    const res = await apiFetch<AiSpecialistsResponse>(
       `/api/ai/specialists?specialty=${encodeURIComponent(specialty)}`,
       {
         method: "GET",
       }
-    ),
+    );
+    return {
+      status: "ok",
+      specialty: res?.specialty || specialty,
+      doctors: normalizeDoctorsList(res?.doctors),
+    };
+  },
 };
 
 export const wishlistApi = {
-  list: () =>
-    apiFetch<WishlistResponse>("/api/wishlist", {
+  list: async (): Promise<WishlistResponse> => {
+    const res = await apiFetch<WishlistResponse>("/api/wishlist", {
       method: "GET",
-    }),
+    });
+    return {
+      status: "ok",
+      doctors: normalizeDoctorsList(res?.doctors),
+    };
+  },
 
   add: (doctorId: string) =>
     apiFetch<{ status: "ok"; message: string; doctor?: Doctor }>(
