@@ -41,6 +41,15 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 - Operators (Doctors) can also manage their department, clinic, consultation fee, location, and license number.
 - Selecting an image (JPEG, PNG, WebP, or GIF up to 2 MB) uploads through `POST /api/upload/avatar` (ImgBB-backed), previews immediately, and syncs the updated avatar and name in the sticky navbar right after saving.
 
+### Patient Dashboard (`/dashboard/patient`)
+
+All dashboard views are protected by role-aware route guards (`ProtectedRoute`) and display live API data with honest empty states when no records exist yet:
+
+- **Role Redirect (`/dashboard`):** Automatically routes signed-in users to their role-specific workspace (`/dashboard/patient`, `/dashboard/operator`, or `/dashboard/admin`), preventing operators or admins from viewing patient data.
+- **Patient Overview (`/dashboard/patient`):** Four live metric cards computed from API data (Upcoming Appointments, Completed Appointments, Total Spent in Taka, Cancelled Appointments), next upcoming appointment summary, and recent payments list.
+- **My Appointments (`/dashboard/patient/appointments`):** Split into Upcoming (`Pending` / `Confirmed`) and Completed & Cancelled history with color-coded status and payment badges, plus instant cancellation for `Pending` and `Confirmed` appointments.
+- **Payment History (`/dashboard/patient/payments`):** Transaction table displaying date, transaction ID, payment method, amount in Taka, and status badge, with an empty state before the first payment.
+
 ## Authentication & Session Persistence
 
 - On login or registration, the 7-day JWT returned by the API is stored in `localStorage` under `safecare_token`.
