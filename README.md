@@ -12,12 +12,25 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 - **Framework:** Next.js (App Router)
 - **Language:** TypeScript (strict mode)
 - **Styling:** Tailwind CSS v4 & shadcn/ui
+- **Notifications:** Sonner toasts
 - **Animations:** Framer Motion
 - **Icons:** Lucide React
 
 ## Features
 
-- Setup complete
+- Project setup with Next.js App Router, TypeScript strict mode, Tailwind CSS v4, and shadcn/ui
+- Email/password authentication and Google Identity Services sign-in (`/login`, `/register`)
+- Role-aware registration (`patient` and `operator` only; admin self-registration blocked)
+- Persistent JWT session management via `AuthContext` and `localStorage`
+- Protected `/dashboard/*` route guard redirecting unauthenticated visitors to `/login`
+
+## Authentication & Session Persistence
+
+- **Auth Pages:**
+  - `/login` — Sign in with email and password or Google Identity Services.
+  - `/register` — Create a Patient or Doctor/Operator account with inline validation, optional profile image URL, or Google sign-in.
+- **Session Persistence:** On login or registration, the 7-day JWT returned by the API is stored in `localStorage` under `safecare_token`. Every outgoing API request automatically attaches `Authorization: Bearer <token>`. On page load or refresh, `AuthProvider` calls `GET /api/auth/me` to restore the active user session and clears invalid or expired tokens automatically.
+- **Route Guard:** Navigating to any `/dashboard/*` URL while logged out automatically redirects to `/login`.
 
 ## Getting Started
 
@@ -25,6 +38,7 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 
 - Node.js 20+
 - npm
+- Running `safecare-server` API (default `http://localhost:5000`)
 
 ### Local Setup
 
@@ -34,7 +48,7 @@ SafeCare is a telehealth and specialist care booking platform built for patients
    npm install
    ```
 
-2. Create a `.env.local` file from `.env.local.example` and configure the environment variables as needed:
+2. Create a `.env.local` file from `.env.local.example` and configure the environment variables:
 
    ```bash
    cp .env.local.example .env.local
@@ -50,10 +64,10 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 
 ## Test Credentials
 
-Test accounts will be added once authentication is implemented:
+Seed these accounts in `safecare-server` using `npm run seed`:
 
-| Role            | Email | Password |
-| --------------- | ----- | -------- |
-| Patient         | TBD   | TBD      |
-| Doctor/Operator | TBD   | TBD      |
-| Admin           | TBD   | TBD      |
+| Role            | Email                  | Password      |
+| --------------- | ---------------------- | ------------- |
+| Admin           | `admin@safecare.com`   | `Admin@1234`  |
+| Doctor/Operator | `doctor@safecare.com`  | `Doctor@1234` |
+| Patient         | `patient@safecare.com` | `Patient@1234`|
