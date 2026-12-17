@@ -76,14 +76,21 @@ export interface MeResponse {
   user: AuthUser;
 }
 
-export interface DoctorsResponse {
-  status: "ok";
-  doctors: Doctor[];
-  total: number;
+export interface PaginationMeta {
   page: number;
-  limit: number;
+  pageSize: number;
+  totalItems: number;
   totalPages: number;
+  hasNext: boolean;
 }
+
+export interface PaginatedResponse<T> {
+  status: "ok";
+  data: T[];
+  pagination: PaginationMeta;
+}
+
+export type DoctorsResponse = PaginatedResponse<Doctor>;
 
 export interface FeaturedDoctorsResponse {
   status: "ok";
@@ -134,7 +141,7 @@ export interface DoctorQueryParams {
   location?: string;
   sort?: "rating-desc" | "fee-asc" | "fee-desc";
   page?: number;
-  limit?: number;
+  pageSize?: number;
 }
 
 export type AppointmentStatus =
@@ -214,10 +221,7 @@ export interface InitiatePaymentResponse {
   transactionId: string;
 }
 
-export interface AppointmentsResponse {
-  status: "ok";
-  appointments: Appointment[];
-}
+export type AppointmentsResponse = PaginatedResponse<Appointment>;
 
 export interface SingleAppointmentResponse {
   status: "ok";
@@ -316,10 +320,7 @@ export interface DoctorAppointment {
   createdAt: string;
 }
 
-export interface DoctorAppointmentsResponse {
-  status: "ok";
-  appointments: DoctorAppointment[];
-}
+export type DoctorAppointmentsResponse = PaginatedResponse<DoctorAppointment>;
 
 export interface SingleDoctorAppointmentResponse {
   status: "ok";
@@ -385,19 +386,9 @@ export interface PendingDoctor {
   createdAt: string;
 }
 
-export interface PendingDoctorsResponse {
-  status: "ok";
-  doctors: PendingDoctor[];
-}
+export type PendingDoctorsResponse = PaginatedResponse<PendingDoctor>;
 
-export interface AdminUsersResponse {
-  status: "ok";
-  users: AuthUser[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+export type AdminUsersResponse = PaginatedResponse<AuthUser>;
 
 export interface AdminTransaction {
   id: string;
@@ -411,14 +402,7 @@ export interface AdminTransaction {
   createdAt: string;
 }
 
-export interface AdminTransactionsResponse {
-  status: "ok";
-  transactions: AdminTransaction[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+export type AdminTransactionsResponse = PaginatedResponse<AdminTransaction>;
 
 export interface AiChatHistoryItem {
   role: "user" | "assistant";
@@ -527,11 +511,4 @@ export interface CreateContactResponse {
   contact: ContactMessage;
 }
 
-export interface AdminContactsResponse {
-  status: "ok";
-  contacts: ContactMessage[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+export type AdminContactsResponse = PaginatedResponse<ContactMessage>;

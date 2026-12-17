@@ -155,7 +155,7 @@ export const doctorApi = {
     if (params.location?.trim()) query.set("location", params.location.trim());
     if (params.sort) query.set("sort", params.sort);
     if (params.page) query.set("page", String(params.page));
-    if (params.limit) query.set("limit", String(params.limit));
+    if (params.pageSize) query.set("pageSize", String(params.pageSize));
 
     const qs = query.toString();
     return apiFetch<DoctorsResponse>(`/api/doctors${qs ? `?${qs}` : ""}`, {
@@ -223,11 +223,22 @@ export const appointmentApi = {
       body: JSON.stringify(payload),
     }),
 
-  mine: (status?: "upcoming" | "completed" | "cancelled") => {
-    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
-    return apiFetch<AppointmentsResponse>(`/api/appointments/mine${qs}`, {
-      method: "GET",
-    });
+  mine: (params?: {
+    status?: "upcoming" | "completed" | "cancelled";
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.status) query.set("status", params.status);
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<AppointmentsResponse>(
+      `/api/appointments/mine${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      }
+    );
   },
 
   getById: (id: string) =>
@@ -333,7 +344,12 @@ export const operatorApi = {
       method: "GET",
     }),
 
-  appointments: (params?: { status?: string; date?: string }) => {
+  appointments: (params?: {
+    status?: string;
+    date?: string;
+    page?: number;
+    pageSize?: number;
+  }) => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
@@ -341,6 +357,8 @@ export const operatorApi = {
     if (params?.date) {
       query.set("date", params.date);
     }
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
     return apiFetch<DoctorAppointmentsResponse>(
       `/api/appointments/doctor${qs ? `?${qs}` : ""}`,
@@ -381,13 +399,22 @@ export const adminApi = {
       method: "GET",
     }),
 
-  pendingDoctors: (search?: string) => {
-    const qs = search?.trim()
-      ? `?search=${encodeURIComponent(search.trim())}`
-      : "";
-    return apiFetch<PendingDoctorsResponse>(`/api/admin/doctors/pending${qs}`, {
-      method: "GET",
-    });
+  pendingDoctors: (params?: {
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.set("search", params.search.trim());
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<PendingDoctorsResponse>(
+      `/api/admin/doctors/pending${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      }
+    );
   },
 
   verifyDoctor: (
@@ -406,13 +433,13 @@ export const adminApi = {
     role?: string;
     search?: string;
     page?: number;
-    limit?: number;
+    pageSize?: number;
   }) => {
     const query = new URLSearchParams();
     if (params?.role && params.role !== "all") query.set("role", params.role);
     if (params?.search?.trim()) query.set("search", params.search.trim());
     if (params?.page) query.set("page", String(params.page));
-    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
     return apiFetch<AdminUsersResponse>(
       `/api/admin/users${qs ? `?${qs}` : ""}`,
@@ -438,14 +465,14 @@ export const adminApi = {
   transactions: (params?: {
     status?: string;
     page?: number;
-    limit?: number;
+    pageSize?: number;
   }) => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
     }
     if (params?.page) query.set("page", String(params.page));
-    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
     return apiFetch<AdminTransactionsResponse>(
       `/api/admin/transactions${qs ? `?${qs}` : ""}`,
@@ -453,10 +480,10 @@ export const adminApi = {
     );
   },
 
-  contacts: (params?: { page?: number; limit?: number }) => {
+  contacts: (params?: { page?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
     if (params?.page) query.set("page", String(params.page));
-    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
     return apiFetch<AdminContactsResponse>(
       `/api/admin/contacts${qs ? `?${qs}` : ""}`,
