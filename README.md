@@ -50,7 +50,9 @@ All dashboard views are protected by role-aware route guards (`ProtectedRoute`) 
 - **Role Redirect (`/dashboard`):** Automatically routes signed-in users to their role-specific workspace (`/dashboard/patient`, `/dashboard/operator`, or `/dashboard/admin`), preventing operators or admins from viewing patient data.
 - **Patient Overview (`/dashboard/patient`):** Four live metric cards computed from API data (Upcoming Appointments, Completed Appointments, Total Spent in Taka, Cancelled Appointments), next upcoming appointment summary, and recent payments list.
 - **My Appointments (`/dashboard/patient/appointments`):** Split into Upcoming (`Pending` / `Confirmed`) and Completed & Cancelled history with color-coded status and payment badges, plus instant cancellation for `Pending` and `Confirmed` appointments.
-- **Payment History (`/dashboard/patient/payments`):** Transaction table displaying date, transaction ID, payment method, amount in Taka, and status badge, with an empty state before the first payment.
+- **Payment History (`/dashboard/patient/payments`):** Transaction table displaying date, transaction ID, payment method, amount in Taka, status badge, and a **Download Invoice** button for every paid consultation (also available on paid appointments and payment confirmation).
+- **Doctor Wishlist (`/dashboard/patient/wishlist`):** Persistent saved-specialists list backed by MongoDB — patients can save or remove doctors from any doctor card, specialist profile, or directly inside the dashboard with one-click Book links.
+- **Light / Dark Theme Toggle:** Persistent sun/moon theme toggle in the sticky navbar (`localStorage`, light default, zero-flash startup script) styled across every public, auth, AI, and dashboard page.
 
 ### Operator (Doctor) Dashboard (`/dashboard/operator`)
 
