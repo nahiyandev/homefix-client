@@ -49,7 +49,8 @@ function DoctorsDirectoryContent() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
   const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,12 +106,13 @@ function DoctorsDirectoryContent() {
         maxFee,
         sort,
         page,
-        limit: PAGE_LIMIT,
+        pageSize: PAGE_LIMIT,
       });
 
-      setDoctors(data.doctors);
-      setTotal(data.total);
-      setTotalPages(data.totalPages);
+      setDoctors(data.data);
+      setTotal(data.pagination.totalItems);
+      setTotalPages(data.pagination.totalPages);
+      setHasNext(data.pagination.hasNext);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -401,8 +403,8 @@ function DoctorsDirectoryContent() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={!hasNext}
+                  onClick={() => setPage((p) => p + 1)}
                   className="gap-1"
                 >
                   Next

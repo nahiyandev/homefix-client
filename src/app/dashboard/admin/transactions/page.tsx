@@ -26,7 +26,8 @@ export default function AdminTransactionsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -38,12 +39,13 @@ export default function AdminTransactionsPage() {
         const res = await adminApi.transactions({
           status: statusFilter,
           page,
-          limit: PAGE_LIMIT,
+          pageSize: PAGE_LIMIT,
         });
         if (active) {
-          setTransactions(res.transactions);
-          setTotal(res.total);
-          setTotalPages(res.totalPages);
+          setTransactions(res.data);
+          setTotal(res.pagination.totalItems);
+          setTotalPages(res.pagination.totalPages);
+          setHasNext(res.pagination.hasNext);
         }
       } catch (error) {
         if (active) {
@@ -195,8 +197,8 @@ export default function AdminTransactionsPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
                 className="gap-1"
               >
                 Next

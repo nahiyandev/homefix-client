@@ -39,12 +39,12 @@ export default function PatientOverviewPage() {
       setIsLoading(true);
       try {
         const [appointmentsRes, paymentsRes] = await Promise.all([
-          appointmentApi.mine(),
+          appointmentApi.mine({ page: 1, pageSize: 20 }),
           paymentApi.mine(),
         ]);
 
         if (active) {
-          setAppointments(appointmentsRes.appointments);
+          setAppointments(appointmentsRes.data);
           setTransactions(paymentsRes.transactions);
         }
       } catch (error) {

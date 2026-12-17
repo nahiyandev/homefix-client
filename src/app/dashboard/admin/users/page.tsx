@@ -36,7 +36,8 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
@@ -51,11 +52,12 @@ export default function AdminUsersPage() {
         role: roleFilter,
         search,
         page,
-        limit: PAGE_LIMIT,
+        pageSize: PAGE_LIMIT,
       });
-      setUsers(res.users);
-      setTotal(res.total);
-      setTotalPages(res.totalPages);
+      setUsers(res.data);
+      setTotal(res.pagination.totalItems);
+      setTotalPages(res.pagination.totalPages);
+      setHasNext(res.pagination.hasNext);
     } catch (error) {
       toast.error(
         error instanceof ApiError ? error.message : "Failed to load users."
@@ -397,8 +399,8 @@ export default function AdminUsersPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
                 className="gap-1"
               >
                 Next

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CalendarClock,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Clock,
   FileText,
@@ -42,9 +44,15 @@ const createEmptyMedicine = (): MedicineItem => ({
   duration: "",
 });
 
+const PAGE_SIZE = 10;
+
 export default function OperatorPatientsPage() {
   const [appointments, setAppointments] = useState<DoctorAppointment[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
@@ -64,9 +72,16 @@ export default function OperatorPatientsPage() {
     const loadAppointments = async () => {
       setIsLoading(true);
       try {
-        const res = await operatorApi.appointments({ status: statusFilter });
+        const res = await operatorApi.appointments({
+          status: statusFilter,
+          page,
+          pageSize: PAGE_SIZE,
+        });
         if (active) {
-          setAppointments(res.appointments);
+          setAppointments(res.data);
+          setTotalItems(res.pagination.totalItems);
+          setTotalPages(res.pagination.totalPages);
+          setHasNext(res.pagination.hasNext);
         }
       } catch (error) {
         if (active) {
@@ -88,7 +103,7 @@ export default function OperatorPatientsPage() {
     return () => {
       active = false;
     };
-  }, [statusFilter]);
+  }, [page, statusFilter]);
 
   const groupedByDate = useMemo(() => {
     const groups = new Map<string, DoctorAppointment[]>();
@@ -216,7 +231,10 @@ export default function OperatorPatientsPage() {
               type="button"
               size="sm"
               variant={statusFilter === tab.key ? "default" : "outline"}
-              onClick={() => setStatusFilter(tab.key)}
+              onClick={() => {
+                setStatusFilter(tab.key);
+                setPage(1);
+              }}
             >
               {tab.label}
             </Button>
@@ -566,6 +584,36 @@ export default function OperatorPatientsPage() {
               </div>
             </section>
           ))}
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="gap-1"
+              >
+                <ChevronLeft className="size-4" />
+                Previous
+              </Button>
+              <span className="px-2 text-xs text-slate-600">
+                Page {page} of {totalPages} ({totalItems} total)
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
+                className="gap-1"
+              >
+                Next
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

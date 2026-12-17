@@ -43,11 +43,11 @@ export default function AdminOverviewPage() {
       try {
         const [analyticsRes, pendingRes] = await Promise.all([
           adminApi.analytics(),
-          adminApi.pendingDoctors(),
+          adminApi.pendingDoctors({ page: 1, pageSize: 5 }),
         ]);
         if (active) {
           setAnalytics(analyticsRes.analytics);
-          setPendingDoctors(pendingRes.doctors);
+          setPendingDoctors(pendingRes.data);
         }
       } catch (error) {
         if (active) {

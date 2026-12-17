@@ -22,7 +22,8 @@ export default function AdminContactsPage() {
   const [contacts, setContacts] = useState<ContactMessage[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -31,11 +32,12 @@ export default function AdminContactsPage() {
     const loadContacts = async () => {
       setIsLoading(true);
       try {
-        const res = await adminApi.contacts({ page, limit: PAGE_LIMIT });
+        const res = await adminApi.contacts({ page, pageSize: PAGE_LIMIT });
         if (active) {
-          setContacts(res.contacts);
-          setTotal(res.total);
-          setTotalPages(res.totalPages);
+          setContacts(res.data);
+          setTotal(res.pagination.totalItems);
+          setTotalPages(res.pagination.totalPages);
+          setHasNext(res.pagination.hasNext);
         }
       } catch (error) {
         if (active) {
@@ -168,8 +170,8 @@ export default function AdminContactsPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
                 className="gap-1"
               >
                 Next

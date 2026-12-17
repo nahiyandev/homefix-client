@@ -6,6 +6,8 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileBadge,
   Loader2,
   MapPin,
@@ -21,9 +23,15 @@ import { Input } from "@/components/ui/input";
 import { ApiError, adminApi } from "@/lib/api";
 import type { PendingDoctor } from "@/types/auth";
 
+const PAGE_SIZE = 10;
+
 export default function AdminVerificationPage() {
   const [doctors, setDoctors] = useState<PendingDoctor[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -33,8 +41,15 @@ export default function AdminVerificationPage() {
   const loadPending = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await adminApi.pendingDoctors(search);
-      setDoctors(res.doctors);
+      const res = await adminApi.pendingDoctors({
+        search,
+        page,
+        pageSize: PAGE_SIZE,
+      });
+      setDoctors(res.data);
+      setTotalItems(res.pagination.totalItems);
+      setTotalPages(res.pagination.totalPages);
+      setHasNext(res.pagination.hasNext);
     } catch (error) {
       toast.error(
         error instanceof ApiError
@@ -44,7 +59,7 @@ export default function AdminVerificationPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [search]);
+  }, [page, search]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -67,6 +82,7 @@ export default function AdminVerificationPage() {
       });
 
       setDoctors((prev) => prev.filter((item) => item.id !== doctor.id));
+      setTotalItems((prev) => Math.max(0, prev - 1));
       setRejectingId(null);
       setRejectReason("");
 
@@ -108,7 +124,10 @@ export default function AdminVerificationPage() {
             type="text"
             placeholder="Search name or department..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="bg-white pl-9"
           />
         </div>
@@ -282,6 +301,36 @@ export default function AdminVerificationPage() {
               </Card>
             );
           })}
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="gap-1"
+              >
+                <ChevronLeft className="size-4" />
+                Previous
+              </Button>
+              <span className="px-2 text-xs text-slate-600">
+                Page {page} of {totalPages} ({totalItems} pending)
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
+                className="gap-1"
+              >
+                Next
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

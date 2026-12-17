@@ -7,6 +7,8 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   CreditCard,
   Download,
@@ -28,8 +30,14 @@ import { Label } from "@/components/ui/label";
 import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
 import type { Appointment } from "@/types/auth";
 
+const PAGE_SIZE = 10;
+
 export default function PatientAppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
@@ -47,9 +55,12 @@ export default function PatientAppointmentsPage() {
     const loadAppointments = async () => {
       setIsLoading(true);
       try {
-        const res = await appointmentApi.mine();
+        const res = await appointmentApi.mine({ page, pageSize: PAGE_SIZE });
         if (active) {
-          setAppointments(res.appointments);
+          setAppointments(res.data);
+          setTotalItems(res.pagination.totalItems);
+          setTotalPages(res.pagination.totalPages);
+          setHasNext(res.pagination.hasNext);
         }
       } catch (error) {
         if (active) {
@@ -71,7 +82,7 @@ export default function PatientAppointmentsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page]);
 
   const { upcoming, history } = useMemo(() => {
     return {
@@ -494,10 +505,40 @@ export default function PatientAppointmentsPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-600">
-                No completed or cancelled appointments yet.
+                No completed or cancelled appointments on this page.
               </div>
             )}
           </section>
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="gap-1"
+              >
+                <ChevronLeft className="size-4" />
+                Previous
+              </Button>
+              <span className="px-2 text-xs text-slate-600">
+                Page {page} of {totalPages} ({totalItems} total)
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!hasNext}
+                onClick={() => setPage((p) => p + 1)}
+                className="gap-1"
+              >
+                Next
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          ) : null}
         </>
       )}
     </div>

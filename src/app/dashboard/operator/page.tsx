@@ -57,13 +57,13 @@ export default function OperatorOverviewPage() {
         const today = getLocalTodayIso();
         const [analyticsRes, todayApptRes, slotsRes] = await Promise.all([
           operatorApi.analytics(),
-          operatorApi.appointments({ date: today }),
+          operatorApi.appointments({ date: today, page: 1, pageSize: 20 }),
           slotApi.mine(),
         ]);
 
         if (active) {
           setAnalytics(analyticsRes.analytics);
-          setTodayAppointments(todayApptRes.appointments);
+          setTodayAppointments(todayApptRes.data);
           setSlots(slotsRes.slots);
         }
       } catch (error) {
