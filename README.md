@@ -116,3 +116,7 @@ Seed these accounts (plus 5 additional verified specialists) in `safecare-server
 | Admin           | `admin@safecare.com`   | `Admin@1234`  |
 | Doctor/Operator | `doctor@safecare.com`  | `Doctor@1234` |
 | Patient         | `patient@safecare.com` | `Patient@1234`|
+
+## Challenge Verification
+
+Live end-to-end verification records for role-based JWT middleware, atomic double-booking prevention, MongoDB aggregation analytics, and server-side specialist search/pagination are documented in the **Challenge Verification** section of the [safecare-server README](https://github.com/nahiyandev/safecare-server#challenge-verification).
