@@ -29,6 +29,7 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   loginWithGoogle: (credential: string) => Promise<AuthUser>;
+  updateUser: (updatedUser: AuthUser) => void;
   logout: () => void;
 }
 
@@ -111,6 +112,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const updateUser = useCallback((updatedUser: AuthUser) => {
+    setUser(updatedUser);
+  }, []);
+
   const logout = useCallback(() => {
     clearStoredToken();
     setToken(null);
@@ -126,9 +131,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       loginWithGoogle,
+      updateUser,
       logout,
     }),
-    [user, token, isLoading, login, register, loginWithGoogle, logout]
+    [user, token, isLoading, login, register, loginWithGoogle, updateUser, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

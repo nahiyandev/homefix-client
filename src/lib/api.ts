@@ -1,8 +1,14 @@
 import type {
   AuthResponse,
+  AvatarUploadResponse,
+  DoctorQueryParams,
+  DoctorsResponse,
+  FeaturedDoctorsResponse,
   LoginPayload,
   MeResponse,
+  ProfileUpdatePayload,
   RegisterPayload,
+  SingleDoctorResponse,
 } from "@/types/auth";
 
 export const TOKEN_STORAGE_KEY = "safecare_token";
@@ -48,8 +54,10 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(options.headers);
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
 
-  if (!headers.has("Content-Type") && options.body) {
+  if (!isFormData && !headers.has("Content-Type") && options.body) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -99,4 +107,54 @@ export const authApi = {
     apiFetch<MeResponse>("/api/auth/me", {
       method: "GET",
     }),
+};
+
+export const doctorApi = {
+  list: (params: DoctorQueryParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.search?.trim()) query.set("search", params.search.trim());
+    if (params.department && params.department !== "all") {
+      query.set("department", params.department);
+    }
+    if (params.minFee?.trim()) query.set("minFee", params.minFee.trim());
+    if (params.maxFee?.trim()) query.set("maxFee", params.maxFee.trim());
+    if (params.location?.trim()) query.set("location", params.location.trim());
+    if (params.sort) query.set("sort", params.sort);
+    if (params.page) query.set("page", String(params.page));
+    if (params.limit) query.set("limit", String(params.limit));
+
+    const qs = query.toString();
+    return apiFetch<DoctorsResponse>(`/api/doctors${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+    });
+  },
+
+  featured: () =>
+    apiFetch<FeaturedDoctorsResponse>("/api/doctors/featured", {
+      method: "GET",
+    }),
+
+  getById: (id: string) =>
+    apiFetch<SingleDoctorResponse>(`/api/doctors/${encodeURIComponent(id)}`, {
+      method: "GET",
+    }),
+};
+
+export const userApi = {
+  updateProfile: (payload: ProfileUpdatePayload) =>
+    apiFetch<MeResponse>("/api/users/profile", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const uploadApi = {
+  uploadAvatar: (file: File) => {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    return apiFetch<AvatarUploadResponse>("/api/upload/avatar", {
+      method: "POST",
+      body: formData,
+    });
+  },
 };
