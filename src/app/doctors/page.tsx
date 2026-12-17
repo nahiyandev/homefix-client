@@ -11,12 +11,11 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
-import { DEPARTMENTS } from "@/components/home/DepartmentsSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, doctorApi } from "@/lib/api";
-import type { Doctor } from "@/types/auth";
+import type { DepartmentSummary, Doctor } from "@/types/auth";
 
 const PAGE_LIMIT = 3;
 
@@ -48,10 +47,29 @@ function DoctorsDirectoryContent() {
   });
 
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadDepartments = async () => {
+      try {
+        const res = await doctorApi.departments();
+        if (active) {
+          setDepartments(res.departments);
+        }
+      } catch {
+        // Keep department list empty if request fails
+      }
+    };
+    void loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync URL query param changes (e.g. clicking a department link in Footer/Navbar)
   useEffect(() => {
@@ -201,9 +219,9 @@ function DoctorsDirectoryContent() {
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="all">All Departments</option>
-                {DEPARTMENTS.map((dept) => (
+                {departments.map((dept) => (
                   <option key={dept.name} value={dept.name}>
-                    {dept.name}
+                    {dept.name} ({dept.doctorCount})
                   </option>
                 ))}
               </select>

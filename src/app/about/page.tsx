@@ -117,7 +117,7 @@ export default function AboutPage() {
               Ready to find the right specialist?
             </h2>
             <p className="text-sm text-teal-50">
-              Browse verified doctors across six core departments today.
+              Browse verified doctors across active medical departments today.
             </p>
           </div>
 

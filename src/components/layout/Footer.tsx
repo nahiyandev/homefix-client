@@ -69,26 +69,41 @@ export function Footer() {
 
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Popular Departments
+              Platform
             </h3>
             <ul className="space-y-2 text-sm">
-              {[
-                "Cardiology",
-                "Neurology",
-                "Pediatrics",
-                "Dermatology",
-                "Orthopedics",
-                "General Medicine",
-              ].map((department) => (
-                <li key={department}>
-                  <Link
-                    href={`/doctors?department=${encodeURIComponent(department)}`}
-                    className="transition-colors hover:text-teal-400"
-                  >
-                    {department}
-                  </Link>
-                </li>
-              ))}
+              <li>
+                <Link
+                  href="/doctors"
+                  className="transition-colors hover:text-teal-400"
+                >
+                  Verified Doctors Directory
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/ai-assistant"
+                  className="transition-colors hover:text-teal-400"
+                >
+                  AI Health Assistant
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/login"
+                  className="transition-colors hover:text-teal-400"
+                >
+                  Sign In
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/register"
+                  className="transition-colors hover:text-teal-400"
+                >
+                  Create Account
+                </Link>
+              </li>
             </ul>
           </div>
 

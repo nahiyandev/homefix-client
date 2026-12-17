@@ -12,7 +12,6 @@ import {
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
-import { DEPARTMENTS } from "@/components/home/DepartmentsSection";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,7 +23,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, uploadApi, userApi } from "@/lib/api";
+import { ApiError, doctorApi, uploadApi, userApi } from "@/lib/api";
+import type { DepartmentSummary } from "@/types/auth";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
@@ -40,6 +40,9 @@ function ProfileEditor() {
 
   // Operator-only fields
   const [department, setDepartment] = useState("");
+  const [availableDepartments, setAvailableDepartments] = useState<
+    DepartmentSummary[]
+  >([]);
   const [clinic, setClinic] = useState("");
   const [consultationFee, setConsultationFee] = useState("");
   const [location, setLocation] = useState("");
@@ -64,6 +67,25 @@ function ProfileEditor() {
     setLocation(user.location || "");
     setLicenseNumber(user.licenseNumber || "");
   }, [user]);
+
+  useEffect(() => {
+    if (user?.role !== "operator") return;
+    let active = true;
+    const loadDepartments = async () => {
+      try {
+        const res = await doctorApi.departments();
+        if (active) {
+          setAvailableDepartments(res.departments);
+        }
+      } catch {
+        // Optional suggestions
+      }
+    };
+    void loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, [user?.role]);
 
   useEffect(() => {
     return () => {
@@ -345,20 +367,20 @@ function ProfileEditor() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="profile-department">Department</Label>
-                      <select
+                      <Input
                         id="profile-department"
+                        type="text"
+                        list="safecare-department-suggestions"
+                        placeholder="e.g. Cardiology"
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
                         disabled={saving}
-                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        <option value="">Select a department</option>
-                        {DEPARTMENTS.map((dept) => (
-                          <option key={dept.name} value={dept.name}>
-                            {dept.name}
-                          </option>
+                      />
+                      <datalist id="safecare-department-suggestions">
+                        {availableDepartments.map((dept) => (
+                          <option key={dept.name} value={dept.name} />
                         ))}
-                      </select>
+                      </datalist>
                     </div>
 
                     <div className="space-y-1.5">
