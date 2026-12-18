@@ -72,11 +72,18 @@ export function FeaturedDoctorsSection({
         <div className="mt-8 flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-10 text-center">
           <Stethoscope className="size-8 text-teal-600" />
           <p className="text-base font-medium text-slate-900">
-            No verified specialists available yet
+            No specialists are available yet
           </p>
-          <p className="text-sm text-slate-600">
-            Check back soon as verified specialists join SafeCare.
+          <p className="max-w-md text-sm text-slate-600">
+            Verified doctors will appear here once they register and are
+            approved on SafeCare.
           </p>
+          <Link href="/register" className="mt-2">
+            <Button type="button" variant="outline" className="gap-2">
+              Register as a Doctor
+              <ArrowRight className="size-4" />
+            </Button>
+          </Link>
         </div>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

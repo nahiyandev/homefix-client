@@ -42,7 +42,7 @@ SafeCare is a telehealth and specialist care booking platform built for patients
 - **Booking & Payment Status Pages (`/payment/success`, `/payment/fail`, `/payment/cancel`):** End-to-end checkout return pages that verify real appointment status from `GET /api/appointments/:id` (showing confirmed details on success, or clear unpaid/retry and pick-another-slot actions on failure or cancellation).
 - **AI Health Assistant (`/ai-assistant`):** Accessible directly from the navbar. Signed-in users describe symptoms in plain language (or tap quick-start chips) to receive structured, non-diagnostic Gemini guidance (summary, general possible areas, safe self-care steps, warning signs, urgent-care warnings when emergency signs are present, and a persistent disclaimer) paired with verified specialist cards linking directly into the slot booking flow.
 - **About (`/about`):** Platform overview, mission, and who SafeCare serves.
-- **Contact (`/contact`):** Support contact form (`name`, `email`, `subject`, `message`) backed by `POST /api/contact` with real API confirmation/error toasts, hotline & 24/7 emergency helpline (`999`), and an embedded Dhaka location map.
+- **Contact (`/contact`):** Support contact form (`name`, `email`, `subject`, `message`) backed by `POST /api/contact` with real API confirmation/error toasts.
 - **Auth (`/login`, `/register`):** Email/password auth, Patient or Doctor/Operator registration with inline validation, and Google Identity Services sign-in.
 
 ### Authenticated Profile & Avatar Upload (`/profile`)
@@ -129,7 +129,7 @@ Guarded by `ProtectedRoute` (`allowedRoles={["admin"]}`), so patients and operat
 
 ## Test Credentials
 
-Seed these accounts (plus 5 additional verified specialists) in `safecare-server` using `npm run seed`:
+Seed these 3 login test accounts and the default departments in `safecare-server` using `npm run seed` (the test doctor account starts unverified until approved by Admin, keeping the public directory 100% dynamic):
 
 | Role            | Email                  | Password      |
 | --------------- | ---------------------- | ------------- |

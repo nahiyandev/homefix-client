@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
@@ -432,11 +433,14 @@ function DoctorsDirectoryContent() {
               <Stethoscope className="size-6" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
-              No doctors found for this search
+              {hasActiveFilters
+                ? "No specialists match your filters"
+                : "No specialists are available yet"}
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Try broadening your fee range, clearing the city filter, or
-              browsing all medical departments.
+              {hasActiveFilters
+                ? "Try broadening your fee range, clearing the city filter, or browsing all medical departments."
+                : "Verified doctors will appear here once they register and are approved on SafeCare."}
             </p>
             {hasActiveFilters ? (
               <Button
@@ -447,7 +451,13 @@ function DoctorsDirectoryContent() {
               >
                 Reset All Filters
               </Button>
-            ) : null}
+            ) : (
+              <Link href="/register" className="mt-2">
+                <Button type="button" variant="outline">
+                  Register as a Doctor
+                </Button>
+              </Link>
+            )}
           </div>
         ) : (
           <>
