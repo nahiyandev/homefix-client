@@ -45,7 +45,7 @@ export function TrustAndFeedbackSection({
     {
       label: "Verified Specialists",
       value: isLoading ? "—" : String(stats?.verifiedDoctors ?? 0),
-      note: "Active license-verified doctors on SafeCare",
+      note: "Active approved specialist profiles on SafeCare",
       icon: UserCheck,
     },
     {

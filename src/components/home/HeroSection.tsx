@@ -47,9 +47,8 @@ export function HeroSection() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Compare BMDC-verified doctors by department, location, and
-            transparent consultation fees for seamless telehealth and in-clinic
-            care.
+            Compare specialists by department, location, and transparent
+            consultation fees for seamless telehealth and in-clinic care.
           </p>
 
           <form

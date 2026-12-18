@@ -40,10 +40,10 @@ export default function AboutPage() {
           </div>
           <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
             Our mission is to bridge the gap between patients and specialist
-            clinicians through clear credentials, honest pricing, and dependable
-            digital coordination. Every specialist listed in the public
-            directory goes through license verification so patients know exactly
-            who they are consulting before booking.
+            clinicians through clear profiles, honest pricing, and dependable
+            digital coordination. Specialists in the public directory are
+            reviewed and approved by platform administrators before accepting
+            bookings.
           </p>
           <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
             Whether a family in Dhaka needs a follow-up with a cardiologist or a
@@ -82,8 +82,8 @@ export default function AboutPage() {
                   Doctors &amp; Specialists
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
-                  Present verified medical credentials, practice locations, and
-                  clear consultation fees so patients arrive informed and
+                  Present clear specialist profiles, practice locations, and
+                  upfront consultation fees so patients arrive informed and
                   prepared.
                 </p>
               </CardContent>

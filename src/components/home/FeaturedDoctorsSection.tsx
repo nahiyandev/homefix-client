@@ -29,8 +29,8 @@ export function FeaturedDoctorsSection({
             Featured Medical Specialists
           </h2>
           <p className="max-w-2xl text-sm text-slate-600">
-            Every listed specialist holds a verified medical registration and
-            transparent consultation fee.
+            Browse specialists by department, location, and transparent
+            consultation fees.
           </p>
         </div>
 
