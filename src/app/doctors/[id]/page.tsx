@@ -265,7 +265,7 @@ export default function DoctorProfilePage() {
         ) : (
           <>
             <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-teal-100 bg-gradient-to-r from-teal-50/80 via-white to-teal-50/40 p-6 sm:p-8">
+              <div className="border-b border-teal-100 bg-linear-to-r from-teal-50/80 via-white to-teal-50/40 p-6 sm:p-8">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                     <DoctorAvatar

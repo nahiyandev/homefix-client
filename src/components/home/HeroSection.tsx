@@ -23,10 +23,10 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden border-b border-teal-100/80 bg-gradient-to-b from-teal-50/80 via-white to-white">
+    <section className="relative overflow-hidden border-b border-teal-100/80 bg-linear-to-b from-teal-50/80 via-white to-white">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-teal-200/30 blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-168 -translate-x-1/2 rounded-full bg-teal-200/30 blur-3xl"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">

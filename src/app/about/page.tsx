@@ -13,7 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export default function AboutPage() {
   return (
     <main className="flex-1 bg-slate-50/50">
-      <section className="border-b border-teal-100 bg-gradient-to-b from-teal-50/70 to-white">
+      <section className="border-b border-teal-100 bg-linear-to-b from-teal-50/70 to-white">
         <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
             About SafeCare

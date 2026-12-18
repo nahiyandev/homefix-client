@@ -69,7 +69,7 @@ export function TrustAndFeedbackSection({
   ];
 
   return (
-    <section className="border-t border-slate-200/80 bg-gradient-to-b from-slate-50 to-white">
+    <section className="border-t border-slate-200/80 bg-linear-to-b from-slate-50 to-white">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         {/* Live platform metrics from MongoDB */}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -134,7 +134,7 @@ export function TrustAndFeedbackSection({
               ) : null}
             </div>
 
-            <div className="mt-6 min-h-[150px]">
+            <div className="mt-6 min-h-37.5">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current.id}

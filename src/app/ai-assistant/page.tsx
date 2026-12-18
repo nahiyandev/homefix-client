@@ -162,7 +162,7 @@ export default function AiHealthAssistantPage() {
   return (
     <main className="flex flex-1 flex-col bg-slate-50/60">
       {/* Header */}
-      <section className="border-b border-teal-100 bg-gradient-to-b from-teal-50/70 to-white">
+      <section className="border-b border-teal-100 bg-linear-to-b from-teal-50/70 to-white">
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
             <Sparkles className="size-4" />
@@ -226,7 +226,7 @@ export default function AiHealthAssistantPage() {
         ) : (
           <Card className="flex flex-1 flex-col overflow-hidden border-slate-200 bg-white shadow-sm">
             {/* Messages list */}
-            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6 min-h-[420px] max-h-[65vh]">
+            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6 min-h-105 max-h-[65vh]">
               {messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
                   <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
@@ -421,8 +421,8 @@ export default function AiHealthAssistantPage() {
                     aria-label="Assistant is typing"
                     className="inline-flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500"
                   >
-                    <span className="size-2 animate-bounce rounded-full bg-teal-600 [animation-delay:-0.2s]" />
-                    <span className="size-2 animate-bounce rounded-full bg-teal-600 [animation-delay:-0.1s]" />
+                    <span className="size-2 animate-bounce rounded-full bg-teal-600 animation-delay-[-0.2s]" />
+                    <span className="size-2 animate-bounce rounded-full bg-teal-600 animation-delay-[-0.1s]" />
                     <span className="size-2 animate-bounce rounded-full bg-teal-600" />
                     <span className="ml-1">Analyzing symptoms...</span>
                   </div>

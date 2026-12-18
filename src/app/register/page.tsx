@@ -289,11 +289,11 @@ export default function RegisterPage() {
           </form>
 
           <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-border" />
+            <div className="grow border-t border-border" />
             <span className="mx-3 shrink-0 text-xs uppercase text-muted-foreground">
               or
             </span>
-            <div className="flex-grow border-t border-border" />
+            <div className="grow border-t border-border" />
           </div>
 
           <GoogleSignInButton mode="register" disabled={submitting} />

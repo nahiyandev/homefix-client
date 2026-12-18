@@ -153,7 +153,7 @@ export function Navbar() {
                   size="sm"
                 />
                 <div className="flex items-center gap-2">
-                  <span className="max-w-[130px] truncate text-sm font-medium text-slate-800">
+                  <span className="max-w-32.5 truncate text-sm font-medium text-slate-800">
                     {user.name}
                   </span>
                   <span
