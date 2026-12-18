@@ -1,15 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-  Clock,
-  Loader2,
-  Mail,
-  MapPin,
-  Phone,
-  Send,
-  ShieldAlert,
-} from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,7 +96,7 @@ export default function ContactPage() {
   return (
     <main className="flex-1 bg-slate-50/50">
       <section className="border-b border-teal-100 bg-gradient-to-b from-teal-50/70 to-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
             Support &amp; Helpdesk
           </p>
@@ -118,10 +110,9 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-5">
-          {/* Contact form */}
-          <Card className="border-slate-200 bg-white shadow-xs lg:col-span-3">
+      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+        {/* Contact form */}
+        <Card className="border-slate-200 bg-white shadow-xs">
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-slate-900">
                 Send a Support Message
@@ -246,83 +237,6 @@ export default function ContactPage() {
               </form>
             </CardContent>
           </Card>
-
-          {/* Hotlines & Office Info */}
-          <div className="space-y-5 lg:col-span-2">
-            <Card className="border-rose-200 bg-rose-50/70 shadow-xs">
-              <CardContent className="flex items-start gap-3.5 pt-6">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
-                  <ShieldAlert className="size-5" />
-                </span>
-                <div>
-                  <h2 className="text-base font-semibold text-rose-950">
-                    24/7 Emergency Helpline
-                  </h2>
-                  <p className="mt-1 text-2xl font-bold text-rose-700">999</p>
-                  <p className="mt-1 text-xs leading-relaxed text-rose-900/80">
-                    For life-threatening emergencies, call 999 or visit the
-                    nearest emergency hospital immediately.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-slate-200 bg-white shadow-xs">
-              <CardContent className="space-y-4 pt-6 text-sm text-slate-600">
-                <div className="flex items-start gap-3">
-                  <Phone className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="font-semibold text-slate-900">
-                      Patient Support Hotlines
-                    </p>
-                    <p>+880 9612-723322 (Primary Hotline)</p>
-                    <p>+880 1711-009988 (Care Desk)</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Mail className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="font-semibold text-slate-900">Email</p>
-                    <p>support@safecare.health</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Clock className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="font-semibold text-slate-900">Support Hours</p>
-                    <p>Saturday – Thursday, 8:00 AM – 10:00 PM (BST)</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="font-semibold text-slate-900">Dhaka Hub</p>
-                    <p>House 24, Road 11, Banani, Dhaka 1213, Bangladesh</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Dhaka Map Embed */}
-        <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="border-b border-slate-100 px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-slate-900">
-              SafeCare Coordination Office — Banani, Dhaka
-            </h2>
-          </div>
-          <iframe
-            title="SafeCare Dhaka Location Map"
-            src="https://maps.google.com/maps?q=Banani,Dhaka,Bangladesh&t=&z=14&ie=UTF8&iwloc=&output=embed"
-            className="h-80 w-full border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
       </section>
     </main>
   );
