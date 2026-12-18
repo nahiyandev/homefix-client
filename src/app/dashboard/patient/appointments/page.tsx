@@ -24,11 +24,12 @@ import {
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
-import type { Appointment } from "@/types/auth";
+import type { Appointment, PaymentGateway } from "@/types/auth";
 
 const PAGE_SIZE = 10;
 
@@ -41,6 +42,9 @@ export default function PatientAppointmentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [payPickerId, setPayPickerId] = useState<string | null>(null);
+  const [selectedGateway, setSelectedGateway] =
+    useState<PaymentGateway>("sslcommerz");
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
     string | null
   >(null);
@@ -116,10 +120,13 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const handlePayNow = async (appointmentId: string) => {
+  const handlePayNow = async (
+    appointmentId: string,
+    gateway: PaymentGateway
+  ) => {
     setPayingId(appointmentId);
     try {
-      const payment = await paymentApi.initiate(appointmentId);
+      const payment = await paymentApi.initiate(appointmentId, gateway);
       window.location.assign(payment.gatewayUrl);
     } catch (error) {
       toast.error(
@@ -303,7 +310,12 @@ export default function PatientAppointmentsPage() {
                     type="button"
                     size="sm"
                     disabled={isPaying || isCancelling}
-                    onClick={() => handlePayNow(appointment.id)}
+                    onClick={() => {
+                      setSelectedGateway("sslcommerz");
+                      setPayPickerId((prev) =>
+                        prev === appointment.id ? null : appointment.id
+                      );
+                    }}
                     className="gap-1.5"
                   >
                     {isPaying ? (
@@ -314,7 +326,9 @@ export default function PatientAppointmentsPage() {
                     ) : (
                       <>
                         <CreditCard className="size-3.5" />
-                        Pay Now
+                        {payPickerId === appointment.id
+                          ? "Close Payment"
+                          : "Pay Now"}
                       </>
                     )}
                   </Button>
@@ -345,6 +359,56 @@ export default function PatientAppointmentsPage() {
               </div>
             ) : null}
           </div>
+
+          {canPay && payPickerId === appointment.id ? (
+            <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-sm font-semibold text-slate-900">
+                  Choose payment gateway for ৳
+                  {appointment.consultationFee.toLocaleString()}
+                </Label>
+              </div>
+              <GatewaySelector
+                value={selectedGateway}
+                onChange={setSelectedGateway}
+                disabled={isPaying}
+                compact
+              />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPaying}
+                  onClick={() => setPayPickerId(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPaying}
+                  onClick={() =>
+                    void handlePayNow(appointment.id, selectedGateway)
+                  }
+                  className="gap-1.5"
+                >
+                  {isPaying ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Redirecting...
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="size-3.5" />
+                      Pay with{" "}
+                      {selectedGateway === "stripe" ? "Stripe" : "SSLCommerz"}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
           {isReviewOpen ? (
             <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">

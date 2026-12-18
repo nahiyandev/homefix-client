@@ -7,6 +7,7 @@ import {
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
+import { formatPaymentMethodLabel } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, adminApi } from "@/lib/api";
@@ -162,7 +163,7 @@ export default function AdminTransactionsPage() {
                         {tx.patientName}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                        {tx.method}
+                        {formatPaymentMethodLabel(tx.method)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
                         ৳{tx.amount.toLocaleString()}

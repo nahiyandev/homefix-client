@@ -15,11 +15,12 @@ import {
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
+import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
-import type { Appointment } from "@/types/auth";
+import type { Appointment, PaymentGateway } from "@/types/auth";
 
 function PaymentCancelContent() {
   const searchParams = useSearchParams();
@@ -29,6 +30,7 @@ function PaymentCancelContent() {
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [fetching, setFetching] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [gateway, setGateway] = useState<PaymentGateway>("sslcommerz");
 
   useEffect(() => {
     if (authLoading || !appointmentId || !user) {
@@ -64,7 +66,7 @@ function PaymentCancelContent() {
     if (!appointment) return;
     setRetrying(true);
     try {
-      const res = await paymentApi.initiate(appointment.id);
+      const res = await paymentApi.initiate(appointment.id, gateway);
       window.location.assign(res.gatewayUrl);
     } catch (error) {
       toast.error(
@@ -118,6 +120,17 @@ function PaymentCancelContent() {
                 ৳{appointment.consultationFee.toLocaleString()}
               </p>
             </div>
+          ) : null}
+
+          {appointment &&
+          appointment.status === "Pending" &&
+          appointment.paymentStatus !== "Paid" ? (
+            <GatewaySelector
+              value={gateway}
+              onChange={setGateway}
+              disabled={retrying}
+              compact
+            />
           ) : null}
 
           <div className="flex flex-wrap justify-center gap-3 pt-1">

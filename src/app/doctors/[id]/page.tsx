@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,7 +37,12 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { ApiError, appointmentApi, doctorApi, paymentApi } from "@/lib/api";
-import type { Doctor, DoctorReview, PublicDoctorSlot } from "@/types/auth";
+import type {
+  Doctor,
+  DoctorReview,
+  PaymentGateway,
+  PublicDoctorSlot,
+} from "@/types/auth";
 
 export default function DoctorProfilePage() {
   const params = useParams<{ id: string }>();
@@ -59,6 +65,7 @@ export default function DoctorProfilePage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [reason, setReason] = useState("");
+  const [gateway, setGateway] = useState<PaymentGateway>("sslcommerz");
   const [submittingBooking, setSubmittingBooking] = useState(false);
 
   const loadSlotsForDate = useCallback(
@@ -176,10 +183,17 @@ export default function DoctorProfilePage() {
         ...(reason.trim() ? { reason: reason.trim() } : {}),
       });
 
-      toast.success("Slot reserved! Redirecting to SSLCommerz checkout...");
+      toast.success(
+        gateway === "stripe"
+          ? "Slot reserved! Redirecting to Stripe Checkout..."
+          : "Slot reserved! Redirecting to SSLCommerz checkout..."
+      );
 
       try {
-        const payment = await paymentApi.initiate(booking.appointment.id);
+        const payment = await paymentApi.initiate(
+          booking.appointment.id,
+          gateway
+        );
         window.location.assign(payment.gatewayUrl);
       } catch (payError) {
         const payMsg =
@@ -407,8 +421,8 @@ export default function DoctorProfilePage() {
                   Book a Consultation Slot
                 </CardTitle>
                 <CardDescription>
-                  Select an available date and time slot, then complete secure
-                  payment via SSLCommerz to confirm your appointment.
+                  Select an available date, time slot, and payment gateway
+                  (SSLCommerz or Stripe) to confirm your appointment.
                 </CardDescription>
               </CardHeader>
 
@@ -540,6 +554,15 @@ export default function DoctorProfilePage() {
                         />
                       </div>
 
+                      <div className="space-y-2">
+                        <Label>3. Choose Payment Gateway</Label>
+                        <GatewaySelector
+                          value={gateway}
+                          onChange={setGateway}
+                          disabled={submittingBooking}
+                        />
+                      </div>
+
                       <div className="flex flex-col justify-between gap-4 rounded-xl border border-teal-100 bg-teal-50/40 p-4 sm:flex-row sm:items-center">
                         <div className="text-sm">
                           {selectedSlot ? (
@@ -549,7 +572,11 @@ export default function DoctorProfilePage() {
                                 {selectedSlot.startTime} ({selectedSlot.mode})
                               </p>
                               <p className="text-xs text-slate-600">
-                                Total payable via SSLCommerz:{" "}
+                                Total payable via{" "}
+                                {gateway === "stripe"
+                                  ? "Stripe (Test mode)"
+                                  : "SSLCommerz"}
+                                :{" "}
                                 <strong className="text-teal-800">
                                   ৳{selectedSlot.fee.toLocaleString()}
                                 </strong>

@@ -8,6 +8,7 @@ import {
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
+import { formatPaymentMethodLabel } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, paymentApi } from "@/lib/api";
@@ -144,8 +145,16 @@ export default function PatientPaymentsPage() {
                       <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-800">
                         {tx.transactionId}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                        {tx.method}
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                            tx.method.trim().toLowerCase() === "stripe"
+                              ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                              : "border-teal-200 bg-teal-50 text-teal-800"
+                          }`}
+                        >
+                          {formatPaymentMethodLabel(tx.method)}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
                         ৳{tx.amount.toLocaleString()}

@@ -38,6 +38,7 @@ import type {
   MedicineItem,
   MeResponse,
   OperatorAnalyticsResponse,
+  PaymentGateway,
   PendingDoctorsResponse,
   PrescriptionResponse,
   ProfileUpdatePayload,
@@ -348,10 +349,10 @@ export const paymentApi = {
     };
   },
 
-  initiate: (appointmentId: string) =>
+  initiate: (appointmentId: string, gateway: PaymentGateway = "sslcommerz") =>
     apiFetch<InitiatePaymentResponse>("/api/payments/initiate", {
       method: "POST",
-      body: JSON.stringify({ appointmentId }),
+      body: JSON.stringify({ appointmentId, gateway }),
     }),
 
   downloadInvoice: async (appointmentId: string): Promise<void> => {

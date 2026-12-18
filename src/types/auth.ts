@@ -222,8 +222,11 @@ export interface CreateAppointmentResponse {
   consultationFee: number;
 }
 
+export type PaymentGateway = "sslcommerz" | "stripe";
+
 export interface InitiatePaymentResponse {
   status: "ok";
+  gateway?: PaymentGateway;
   gatewayUrl: string;
   GatewayPageURL: string;
   transactionId: string;

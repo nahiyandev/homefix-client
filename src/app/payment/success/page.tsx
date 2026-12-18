@@ -56,14 +56,25 @@ function PaymentSuccessContent() {
     if (authLoading || !appointmentId || !user) return;
 
     let active = true;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const loadAppointment = async () => {
-      setFetching(true);
-      setFetchError(null);
+    const loadAppointment = async (attempt = 0) => {
+      if (attempt === 0) {
+        setFetching(true);
+        setFetchError(null);
+      }
       try {
         const res = await appointmentApi.getById(appointmentId);
-        if (active) {
-          setAppointment(res.appointment);
+        if (!active) return;
+        setAppointment(res.appointment);
+        setFetching(false);
+
+        // If returning from checkout right before the async webhook finishes,
+        // re-check a few times by appointmentId without assuming a specific gateway.
+        if (res.appointment.paymentStatus !== "Paid" && attempt < 4) {
+          pollTimer = setTimeout(() => {
+            void loadAppointment(attempt + 1);
+          }, 1500);
         }
       } catch (err) {
         if (active) {
@@ -72,18 +83,16 @@ function PaymentSuccessContent() {
               ? err.message
               : "Could not verify appointment status."
           );
-        }
-      } finally {
-        if (active) {
           setFetching(false);
         }
       }
     };
 
-    void loadAppointment();
+    void loadAppointment(0);
 
     return () => {
       active = false;
+      if (pollTimer) clearTimeout(pollTimer);
     };
   }, [appointmentId, authLoading, user]);
 
