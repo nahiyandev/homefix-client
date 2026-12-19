@@ -296,78 +296,189 @@ html.dark select option {
   color: #f8fafc;
 }
 
-/* Navbar user chip: staggered rise animation & animated teal-cyan gradient border */
-@keyframes safecare-chip-rise {
+/* Navbar avatar: vertical slide loop between user initials and real photo */
+@keyframes safecare-slide-initial {
   0%,
+  38% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  47% {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+  48% {
+    transform: translateY(-105%);
+    opacity: 0;
+  }
+  88% {
+    transform: translateY(-105%);
+    opacity: 0;
+  }
+  97%,
   100% {
-    transform: translateY(0);
-  }
-  28% {
-    transform: translateY(-2.5px);
-  }
-  56% {
-    transform: translateY(0);
+    transform: translateY(0%);
+    opacity: 1;
   }
 }
 
-@keyframes safecare-gradient-shift {
-  0% {
-    background-position: 0% 50%, 0% 50%;
+@keyframes safecare-slide-photo {
+  0%,
+  38% {
+    transform: translateY(-105%);
+    opacity: 0;
   }
-  50% {
-    background-position: 0% 50%, 100% 50%;
+  47%,
+  88% {
+    transform: translateY(0%);
+    opacity: 1;
   }
+  97% {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+  98%,
   100% {
-    background-position: 0% 50%, 0% 50%;
+    transform: translateY(-105%);
+    opacity: 0;
   }
 }
 
-.safecare-avatar-rise {
-  animation: safecare-chip-rise 3s ease-in-out infinite;
-  will-change: transform;
+.safecare-avatar-slide-initial {
+  animation: safecare-slide-initial 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
-.safecare-name-rise {
-  animation: safecare-chip-rise 3s ease-in-out 0.2s infinite;
-  will-change: transform;
+.safecare-avatar-slide-photo {
+  animation: safecare-slide-photo 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
-.safecare-user-chip {
-  border: 1.5px solid transparent;
-  background-image:
-    linear-gradient(135deg, rgba(240, 253, 250, 0.92), rgba(255, 255, 255, 0.98)),
-    linear-gradient(110deg, #0d9488, #06b6d4, #2dd4bf, #0d9488);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-size: 100% 100%, 240% 240%;
-  animation: safecare-gradient-shift 4.5s ease infinite;
-  transition: box-shadow 200ms ease, filter 200ms ease;
+/* Navbar user chip & dropdown: rotating conic-gradient running border */
+@keyframes safecare-border-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
-.safecare-user-chip:hover {
-  background-image:
-    linear-gradient(135deg, rgba(204, 251, 241, 0.65), rgba(240, 253, 250, 0.98)),
-    linear-gradient(110deg, #0f766e, #0891b2, #14b8a6, #06b6d4);
-  box-shadow: 0 2px 12px -2px rgba(13, 148, 136, 0.25);
+.safecare-running-border {
+  overflow: hidden;
+  padding: 2px;
+  --beam-base: rgba(13, 148, 136, 0.16);
+  --beam-mid: #14b8a6;
+  --beam-bright: #06b6d4;
 }
 
-html.dark .safecare-user-chip {
-  background-image:
-    linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(13, 148, 136, 0.2)),
-    linear-gradient(110deg, #14b8a6, #22d3ee, #0d9488, #2dd4bf);
+html.dark .bg-sky-100 {
+  background-color: rgba(14, 165, 233, 0.24);
 }
 
-html.dark .safecare-user-chip:hover {
-  background-image:
-    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(20, 184, 166, 0.3)),
-    linear-gradient(110deg, #2dd4bf, #38bdf8, #14b8a6, #22d3ee);
-  box-shadow: 0 2px 14px -2px rgba(45, 212, 191, 0.32);
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.24);
+}
+
+.safecare-running-border[data-role="patient"] {
+  --beam-base: rgba(13, 148, 136, 0.16);
+  --beam-mid: #14b8a6;
+  --beam-bright: #06b6d4;
+}
+
+.safecare-running-border[data-role="operator"] {
+  --beam-base: rgba(2, 132, 199, 0.16);
+  --beam-mid: #0ea5e9;
+  --beam-bright: #38bdf8;
+}
+
+.safecare-running-border[data-role="admin"] {
+  --beam-base: rgba(217, 119, 6, 0.18);
+  --beam-mid: #f59e0b;
+  --beam-bright: #fbbf24;
+}
+
+.safecare-running-border::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    var(--beam-base) 0deg,
+    var(--beam-base) 225deg,
+    var(--beam-mid) 285deg,
+    var(--beam-bright) 335deg,
+    var(--beam-base) 360deg
+  );
+  animation: safecare-border-spin 3.2s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.safecare-running-border:hover::before {
+  animation-duration: 2.2s;
+}
+
+/* Role-based linear gradient backgrounds for Navbar user chip */
+.safecare-chip-surface {
+  position: relative;
+  z-index: 1;
+  transition: filter 180ms ease;
+}
+
+.safecare-chip-surface[data-role="patient"] {
+  background: linear-gradient(120deg, #f0fdfa 0%, #ccfbf1 55%, #99f6e4 100%);
+}
+
+.safecare-chip-surface[data-role="operator"] {
+  background: linear-gradient(120deg, #f0f9ff 0%, #e0f2fe 55%, #bae6fd 100%);
+}
+
+.safecare-chip-surface[data-role="admin"] {
+  background: linear-gradient(120deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+}
+
+html.dark .safecare-chip-surface[data-role="patient"] {
+  background: linear-gradient(
+    120deg,
+    #0f172a 0%,
+    rgba(13, 148, 136, 0.34) 60%,
+    rgba(6, 182, 212, 0.28) 100%
+  );
+}
+
+html.dark .safecare-chip-surface[data-role="operator"] {
+  background: linear-gradient(
+    120deg,
+    #0f172a 0%,
+    rgba(2, 132, 199, 0.34) 60%,
+    rgba(56, 189, 248, 0.26) 100%
+  );
+}
+
+html.dark .safecare-chip-surface[data-role="admin"] {
+  background: linear-gradient(
+    120deg,
+    #0f172a 0%,
+    rgba(217, 119, 6, 0.34) 60%,
+    rgba(245, 158, 11, 0.26) 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .safecare-avatar-rise,
-  .safecare-name-rise,
-  .safecare-user-chip {
+  .safecare-avatar-slide-initial {
+    animation: none;
+    opacity: 0;
+  }
+  .safecare-avatar-slide-photo {
+    animation: none;
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  .safecare-running-border::before {
     animation: none;
   }
 }

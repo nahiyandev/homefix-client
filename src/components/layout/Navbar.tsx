@@ -16,7 +16,7 @@ import {
   UserCircle,
   X,
 } from "lucide-react";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { NavbarUserAvatar } from "@/components/layout/NavbarUserAvatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -152,87 +152,94 @@ export function Navbar() {
                 onClick={() => setDropdownOpen((open) => !open)}
                 aria-expanded={dropdownOpen}
                 aria-haspopup="menu"
-                className="safecare-user-chip flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3 text-left"
+                data-role={user.role}
+                className="safecare-running-border relative inline-flex rounded-full text-left shadow-xs"
               >
-                <span className="safecare-avatar-rise inline-flex shrink-0">
-                  <DoctorAvatar
+                <span
+                  data-role={user.role}
+                  className="safecare-chip-surface flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3"
+                >
+                  <NavbarUserAvatar
                     name={user.name}
                     src={user.profileImage}
-                    size="sm"
+                    role={user.role}
                   />
+                  <span className="flex items-center gap-2">
+                    <span className="max-w-32.5 truncate text-sm font-medium text-slate-800">
+                      {user.name}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${ROLE_BADGE_CLASSES[user.role]}`}
+                    >
+                      {ROLE_LABELS[user.role]}
+                    </span>
+                  </span>
+                  <ChevronDown className="size-4 text-slate-500" />
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="safecare-name-rise inline-block max-w-32.5 truncate text-sm font-medium text-slate-800">
-                    {user.name}
-                  </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${ROLE_BADGE_CLASSES[user.role]}`}
-                  >
-                    {ROLE_LABELS[user.role]}
-                  </span>
-                </div>
-                <ChevronDown className="size-4 text-slate-400" />
               </button>
 
               {dropdownOpen ? (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+                  data-role={user.role}
+                  className="safecare-running-border absolute right-0 mt-2 w-56 rounded-xl shadow-lg"
                 >
-                  <div className="border-b border-slate-100 px-3 py-2">
-                    <p className="truncate text-sm font-semibold text-slate-900">
-                      {user.name}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      {user.email}
-                    </p>
-                  </div>
+                  <div className="relative z-10 rounded-lg bg-white p-1.5">
+                    <div className="border-b border-slate-100 px-3 py-2">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {user.email}
+                      </p>
+                    </div>
 
-                  <div className="py-1">
-                    <Link
-                      href="/dashboard"
-                      role="menuitem"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
-                    >
-                      <LayoutDashboard className="size-4 text-teal-600" />
-                      Dashboard
-                    </Link>
+                    <div className="py-1">
+                      <Link
+                        href="/dashboard"
+                        role="menuitem"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
+                      >
+                        <LayoutDashboard className="size-4 text-teal-600" />
+                        Dashboard
+                      </Link>
 
-                    <Link
-                      href="/dashboard/appointments"
-                      role="menuitem"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
-                    >
-                      <CalendarCheck className="size-4 text-teal-600" />
-                      My Appointments
-                    </Link>
+                      <Link
+                        href="/dashboard/appointments"
+                        role="menuitem"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
+                      >
+                        <CalendarCheck className="size-4 text-teal-600" />
+                        My Appointments
+                      </Link>
 
-                    <Link
-                      href="/profile"
-                      role="menuitem"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
-                    >
-                      <UserCircle className="size-4 text-teal-600" />
-                      My Profile
-                    </Link>
-                  </div>
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
+                      >
+                        <UserCircle className="size-4 text-teal-600" />
+                        My Profile
+                      </Link>
+                    </div>
 
-                  <div className="border-t border-slate-100 pt-1">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        logout();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
-                    >
-                      <LogOut className="size-4" />
-                      Logout
-                    </button>
+                    <div className="border-t border-slate-100 pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          logout();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                      >
+                        <LogOut className="size-4" />
+                        Logout
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : null}
@@ -328,10 +335,10 @@ export function Navbar() {
             {user ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 px-2">
-                  <DoctorAvatar
+                  <NavbarUserAvatar
                     name={user.name}
                     src={user.profileImage}
-                    size="sm"
+                    role={user.role}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">
