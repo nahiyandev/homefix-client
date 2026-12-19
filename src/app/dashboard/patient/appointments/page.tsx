@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,10 +15,12 @@ import {
   ExternalLink,
   Loader2,
   MapPin,
-  Phone,
+  Plus,
+  Search,
   Star,
   Stethoscope,
   Video,
+  X,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,19 +34,37 @@ import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
-import type { Appointment, PaymentGateway } from "@/types/auth";
+import type {
+  Appointment,
+  AppointmentStatus,
+  PaymentGateway,
+} from "@/types/auth";
 
-const PAGE_SIZE = 10;
+const STATUS_TABS: Array<{ key: "all" | AppointmentStatus; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "Pending", label: "Pending" },
+  { key: "Confirmed", label: "Confirmed" },
+  { key: "Completed", label: "Completed" },
+  { key: "Cancelled", label: "Cancelled" },
+];
 
 export default function PatientAppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<10 | 20>(10);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | AppointmentStatus>(
+    "all"
+  );
+
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payPickerId, setPayPickerId] = useState<string | null>(null);
@@ -64,7 +84,7 @@ export default function PatientAppointmentsPage() {
     const loadAppointments = async () => {
       setIsLoading(true);
       try {
-        const res = await appointmentApi.mine({ page, pageSize: PAGE_SIZE });
+        const res = await appointmentApi.mine({ page, pageSize });
         if (active) {
           setAppointments(res.data);
           setTotalItems(res.pagination.totalItems);
@@ -91,18 +111,30 @@ export default function PatientAppointmentsPage() {
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [page, pageSize]);
 
-  const { upcoming, history } = useMemo(() => {
-    return {
-      upcoming: appointments.filter(
-        (a) => a.status === "Pending" || a.status === "Confirmed"
-      ),
-      history: appointments.filter(
-        (a) => a.status === "Completed" || a.status === "Cancelled"
-      ),
-    };
-  }, [appointments]);
+  const filteredAppointments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return appointments.filter((appt) => {
+      if (statusFilter !== "all" && appt.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        appt.doctor?.name ?? "",
+        appt.doctor?.department ?? "",
+        appt.doctor?.clinic ?? "",
+        appt.doctor?.location ?? "",
+        appt.status,
+        appt.paymentStatus,
+        appt.consultationMode ?? "",
+        appt.slotTime,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [appointments, searchQuery, statusFilter]);
 
   const handleCancel = async (appointmentId: string) => {
     setCancellingId(appointmentId);
@@ -113,6 +145,9 @@ export default function PatientAppointmentsPage() {
           item.id === appointmentId ? res.appointment : item
         )
       );
+      if (payPickerId === appointmentId) {
+        setPayPickerId(null);
+      }
       toast.success("Appointment cancelled successfully.");
     } catch (error) {
       const message =
@@ -160,6 +195,7 @@ export default function PatientAppointmentsPage() {
   };
 
   const openReviewForm = (appointmentId: string) => {
+    setPayPickerId(null);
     setReviewingId((prev) => (prev === appointmentId ? null : appointmentId));
     setReviewRating(5);
     setReviewFeedback("");
@@ -199,10 +235,146 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const renderAppointmentCard = (appointment: Appointment, canCancel: boolean) => {
+  const renderPayDrawer = (appointment: Appointment) => {
+    const isPaying = payingId === appointment.id;
+    return (
+      <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label className="text-xs font-semibold text-slate-900">
+            Choose payment gateway for ৳
+            {appointment.consultationFee.toLocaleString()}
+          </Label>
+          <button
+            type="button"
+            onClick={() => setPayPickerId(null)}
+            className="text-xs font-medium text-slate-500 hover:text-slate-700"
+          >
+            Close
+          </button>
+        </div>
+        <GatewaySelector
+          value={selectedGateway}
+          onChange={setSelectedGateway}
+          disabled={isPaying}
+          compact
+        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isPaying}
+            onClick={() => setPayPickerId(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isPaying}
+            onClick={() => void handlePayNow(appointment.id, selectedGateway)}
+            className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+          >
+            {isPaying ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Redirecting...
+              </>
+            ) : (
+              <>
+                <CreditCard className="size-3.5" />
+                Pay with{" "}
+                {selectedGateway === "stripe" ? "Stripe" : "SSLCommerz"}
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderReviewDrawer = (appointment: Appointment) => {
+    return (
+      <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label className="text-xs font-semibold text-slate-900">
+            Rate your consultation with{" "}
+            {appointment.doctor?.name || "this specialist"}
+          </Label>
+          <div className="flex items-center gap-1">
+            {[1, 2, 3, 4, 5].map((starValue) => (
+              <button
+                key={starValue}
+                type="button"
+                aria-label={`Rate ${starValue} out of 5`}
+                disabled={submittingReview}
+                onClick={() => setReviewRating(starValue)}
+                className="rounded p-1 transition-transform hover:scale-110"
+              >
+                <Star
+                  className={`size-5 ${
+                    starValue <= reviewRating
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-slate-300"
+                  }`}
+                />
+              </button>
+            ))}
+            <span className="ml-1 text-xs font-semibold text-slate-600">
+              {reviewRating} / 5
+            </span>
+          </div>
+        </div>
+
+        <textarea
+          rows={3}
+          placeholder="..."
+          aria-label="Consultation feedback"
+          value={reviewFeedback}
+          onChange={(e) => setReviewFeedback(e.target.value)}
+          disabled={submittingReview}
+          className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
+
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={submittingReview}
+            onClick={() => setReviewingId(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={submittingReview}
+            onClick={() => void handleSubmitReview(appointment.id)}
+            className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+          >
+            {submittingReview ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              "Submit Review"
+            )}
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderActionButtons = (appointment: Appointment) => {
     const isCancelling = cancellingId === appointment.id;
     const isPaying = payingId === appointment.id;
     const isDownloading = downloadingInvoiceId === appointment.id;
+    const isOnlineConfirmed =
+      appointment.status === "Confirmed" &&
+      appointment.consultationMode === "Online";
+    const canJoin = isOnlineConfirmed && Boolean(appointment.meetingLink);
     const canPay =
       (appointment.status === "Pending" ||
         appointment.status === "Confirmed") &&
@@ -210,476 +382,586 @@ export default function PatientAppointmentsPage() {
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
     const canLeaveReview =
       appointment.status === "Completed" && !appointment.hasReviewed;
-    const isOnlineConfirmed =
-      appointment.status === "Confirmed" &&
-      appointment.consultationMode === "Online";
+    const canCancel = appointment.status === "Pending";
     const isReviewOpen = reviewingId === appointment.id;
+    const isPayOpen = payPickerId === appointment.id;
+
+    if (
+      !canJoin &&
+      !canPay &&
+      !canDownloadInvoice &&
+      !canLeaveReview &&
+      !canCancel
+    ) {
+      return <span className="text-xs text-slate-400">&mdash;</span>;
+    }
 
     return (
-      <Card
-        key={appointment.id}
-        className="border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-sm"
-      >
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <DoctorAvatar
-                name={appointment.doctor?.name || "Specialist"}
-                src={appointment.doctor?.profileImage}
-                size="md"
-              />
+      <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+        {canJoin && appointment.meetingLink ? (
+          <a
+            href={appointment.meetingLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button
+              type="button"
+              size="sm"
+              className="h-8 gap-1 rounded-lg bg-teal-600 px-2.5 text-xs text-white hover:bg-teal-700"
+            >
+              <Video className="size-3.5" />
+              Join
+              <ExternalLink className="size-3" />
+            </Button>
+          </a>
+        ) : null}
 
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {appointment.doctor?.name || "Assigned Specialist"}
-                  </h3>
-                  <AppointmentStatusBadge status={appointment.status} />
-                  <PaymentStatusBadge status={appointment.paymentStatus} />
-                  {appointment.status === "Pending" &&
-                  appointment.paymentStatus !== "Paid" ? (
-                    <HoldCountdownBadge
-                      holdExpiresAt={appointment.holdExpiresAt}
-                    />
-                  ) : null}
-                  {appointment.consultationMode ? (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                        appointment.consultationMode === "Online"
-                          ? "border-sky-200 bg-sky-50 text-sky-700"
-                          : "border-slate-200 bg-slate-50 text-slate-600"
-                      }`}
-                    >
-                      {appointment.consultationMode === "Online" ? (
-                        <Video className="size-3" />
-                      ) : null}
-                      {appointment.consultationMode}
-                    </span>
-                  ) : null}
-                  {appointment.status === "Completed" &&
-                  appointment.hasReviewed ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                      <CheckCircle2 className="size-3" />
-                      Reviewed
-                    </span>
-                  ) : null}
-                </div>
+        {canPay ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={isPaying || isCancelling}
+            onClick={() => {
+              setReviewingId(null);
+              setSelectedGateway("stripe");
+              setPayPickerId((prev) =>
+                prev === appointment.id ? null : appointment.id
+              );
+            }}
+            className="h-8 gap-1 rounded-lg bg-teal-600 px-2.5 text-xs text-white hover:bg-teal-700"
+          >
+            {isPaying ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <CreditCard className="size-3.5" />
+            )}
+            {isPayOpen ? "Close" : "Pay Now"}
+          </Button>
+        ) : null}
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-                  {appointment.doctor?.department ? (
-                    <span className="font-medium text-teal-700">
-                      {appointment.doctor.department}
-                    </span>
-                  ) : null}
-                  {appointment.doctor?.clinic ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                      <Building2 className="size-3.5 text-teal-600" />
-                      {appointment.doctor.clinic}
-                    </span>
-                  ) : null}
-                  {appointment.consultationMode === "In-Person" &&
-                  appointment.doctor?.location ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                      <MapPin className="size-3.5 text-teal-600" />
-                      {appointment.doctor.location}
-                    </span>
-                  ) : null}
-                </div>
+        {canDownloadInvoice ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isDownloading}
+            onClick={() => void handleDownloadInvoice(appointment.id)}
+            className="h-8 gap-1 rounded-lg px-2.5 text-xs"
+          >
+            {isDownloading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5 text-teal-600" />
+            )}
+            Invoice
+          </Button>
+        ) : null}
 
-                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CalendarClock className="size-3.5 text-teal-600" />
-                    {formatDate(appointment.date)}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="size-3.5 text-teal-600" />
-                    {appointment.slotTime}
-                  </span>
-                  <span className="font-semibold text-teal-800">
-                    ৳{appointment.consultationFee.toLocaleString()}
-                  </span>
-                  {appointment.contactPhone ? (
-                    <span className="inline-flex items-center gap-1 text-slate-500">
-                      <Phone className="size-3 text-teal-600" />
-                      {appointment.contactPhone}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
+        {canLeaveReview ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => openReviewForm(appointment.id)}
+            className="h-8 gap-1 rounded-lg border-amber-200 px-2.5 text-xs text-amber-800 hover:bg-amber-50"
+          >
+            <Star className="size-3.5 fill-amber-400 text-amber-400" />
+            {isReviewOpen ? "Close" : "Review"}
+          </Button>
+        ) : null}
 
-            {canCancel ||
-            canPay ||
-            canDownloadInvoice ||
-            canLeaveReview ||
-            (isOnlineConfirmed && appointment.meetingLink) ? (
-              <div className="flex flex-wrap shrink-0 items-center gap-2 sm:self-center">
-                {isOnlineConfirmed && appointment.meetingLink ? (
-                  <a
-                    href={appointment.meetingLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
-                    >
-                      <Video className="size-3.5" />
-                      Join Google Meet
-                      <ExternalLink className="size-3" />
-                    </Button>
-                  </a>
-                ) : null}
-                {canLeaveReview ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => openReviewForm(appointment.id)}
-                    className="gap-1.5 border-amber-200 text-amber-800 hover:bg-amber-50"
-                  >
-                    <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                    {isReviewOpen ? "Close Review" : "Leave a Review"}
-                  </Button>
-                ) : null}
-
-                {canDownloadInvoice ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={isDownloading}
-                    onClick={() => handleDownloadInvoice(appointment.id)}
-                    className="gap-1.5"
-                  >
-                    {isDownloading ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Invoice...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="size-3.5 text-teal-600" />
-                        Download Invoice
-                      </>
-                    )}
-                  </Button>
-                ) : null}
-
-                {canPay ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={isPaying || isCancelling}
-                    onClick={() => {
-                      setSelectedGateway("stripe");
-                      setPayPickerId((prev) =>
-                        prev === appointment.id ? null : appointment.id
-                      );
-                    }}
-                    className="gap-1.5"
-                  >
-                    {isPaying ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Redirecting...
-                      </>
-                    ) : (
-                      <>
-                        <CreditCard className="size-3.5" />
-                        {payPickerId === appointment.id
-                          ? "Close Payment"
-                          : "Pay Now"}
-                      </>
-                    )}
-                  </Button>
-                ) : null}
-
-                {canCancel ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isCancelling || isPaying}
-                    onClick={() => handleCancel(appointment.id)}
-                    className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    {isCancelling ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Cancelling...
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="size-3.5" />
-                        Cancel
-                      </>
-                    )}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Confirmed Online appointment without Meet link yet */}
-          {isOnlineConfirmed && !appointment.meetingLink ? (
-            <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs font-medium text-sky-800">
-              <Video className="size-4 shrink-0 text-sky-600" />
-              Meeting link will be shared by the doctor
-            </div>
-          ) : null}
-
-          {appointment.reason || appointment.medicalHistory ? (
-            <div className="space-y-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600">
-              {appointment.reason ? (
-                <p>
-                  <strong className="font-semibold text-slate-800">
-                    Reason:
-                  </strong>{" "}
-                  {appointment.reason}
-                </p>
-              ) : null}
-              {appointment.medicalHistory ? (
-                <p>
-                  <strong className="font-semibold text-slate-800">
-                    Medical History:
-                  </strong>{" "}
-                  {appointment.medicalHistory}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {canPay && payPickerId === appointment.id ? (
-            <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label className="text-sm font-semibold text-slate-900">
-                  Choose payment gateway for ৳
-                  {appointment.consultationFee.toLocaleString()}
-                </Label>
-              </div>
-              <GatewaySelector
-                value={selectedGateway}
-                onChange={setSelectedGateway}
-                disabled={isPaying}
-                compact
-              />
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={isPaying}
-                  onClick={() => setPayPickerId(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isPaying}
-                  onClick={() =>
-                    void handlePayNow(appointment.id, selectedGateway)
-                  }
-                  className="gap-1.5"
-                >
-                  {isPaying ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Redirecting...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="size-3.5" />
-                      Pay with{" "}
-                      {selectedGateway === "stripe" ? "Stripe" : "SSLCommerz"}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {isReviewOpen ? (
-            <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label className="text-sm font-semibold text-slate-900">
-                  Rate your consultation with{" "}
-                  {appointment.doctor?.name || "this specialist"}
-                </Label>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((starValue) => (
-                    <button
-                      key={starValue}
-                      type="button"
-                      aria-label={`Rate ${starValue} out of 5`}
-                      disabled={submittingReview}
-                      onClick={() => setReviewRating(starValue)}
-                      className="rounded p-1 transition-transform hover:scale-110"
-                    >
-                      <Star
-                        className={`size-5 ${
-                          starValue <= reviewRating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-slate-300"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                  <span className="ml-1 text-xs font-medium text-slate-600">
-                    {reviewRating} / 5
-                  </span>
-                </div>
-              </div>
-
-              <textarea
-                rows={3}
-                placeholder="Share your experience with this specialist..."
-                value={reviewFeedback}
-                onChange={(e) => setReviewFeedback(e.target.value)}
-                disabled={submittingReview}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={submittingReview}
-                  onClick={() => setReviewingId(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={submittingReview}
-                  onClick={() => void handleSubmitReview(appointment.id)}
-                  className="gap-1.5"
-                >
-                  {submittingReview ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Submitting...
-                    </>
-                  ) : (
-                    "Submit Review"
-                  )}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+        {canCancel ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isCancelling || isPaying}
+            onClick={() => void handleCancel(appointment.id)}
+            className="h-8 gap-1 rounded-lg border-rose-200 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            {isCancelling ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <XCircle className="size-3.5" />
+            )}
+            Cancel
+          </Button>
+        ) : null}
+      </div>
     );
   };
 
+  const startItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endItem = Math.min(page * pageSize, totalItems);
+  const hasActiveFilter = Boolean(searchQuery.trim()) || statusFilter !== "all";
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-teal-200 bg-linear-to-r from-teal-50 via-white to-teal-50/60 p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
+        <div className="space-y-1">
+          <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-teal-700 uppercase">
             Patient Schedule
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             My Appointments
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            View your upcoming consultations and past appointment history.
+          <p className="text-sm text-slate-600">
+            Track scheduled visits, complete payments, download invoices, and
+            join online consultations.
           </p>
         </div>
 
-        <Link href="/doctors">
-          <Button type="button" variant="outline" className="gap-2">
-            <Stethoscope className="size-4 text-teal-600" />
-            Find Specialists
+        <Link href="/doctors" className="shrink-0">
+          <Button
+            type="button"
+            className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
+          >
+            <Plus className="size-4" />
+            Book Consultation
           </Button>
         </Link>
       </div>
 
+      {/* Search & Status Filters */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            type="text"
+            placeholder="..."
+            aria-label="Search appointments by specialist name or status"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-9 pl-9 pr-8"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-teal-600 text-white shadow-2xs"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-teal-200 hover:bg-teal-50/60 hover:text-teal-700"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Content: Skeleton / Empty / Desktop Table + Mobile Cards */}
       {isLoading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
-            />
-          ))}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+            <div className="h-4 w-48 animate-pulse rounded bg-slate-200" />
+          </div>
+          <div className="divide-y divide-slate-100 p-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="flex items-center gap-4 py-3.5">
+                <div className="size-10 shrink-0 animate-pulse rounded-full bg-slate-100" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-48 animate-pulse rounded bg-slate-100" />
+                  <div className="h-3 w-32 animate-pulse rounded bg-slate-100" />
+                </div>
+                <div className="h-8 w-24 animate-pulse rounded-lg bg-slate-100" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : appointments.length === 0 ? (
-        <Card className="border-slate-200 bg-white shadow-xs">
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <Stethoscope className="size-9 text-teal-600" />
+            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
+              <Stethoscope className="size-7" />
+            </span>
             <h2 className="text-lg font-semibold text-slate-900">
               No appointments yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              You have no appointments yet — find a specialist to book your
-              first consultation.
+              You have no appointments yet — browse verified specialists to book
+              your first consultation.
             </p>
             <Link href="/doctors" className="mt-2">
-              <Button type="button" className="gap-2">
-                Browse Specialists
+              <Button
+                type="button"
+                className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
+              >
+                Book Consultation
                 <ArrowRight className="size-4" />
               </Button>
             </Link>
           </CardContent>
         </Card>
+      ) : filteredAppointments.length === 0 ? (
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
+          <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <Search className="size-8 text-slate-400" />
+            <h2 className="text-base font-semibold text-slate-900">
+              No matching appointments on this page
+            </h2>
+            <p className="max-w-md text-xs text-slate-500">
+              Try clearing your search text or selecting a different status tab.
+            </p>
+            {hasActiveFilter ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                }}
+              >
+                Reset Filter
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : (
         <>
-          {/* Upcoming section */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Upcoming Appointments ({upcoming.length})
-              </h2>
+          {/* Part A — Desktop Table Layout */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:block">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                    <th className="px-5 py-3.5">Specialist</th>
+                    <th className="px-4 py-3.5">Schedule &amp; Mode</th>
+                    <th className="px-4 py-3.5">Fee</th>
+                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredAppointments.map((appt) => {
+                    const isPayOpen =
+                      payPickerId === appt.id &&
+                      appt.paymentStatus !== "Paid" &&
+                      (appt.status === "Pending" ||
+                        appt.status === "Confirmed");
+                    const isReviewOpen =
+                      reviewingId === appt.id &&
+                      appt.status === "Completed" &&
+                      !appt.hasReviewed;
+                    const isOnlineConfirmed =
+                      appt.status === "Confirmed" &&
+                      appt.consultationMode === "Online";
+
+                    return (
+                      <Fragment key={appt.id}>
+                        <tr className="transition-colors hover:bg-teal-50/40">
+                          {/* Specialist */}
+                          <td className="px-5 py-4 align-top">
+                            <div className="flex items-start gap-3">
+                              <DoctorAvatar
+                                name={appt.doctor?.name || "Specialist"}
+                                src={appt.doctor?.profileImage}
+                                size="sm"
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                {appt.doctor?.id ? (
+                                  <Link
+                                    href={`/doctors/${appt.doctor.id}`}
+                                    className="block truncate font-semibold text-slate-900 transition-colors hover:text-teal-700"
+                                  >
+                                    {appt.doctor.name}
+                                  </Link>
+                                ) : (
+                                  <p className="truncate font-semibold text-slate-900">
+                                    {appt.doctor?.name || "Assigned Specialist"}
+                                  </p>
+                                )}
+                                {appt.doctor?.department ? (
+                                  <p className="text-xs font-medium text-teal-700">
+                                    {appt.doctor.department}
+                                  </p>
+                                ) : null}
+                                {appt.doctor?.clinic ||
+                                appt.doctor?.location ? (
+                                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                                    <Building2 className="size-3 shrink-0 text-slate-400" />
+                                    <span className="truncate">
+                                      {[
+                                        appt.doctor?.clinic,
+                                        appt.doctor?.location,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    </span>
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Schedule & Mode */}
+                          <td className="px-4 py-4 align-top">
+                            <div className="space-y-1.5">
+                              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                                <CalendarClock className="size-3.5 text-teal-600" />
+                                {formatDate(appt.date)}
+                                <span className="text-slate-400">&bull;</span>
+                                {appt.slotTime}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {appt.consultationMode ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                      appt.consultationMode === "Online"
+                                        ? "border-sky-200 bg-sky-50 text-sky-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-600"
+                                    }`}
+                                  >
+                                    {appt.consultationMode === "Online" ? (
+                                      <Video className="size-3" />
+                                    ) : (
+                                      <MapPin className="size-3" />
+                                    )}
+                                    {appt.consultationMode}
+                                  </span>
+                                ) : null}
+
+                                {appt.status === "Pending" &&
+                                appt.paymentStatus !== "Paid" ? (
+                                  <HoldCountdownBadge
+                                    holdExpiresAt={appt.holdExpiresAt}
+                                  />
+                                ) : null}
+                              </div>
+
+                              {isOnlineConfirmed && !appt.meetingLink ? (
+                                <p className="text-[11px] font-medium text-sky-700">
+                                  Meeting link will be shared by the doctor
+                                </p>
+                              ) : null}
+                            </div>
+                          </td>
+
+                          {/* Fee */}
+                          <td className="whitespace-nowrap px-4 py-4 align-top">
+                            <span className="font-bold text-slate-900 tabular-nums">
+                              ৳{appt.consultationFee.toLocaleString()}
+                            </span>
+                          </td>
+
+                          {/* Payment */}
+                          <td className="whitespace-nowrap px-4 py-4 align-top">
+                            <PaymentStatusBadge status={appt.paymentStatus} />
+                          </td>
+
+                          {/* Status */}
+                          <td className="px-4 py-4 align-top">
+                            <div className="flex flex-col items-start gap-1">
+                              <AppointmentStatusBadge status={appt.status} />
+                              {appt.status === "Completed" &&
+                              appt.hasReviewed ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                                  <CheckCircle2 className="size-3" />
+                                  Reviewed
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-5 py-4 align-top text-right">
+                            {renderActionButtons(appt)}
+                          </td>
+                        </tr>
+
+                        {isPayOpen || isReviewOpen ? (
+                          <tr className="bg-slate-50/70">
+                            <td colSpan={6} className="px-5 py-3.5">
+                              {isPayOpen
+                                ? renderPayDrawer(appt)
+                                : renderReviewDrawer(appt)}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Part D — Mobile / Tablet Responsive Cards */}
+          <div className="space-y-3 lg:hidden">
+            {filteredAppointments.map((appt) => {
+              const isPayOpen =
+                payPickerId === appt.id &&
+                appt.paymentStatus !== "Paid" &&
+                (appt.status === "Pending" || appt.status === "Confirmed");
+              const isReviewOpen =
+                reviewingId === appt.id &&
+                appt.status === "Completed" &&
+                !appt.hasReviewed;
+              const isOnlineConfirmed =
+                appt.status === "Confirmed" &&
+                appt.consultationMode === "Online";
+
+              return (
+                <Card
+                  key={appt.id}
+                  className="rounded-2xl border-slate-200 bg-white shadow-xs"
+                >
+                  <CardContent className="space-y-3.5 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <DoctorAvatar
+                          name={appt.doctor?.name || "Specialist"}
+                          src={appt.doctor?.profileImage}
+                          size="md"
+                        />
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate text-sm font-bold text-slate-900">
+                            {appt.doctor?.name || "Assigned Specialist"}
+                          </p>
+                          {appt.doctor?.department ? (
+                            <p className="text-xs font-medium text-teal-700">
+                              {appt.doctor.department}
+                            </p>
+                          ) : null}
+                          {appt.doctor?.clinic || appt.doctor?.location ? (
+                            <p className="truncate text-[11px] text-slate-500">
+                              {[appt.doctor?.clinic, appt.doctor?.location]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <span className="shrink-0 text-sm font-bold text-teal-700 tabular-nums">
+                        ৳{appt.consultationFee.toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-y border-slate-100 py-2.5 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-800">
+                        <CalendarClock className="size-3.5 text-teal-600" />
+                        {formatDate(appt.date)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-800">
+                        <Clock className="size-3.5 text-teal-600" />
+                        {appt.slotTime}
+                      </span>
+                      {appt.consultationMode ? (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                            appt.consultationMode === "Online"
+                              ? "border-sky-200 bg-sky-50 text-sky-700"
+                              : "border-slate-200 bg-slate-50 text-slate-600"
+                          }`}
+                        >
+                          {appt.consultationMode === "Online" ? (
+                            <Video className="size-3" />
+                          ) : null}
+                          {appt.consultationMode}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <AppointmentStatusBadge status={appt.status} />
+                      <PaymentStatusBadge status={appt.paymentStatus} />
+                      {appt.status === "Pending" &&
+                      appt.paymentStatus !== "Paid" ? (
+                        <HoldCountdownBadge
+                          holdExpiresAt={appt.holdExpiresAt}
+                        />
+                      ) : null}
+                      {appt.status === "Completed" && appt.hasReviewed ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                          <CheckCircle2 className="size-3" />
+                          Reviewed
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {isOnlineConfirmed && !appt.meetingLink ? (
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
+                        <Video className="size-3.5" />
+                        Meeting link will be shared by the doctor
+                      </p>
+                    ) : null}
+
+                    <div className="pt-1">{renderActionButtons(appt)}</div>
+
+                    {isPayOpen ? renderPayDrawer(appt) : null}
+                    {isReviewOpen ? renderReviewDrawer(appt) : null}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Part B — Pagination Footer (Items per page 10/20 + Total + Prev/Next) */}
+          <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-xs text-slate-600 shadow-xs sm:flex-row">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>
+                Showing <strong className="text-slate-900">{startItem}</strong>
+                &ndash;
+                <strong className="text-slate-900">{endItem}</strong> of{" "}
+                <strong className="text-slate-900">{totalItems}</strong>{" "}
+                appointments
+              </span>
+
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="appt-page-size" className="text-slate-500">
+                  Per page:
+                </label>
+                <select
+                  id="appt-page-size"
+                  value={pageSize}
+                  onChange={(e) => {
+                    const nextSize = Number(e.target.value) === 20 ? 20 : 10;
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-teal-500"
+                >
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                </select>
+              </div>
             </div>
 
-            {upcoming.length > 0 ? (
-              <div className="space-y-3">
-                {upcoming.map((item) => renderAppointmentCard(item, true))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-600">
-                You have no upcoming appointments right now.
-              </div>
-            )}
-          </section>
-
-          {/* Completed & Cancelled history */}
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Completed &amp; Cancelled History ({history.length})
-            </h2>
-
-            {history.length > 0 ? (
-              <div className="space-y-3">
-                {history.map((item) => renderAppointmentCard(item, false))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-600">
-                No completed or cancelled appointments on this page.
-              </div>
-            )}
-          </section>
-
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-center gap-2 pt-2">
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="gap-1"
+                className="h-8 gap-1 rounded-lg px-2.5 text-xs"
               >
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="size-3.5" />
                 Previous
               </Button>
-              <span className="px-2 text-xs text-slate-600">
-                Page {page} of {totalPages} ({totalItems} total)
+              <span className="px-1.5 font-medium text-slate-700">
+                Page {page} of {Math.max(1, totalPages)}
               </span>
               <Button
                 type="button"
@@ -687,13 +969,13 @@ export default function PatientAppointmentsPage() {
                 size="sm"
                 disabled={!hasNext}
                 onClick={() => setPage((p) => p + 1)}
-                className="gap-1"
+                className="h-8 gap-1 rounded-lg px-2.5 text-xs"
               >
                 Next
-                <ChevronRight className="size-4" />
+                <ChevronRight className="size-3.5" />
               </Button>
             </div>
-          ) : null}
+          </div>
         </>
       )}
     </div>

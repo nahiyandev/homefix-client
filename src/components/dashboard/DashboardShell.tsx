@@ -11,11 +11,14 @@ import {
   CalendarClock,
   CreditCard,
   Heart,
+  Home,
   LayoutDashboard,
   LogOut,
   Mail,
   Receipt,
   Settings,
+  Sparkles,
+  Stethoscope,
   UserCircle,
   Users,
   Wallet,
@@ -162,6 +165,13 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
   ];
 };
 
+const QUICK_NAV_ITEMS: NavItem[] = [
+  { label: "Back to Home", href: "/", icon: Home },
+  { label: "Find Specialists", href: "/doctors", icon: Stethoscope },
+  { label: "AI Health Assistant", href: "/ai-assistant", icon: Sparkles },
+  { label: "Profile Settings", href: "/profile", icon: Settings },
+];
+
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -215,30 +225,63 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         <nav
           aria-label="Dashboard navigation"
-          className="flex-1 space-y-1 p-3"
+          className="flex-1 overflow-y-auto p-3"
         >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? roleTheme.activeNav
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <Icon
-                  className={`size-4 ${
-                    active ? roleTheme.activeIcon : "text-slate-400"
+          <div className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? roleTheme.activeNav
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
-                />
-                {item.label}
-              </Link>
-            );
-          })}
+                >
+                  <Icon
+                    className={`size-4 ${
+                      active ? roleTheme.activeIcon : "text-slate-400"
+                    }`}
+                  />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+              Quick Navigation
+            </p>
+            <div className="space-y-1">
+              {QUICK_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === "/" ? pathname === "/" : isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? roleTheme.activeNav
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon
+                      className={`size-3.5 ${
+                        active ? roleTheme.activeIcon : "text-slate-400"
+                      }`}
+                    />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </nav>
 
         <div className="border-t border-slate-100 p-4">
