@@ -44,7 +44,7 @@ export default function PatientAppointmentsPage() {
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payPickerId, setPayPickerId] = useState<string | null>(null);
   const [selectedGateway, setSelectedGateway] =
-    useState<PaymentGateway>("sslcommerz");
+    useState<PaymentGateway>("stripe");
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
     string | null
   >(null);
@@ -311,7 +311,7 @@ export default function PatientAppointmentsPage() {
                     size="sm"
                     disabled={isPaying || isCancelling}
                     onClick={() => {
-                      setSelectedGateway("sslcommerz");
+                      setSelectedGateway("stripe");
                       setPayPickerId((prev) =>
                         prev === appointment.id ? null : appointment.id
                       );

@@ -349,7 +349,7 @@ export const paymentApi = {
     };
   },
 
-  initiate: (appointmentId: string, gateway: PaymentGateway = "sslcommerz") =>
+  initiate: (appointmentId: string, gateway: PaymentGateway = "stripe") =>
     apiFetch<InitiatePaymentResponse>("/api/payments/initiate", {
       method: "POST",
       body: JSON.stringify({ appointmentId, gateway }),

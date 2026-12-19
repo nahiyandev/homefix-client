@@ -30,7 +30,7 @@ function PaymentCancelContent() {
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [fetching, setFetching] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [gateway, setGateway] = useState<PaymentGateway>("sslcommerz");
+  const [gateway, setGateway] = useState<PaymentGateway>("stripe");
 
   useEffect(() => {
     if (authLoading || !appointmentId || !user) {

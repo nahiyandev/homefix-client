@@ -65,7 +65,7 @@ export default function DoctorProfilePage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [reason, setReason] = useState("");
-  const [gateway, setGateway] = useState<PaymentGateway>("sslcommerz");
+  const [gateway, setGateway] = useState<PaymentGateway>("stripe");
   const [submittingBooking, setSubmittingBooking] = useState(false);
 
   const loadSlotsForDate = useCallback(
@@ -422,7 +422,7 @@ export default function DoctorProfilePage() {
                 </CardTitle>
                 <CardDescription>
                   Select an available date, time slot, and payment gateway
-                  (SSLCommerz or Stripe) to confirm your appointment.
+                  (Stripe or SSLCommerz) to confirm your appointment.
                 </CardDescription>
               </CardHeader>
 
