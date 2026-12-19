@@ -16,6 +16,7 @@ import {
   UserCircle,
   X,
 } from "lucide-react";
+import { NavbarTypewriterName } from "@/components/layout/NavbarTypewriterName";
 import { NavbarUserAvatar } from "@/components/layout/NavbarUserAvatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -165,9 +166,7 @@ export function Navbar() {
                     role={user.role}
                   />
                   <span className="flex items-center gap-2">
-                    <span className="max-w-32.5 truncate text-sm font-medium text-slate-800">
-                      {user.name}
-                    </span>
+                    <NavbarTypewriterName key={user.name} name={user.name} />
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${ROLE_BADGE_CLASSES[user.role]}`}
                     >

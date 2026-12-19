@@ -468,6 +468,21 @@ html.dark .safecare-chip-surface[data-role="admin"] {
   );
 }
 
+@keyframes safecare-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.safecare-caret {
+  animation: safecare-caret-blink 0.85s step-end infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .safecare-avatar-slide-initial {
     animation: none;
@@ -480,5 +495,8 @@ html.dark .safecare-chip-surface[data-role="admin"] {
   }
   .safecare-running-border::before {
     animation: none;
+  }
+  .safecare-caret {
+    display: none;
   }
 }
