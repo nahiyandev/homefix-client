@@ -196,7 +196,11 @@ export interface Appointment {
   slot?: string;
   date: string;
   slotTime: string;
+  consultationMode?: SlotMode;
+  contactPhone?: string;
   reason?: string;
+  medicalHistory?: string;
+  meetingLink?: string;
   status: AppointmentStatus;
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
@@ -227,7 +231,9 @@ export interface CreateAppointmentPayload {
   doctorId: string;
   date: string;
   slotId: string;
-  reason?: string;
+  contactPhone: string;
+  reason: string;
+  medicalHistory?: string;
 }
 
 export interface CreateAppointmentResponse {
@@ -356,6 +362,11 @@ export interface DoctorAppointment {
   patient: AppointmentPatientSummary | null;
   date: string;
   slotTime: string;
+  consultationMode?: SlotMode;
+  contactPhone?: string;
+  reason?: string;
+  medicalHistory?: string;
+  meetingLink?: string;
   status: AppointmentStatus;
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;

@@ -77,7 +77,13 @@ export default function DoctorProfilePage() {
   const [slots, setSlots] = useState<PublicDoctorSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
+  const [contactPhone, setContactPhone] = useState("");
   const [reason, setReason] = useState("");
+  const [medicalHistory, setMedicalHistory] = useState("");
+  const [formErrors, setFormErrors] = useState<{
+    contactPhone?: string;
+    reason?: string;
+  }>({});
   const [gateway, setGateway] = useState<PaymentGateway>("stripe");
   const [submittingBooking, setSubmittingBooking] = useState(false);
 
@@ -168,8 +174,20 @@ export default function DoctorProfilePage() {
 
   const selectedSlot = slots.find((s) => s.id === selectedSlotId) ?? null;
 
+  const isValidBdPhone = (value: string): boolean => {
+    const compact = value.replace(/[\s-]/g, "").trim();
+    return /^\+880(?:0?1[3-9]\d{8})$/.test(compact);
+  };
+
+  const hasValidDetails =
+    isValidBdPhone(contactPhone) && reason.trim().length >= 3;
+
   // Part E.3 — Booking 3-step progress indicator state
-  const currentStep = !selectedSlot ? 1 : submittingBooking ? 3 : 2;
+  const currentStep = !selectedSlot
+    ? 1
+    : submittingBooking || hasValidDetails
+      ? 3
+      : 2;
 
   const handleBookAndPay = async () => {
     if (!doctor) return;
@@ -190,13 +208,39 @@ export default function DoctorProfilePage() {
       return;
     }
 
+    const nextErrors: { contactPhone?: string; reason?: string } = {};
+    const cleanedPhone = contactPhone.replace(/[\s-]/g, "").trim();
+    if (!cleanedPhone) {
+      nextErrors.contactPhone = "Contact phone number is required.";
+    } else if (!isValidBdPhone(cleanedPhone)) {
+      nextErrors.contactPhone =
+        "Enter a valid Bangladeshi phone starting with +880 (e.g. +8801712345678).";
+    }
+
+    const cleanedReason = reason.trim();
+    if (!cleanedReason || cleanedReason.length < 3) {
+      nextErrors.reason =
+        "Please describe your symptoms or reason for visit (min 3 characters).";
+    }
+
+    if (nextErrors.contactPhone || nextErrors.reason) {
+      setFormErrors(nextErrors);
+      toast.error("Please complete the required contact phone and reason fields.");
+      return;
+    }
+
+    setFormErrors({});
     setSubmittingBooking(true);
     try {
       const booking = await appointmentApi.create({
         doctorId: doctor.id,
         date: selectedDate,
         slotId: selectedSlot.id,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
+        contactPhone: cleanedPhone,
+        reason: cleanedReason,
+        ...(medicalHistory.trim()
+          ? { medicalHistory: medicalHistory.trim() }
+          : {}),
       });
 
       toast.success(
@@ -721,25 +765,102 @@ export default function DoctorProfilePage() {
                         )}
                       </div>
 
-                      {/* Step 2: Visit Reason / Details */}
-                      <div className="space-y-1.5 border-t border-slate-100 pt-4">
-                        <Label
-                          htmlFor="booking-reason"
-                          className="text-xs font-semibold text-slate-700"
-                        >
-                          2. Symptoms or Reason for Visit{" "}
-                          <span className="font-normal text-slate-500">
-                            (optional)
-                          </span>
-                        </Label>
-                        <Input
-                          id="booking-reason"
-                          type="text"
-                          placeholder="..."
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          disabled={submittingBooking}
-                        />
+                      {/* Step 2: Patient Contact Phone (Required), Reason (Required), Medical History (Optional) */}
+                      <div className="space-y-3.5 border-t border-slate-100 pt-4">
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="booking-phone"
+                            className="text-xs font-semibold text-slate-700"
+                          >
+                            2. Contact Phone{" "}
+                            <span className="text-rose-600">*</span>
+                          </Label>
+                          <Input
+                            id="booking-phone"
+                            type="tel"
+                            required
+                            placeholder="..."
+                            value={contactPhone}
+                            onChange={(e) => {
+                              setContactPhone(e.target.value);
+                              if (formErrors.contactPhone) {
+                                setFormErrors((prev) => ({
+                                  ...prev,
+                                  contactPhone: undefined,
+                                }));
+                              }
+                            }}
+                            disabled={submittingBooking}
+                            aria-invalid={Boolean(formErrors.contactPhone)}
+                          />
+                          {formErrors.contactPhone ? (
+                            <p className="text-xs font-medium text-rose-600">
+                              {formErrors.contactPhone}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-slate-500">
+                              Format: +8801XXXXXXXXX (Bangladeshi mobile number)
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="booking-reason"
+                            className="text-xs font-semibold text-slate-700"
+                          >
+                            Reason for Visit{" "}
+                            <span className="text-rose-600">*</span>
+                          </Label>
+                          <Input
+                            id="booking-reason"
+                            type="text"
+                            required
+                            placeholder="..."
+                            value={reason}
+                            onChange={(e) => {
+                              setReason(e.target.value);
+                              if (formErrors.reason) {
+                                setFormErrors((prev) => ({
+                                  ...prev,
+                                  reason: undefined,
+                                }));
+                              }
+                            }}
+                            disabled={submittingBooking}
+                            aria-invalid={Boolean(formErrors.reason)}
+                          />
+                          {formErrors.reason ? (
+                            <p className="text-xs font-medium text-rose-600">
+                              {formErrors.reason}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="booking-history"
+                            className="text-xs font-semibold text-slate-700"
+                          >
+                            Relevant Medical History{" "}
+                            <span className="font-normal text-slate-500">
+                              (Optional)
+                            </span>
+                          </Label>
+                          <textarea
+                            id="booking-history"
+                            rows={3}
+                            placeholder="..."
+                            value={medicalHistory}
+                            onChange={(e) => setMedicalHistory(e.target.value)}
+                            disabled={submittingBooking}
+                            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          />
+                          <p className="text-[11px] text-slate-500">
+                            Allergies, current medications, or chronic
+                            conditions (visible to your doctor).
+                          </p>
+                        </div>
                       </div>
 
                       {/* Step 3: Payment Gateway & Confirm */}

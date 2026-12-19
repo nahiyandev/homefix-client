@@ -475,13 +475,26 @@ export const operatorApi = {
 
   updateAppointmentStatus: (
     id: string,
-    status: "Confirmed" | "Completed"
+    status: "Confirmed" | "Completed",
+    meetingLink?: string
   ) =>
     apiFetch<SingleDoctorAppointmentResponse>(
       `/api/appointments/${encodeURIComponent(id)}/status`,
       {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          ...(meetingLink !== undefined ? { meetingLink } : {}),
+        }),
+      }
+    ),
+
+  updateAppointmentMeetingLink: (id: string, meetingLink: string) =>
+    apiFetch<SingleDoctorAppointmentResponse>(
+      `/api/appointments/${encodeURIComponent(id)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ meetingLink }),
       }
     ),
 

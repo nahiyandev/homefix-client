@@ -12,9 +12,12 @@ import {
   Clock,
   CreditCard,
   Download,
+  ExternalLink,
   Loader2,
+  Phone,
   Star,
   Stethoscope,
+  Video,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -205,6 +208,9 @@ export default function PatientAppointmentsPage() {
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
     const canLeaveReview =
       appointment.status === "Completed" && !appointment.hasReviewed;
+    const isOnlineConfirmed =
+      appointment.status === "Confirmed" &&
+      appointment.consultationMode === "Online";
     const isReviewOpen = reviewingId === appointment.id;
 
     return (
@@ -228,6 +234,20 @@ export default function PatientAppointmentsPage() {
                   </h3>
                   <AppointmentStatusBadge status={appointment.status} />
                   <PaymentStatusBadge status={appointment.paymentStatus} />
+                  {appointment.consultationMode ? (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        appointment.consultationMode === "Online"
+                          ? "border-sky-200 bg-sky-50 text-sky-700"
+                          : "border-slate-200 bg-slate-50 text-slate-600"
+                      }`}
+                    >
+                      {appointment.consultationMode === "Online" ? (
+                        <Video className="size-3" />
+                      ) : null}
+                      {appointment.consultationMode}
+                    </span>
+                  ) : null}
                   {appointment.status === "Completed" &&
                   appointment.hasReviewed ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -263,12 +283,39 @@ export default function PatientAppointmentsPage() {
                   <span className="font-semibold text-teal-800">
                     ৳{appointment.consultationFee.toLocaleString()}
                   </span>
+                  {appointment.contactPhone ? (
+                    <span className="inline-flex items-center gap-1 text-slate-500">
+                      <Phone className="size-3 text-teal-600" />
+                      {appointment.contactPhone}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>
 
-            {canCancel || canPay || canDownloadInvoice || canLeaveReview ? (
+            {canCancel ||
+            canPay ||
+            canDownloadInvoice ||
+            canLeaveReview ||
+            (isOnlineConfirmed && appointment.meetingLink) ? (
               <div className="flex flex-wrap shrink-0 items-center gap-2 sm:self-center">
+                {isOnlineConfirmed && appointment.meetingLink ? (
+                  <a
+                    href={appointment.meetingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                    >
+                      <Video className="size-3.5" />
+                      Join Google Meet
+                      <ExternalLink className="size-3" />
+                    </Button>
+                  </a>
+                ) : null}
                 {canLeaveReview ? (
                   <Button
                     type="button"
@@ -359,6 +406,35 @@ export default function PatientAppointmentsPage() {
               </div>
             ) : null}
           </div>
+
+          {/* Confirmed Online appointment without Meet link yet */}
+          {isOnlineConfirmed && !appointment.meetingLink ? (
+            <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs font-medium text-sky-800">
+              <Video className="size-4 shrink-0 text-sky-600" />
+              Meeting link will be shared by the doctor
+            </div>
+          ) : null}
+
+          {appointment.reason || appointment.medicalHistory ? (
+            <div className="space-y-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600">
+              {appointment.reason ? (
+                <p>
+                  <strong className="font-semibold text-slate-800">
+                    Reason:
+                  </strong>{" "}
+                  {appointment.reason}
+                </p>
+              ) : null}
+              {appointment.medicalHistory ? (
+                <p>
+                  <strong className="font-semibold text-slate-800">
+                    Medical History:
+                  </strong>{" "}
+                  {appointment.medicalHistory}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {canPay && payPickerId === appointment.id ? (
             <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">

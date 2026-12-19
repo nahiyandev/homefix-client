@@ -9,11 +9,14 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Loader2,
   MessageSquare,
+  Phone,
   Plus,
   Star,
   Users,
+  Video,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +30,7 @@ import {
 import { WelcomeBanner } from "@/components/dashboard/WelcomeBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, operatorApi, slotApi } from "@/lib/api";
 import type {
@@ -79,6 +83,11 @@ export default function OperatorOverviewPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [meetEditorId, setMeetEditorId] = useState<string | null>(null);
+  const [meetEditorMode, setMeetEditorMode] = useState<"confirm" | "edit">(
+    "edit"
+  );
+  const [meetLinkDraft, setMeetLinkDraft] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -150,12 +159,17 @@ export default function OperatorOverviewPage() {
 
   const handleQuickStatus = async (
     appointmentId: string,
-    nextStatus: "Confirmed" | "Completed"
+    nextStatus: "Confirmed" | "Completed",
+    meetingLink?: string
   ) => {
     setUpdatingId(appointmentId);
     try {
       const [updatedRes, analyticsRes] = await Promise.all([
-        operatorApi.updateAppointmentStatus(appointmentId, nextStatus),
+        operatorApi.updateAppointmentStatus(
+          appointmentId,
+          nextStatus,
+          meetingLink
+        ),
         operatorApi.analytics(),
       ]);
 
@@ -170,6 +184,8 @@ export default function OperatorOverviewPage() {
         )
       );
       setAnalytics(analyticsRes.analytics);
+      setMeetEditorId(null);
+      setMeetLinkDraft("");
       toast.success(`Appointment marked as ${nextStatus}.`);
     } catch (error) {
       const message =
@@ -177,6 +193,50 @@ export default function OperatorOverviewPage() {
           ? error.message
           : "Failed to update appointment status.";
       toast.error(message);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleSaveMeetLink = async (appointmentId: string) => {
+    const trimmed = meetLinkDraft.trim();
+    if (trimmed && !trimmed.startsWith("https://")) {
+      toast.error("Please paste a valid HTTPS Google Meet link.");
+      return;
+    }
+
+    if (meetEditorMode === "confirm") {
+      await handleQuickStatus(appointmentId, "Confirmed", trimmed || undefined);
+      return;
+    }
+
+    setUpdatingId(appointmentId);
+    try {
+      const updatedRes = await operatorApi.updateAppointmentMeetingLink(
+        appointmentId,
+        trimmed
+      );
+      setTodayAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? updatedRes.appointment : item
+        )
+      );
+      setRecentAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? updatedRes.appointment : item
+        )
+      );
+      setMeetEditorId(null);
+      setMeetLinkDraft("");
+      toast.success(
+        trimmed ? "Google Meet link shared with patient." : "Meeting link cleared."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to save Google Meet link."
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -349,67 +409,164 @@ export default function OperatorOverviewPage() {
                   return (
                     <div
                       key={appt.id}
-                      className="relative flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center"
+                      className="relative space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4"
                     >
                       <span
                         aria-hidden="true"
                         className="absolute -left-5 top-5 size-3 rounded-full border-2 border-white bg-sky-500 shadow-2xs"
                       />
-                      <div className="space-y-1">
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">
+                              {appt.slotTime}
+                            </span>
+                            <p className="text-sm font-semibold text-slate-900">
+                              {appt.patient?.name || "Patient"}
+                            </p>
+                            {appt.consultationMode ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                                {appt.consultationMode === "Online" ? (
+                                  <Video className="size-2.5" />
+                                ) : null}
+                                {appt.consultationMode}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <AppointmentStatusBadge status={appt.status} />
+                            <PaymentStatusBadge status={appt.paymentStatus} />
+                            {appt.contactPhone ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-600">
+                                <Phone className="size-3 text-sky-600" />
+                                {appt.contactPhone}
+                              </span>
+                            ) : null}
+                          </div>
+                          {appt.reason ? (
+                            <p className="text-xs text-slate-600">
+                              <strong className="text-slate-800">
+                                Reason:
+                              </strong>{" "}
+                              {appt.reason}
+                            </p>
+                          ) : null}
+                        </div>
+
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">
-                            {appt.slotTime}
+                          {appt.status === "Pending" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isBusy}
+                              onClick={() => {
+                                if (appt.consultationMode === "Online") {
+                                  setMeetEditorId(appt.id);
+                                  setMeetEditorMode("confirm");
+                                  setMeetLinkDraft(appt.meetingLink ?? "");
+                                } else {
+                                  void handleQuickStatus(appt.id, "Confirmed");
+                                }
+                              }}
+                              className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
+                            >
+                              {isBusy ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="size-3.5" />
+                              )}
+                              Confirm
+                            </Button>
+                          ) : null}
+
+                          {appt.status === "Confirmed" &&
+                          appt.consultationMode === "Online" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isBusy}
+                              onClick={() => {
+                                if (meetEditorId === appt.id) {
+                                  setMeetEditorId(null);
+                                } else {
+                                  setMeetEditorId(appt.id);
+                                  setMeetEditorMode("edit");
+                                  setMeetLinkDraft(appt.meetingLink ?? "");
+                                }
+                              }}
+                              className="gap-1.5 border-sky-200 text-sky-700 hover:bg-sky-50"
+                            >
+                              <Video className="size-3.5" />
+                              {appt.meetingLink ? "Edit Meet" : "Add Meet"}
+                            </Button>
+                          ) : null}
+
+                          {appt.status === "Confirmed" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleQuickStatus(appt.id, "Completed")
+                              }
+                              className="gap-1.5 border-sky-200 text-sky-800 hover:bg-sky-50"
+                            >
+                              {isBusy ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="size-3.5" />
+                              )}
+                              Complete
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {appt.consultationMode === "Online" &&
+                      appt.meetingLink ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white px-3 py-1.5 text-xs">
+                          <span className="truncate text-sky-700">
+                            {appt.meetingLink}
                           </span>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {appt.patient?.name || "Patient"}
-                          </p>
+                          <a
+                            href={appt.meetingLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 font-semibold text-sky-700 hover:underline"
+                          >
+                            Open
+                            <ExternalLink className="size-3" />
+                          </a>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <AppointmentStatusBadge status={appt.status} />
-                          <PaymentStatusBadge status={appt.paymentStatus} />
-                        </div>
-                      </div>
+                      ) : null}
 
-                      <div className="flex items-center gap-2">
-                        {appt.status === "Pending" ? (
+                      {meetEditorId === appt.id &&
+                      appt.consultationMode === "Online" ? (
+                        <div className="flex flex-col gap-2 border-t border-slate-200 pt-2.5 sm:flex-row">
+                          <Input
+                            type="url"
+                            placeholder="..."
+                            aria-label="Google Meet link"
+                            value={meetLinkDraft}
+                            onChange={(e) => setMeetLinkDraft(e.target.value)}
+                            disabled={isBusy}
+                            className="bg-white"
+                          />
                           <Button
                             type="button"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() =>
-                              void handleQuickStatus(appt.id, "Confirmed")
-                            }
-                            className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
+                            onClick={() => void handleSaveMeetLink(appt.id)}
+                            className="bg-sky-600 text-white hover:bg-sky-700"
                           >
-                            {isBusy ? (
-                              <Loader2 className="size-3.5 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="size-3.5" />
-                            )}
-                            Confirm
+                            {meetEditorMode === "confirm"
+                              ? "Confirm & Save"
+                              : "Save Link"}
                           </Button>
-                        ) : null}
-
-                        {appt.status === "Confirmed" ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isBusy}
-                            onClick={() =>
-                              void handleQuickStatus(appt.id, "Completed")
-                            }
-                            className="gap-1.5 border-sky-200 text-sky-800 hover:bg-sky-50"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="size-3.5 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="size-3.5" />
-                            )}
-                            Complete
-                          </Button>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

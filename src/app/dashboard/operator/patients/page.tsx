@@ -8,13 +8,17 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  ExternalLink,
   FileText,
+  HeartPulse,
+  Link2,
   Loader2,
   Phone,
   Plus,
   Printer,
   Trash2,
   Users,
+  Video,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -55,6 +59,11 @@ export default function OperatorPatientsPage() {
   const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [meetEditorId, setMeetEditorId] = useState<string | null>(null);
+  const [meetEditorMode, setMeetEditorMode] = useState<"confirm" | "edit">(
+    "edit"
+  );
+  const [meetLinkDraft, setMeetLinkDraft] = useState("");
 
   // Prescription composer state
   const [activeRxAppointmentId, setActiveRxAppointmentId] = useState<
@@ -120,25 +129,74 @@ export default function OperatorPatientsPage() {
 
   const handleStatusUpdate = async (
     appointmentId: string,
-    nextStatus: "Confirmed" | "Completed"
+    nextStatus: "Confirmed" | "Completed",
+    meetingLink?: string
   ) => {
     setUpdatingId(appointmentId);
     try {
       const res = await operatorApi.updateAppointmentStatus(
         appointmentId,
-        nextStatus
+        nextStatus,
+        meetingLink
       );
       setAppointments((prev) =>
         prev.map((item) =>
           item.id === appointmentId ? res.appointment : item
         )
       );
+      setMeetEditorId(null);
+      setMeetLinkDraft("");
       toast.success(`Appointment marked as ${nextStatus}.`);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
           : "Failed to update appointment status."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleSaveMeetLink = async (appointmentId: string) => {
+    const trimmed = meetLinkDraft.trim();
+    if (trimmed && !trimmed.startsWith("https://")) {
+      toast.error(
+        "Please paste a valid HTTPS Google Meet link (e.g. https://meet.google.com/xxx-xxxx-xxx)."
+      );
+      return;
+    }
+
+    if (meetEditorMode === "confirm") {
+      await handleStatusUpdate(
+        appointmentId,
+        "Confirmed",
+        trimmed || undefined
+      );
+      return;
+    }
+
+    setUpdatingId(appointmentId);
+    try {
+      const res = await operatorApi.updateAppointmentMeetingLink(
+        appointmentId,
+        trimmed
+      );
+      setAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? res.appointment : item
+        )
+      );
+      setMeetEditorId(null);
+      setMeetLinkDraft("");
+      toast.success(
+        trimmed ? "Google Meet link shared with patient." : "Meeting link cleared."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to update Google Meet link."
       );
     } finally {
       setUpdatingId(null);
@@ -305,6 +363,20 @@ export default function OperatorPatientsPage() {
                                 <PaymentStatusBadge
                                   status={appt.paymentStatus}
                                 />
+                                {appt.consultationMode ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                      appt.consultationMode === "Online"
+                                        ? "border-sky-200 bg-sky-50 text-sky-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-600"
+                                    }`}
+                                  >
+                                    {appt.consultationMode === "Online" ? (
+                                      <Video className="size-3" />
+                                    ) : null}
+                                    {appt.consultationMode}
+                                  </span>
+                                ) : null}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
@@ -312,10 +384,10 @@ export default function OperatorPatientsPage() {
                                   <Clock className="size-3.5 text-teal-600" />
                                   {appt.slotTime}
                                 </span>
-                                {appt.patient?.phone ? (
+                                {appt.contactPhone || appt.patient?.phone ? (
                                   <span className="inline-flex items-center gap-1.5">
                                     <Phone className="size-3.5 text-teal-600" />
-                                    {appt.patient.phone}
+                                    {appt.contactPhone || appt.patient?.phone}
                                   </span>
                                 ) : null}
                                 <span className="font-semibold text-teal-800">
@@ -331,9 +403,18 @@ export default function OperatorPatientsPage() {
                                 type="button"
                                 size="sm"
                                 disabled={isBusy}
-                                onClick={() =>
-                                  handleStatusUpdate(appt.id, "Confirmed")
-                                }
+                                onClick={() => {
+                                  if (appt.consultationMode === "Online") {
+                                    setMeetEditorId(appt.id);
+                                    setMeetEditorMode("confirm");
+                                    setMeetLinkDraft(appt.meetingLink ?? "");
+                                  } else {
+                                    void handleStatusUpdate(
+                                      appt.id,
+                                      "Confirmed"
+                                    );
+                                  }
+                                }}
                                 className="gap-1.5"
                               >
                                 {isBusy ? (
@@ -345,6 +426,31 @@ export default function OperatorPatientsPage() {
                               </Button>
                             ) : null}
 
+                            {appt.status === "Confirmed" &&
+                            appt.consultationMode === "Online" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  if (meetEditorId === appt.id) {
+                                    setMeetEditorId(null);
+                                  } else {
+                                    setMeetEditorId(appt.id);
+                                    setMeetEditorMode("edit");
+                                    setMeetLinkDraft(appt.meetingLink ?? "");
+                                  }
+                                }}
+                                className="gap-1.5 border-sky-200 text-sky-700 hover:bg-sky-50"
+                              >
+                                <Video className="size-3.5" />
+                                {appt.meetingLink
+                                  ? "Edit Meet Link"
+                                  : "Add Meet Link"}
+                              </Button>
+                            ) : null}
+
                             {appt.status === "Confirmed" ? (
                               <Button
                                 type="button"
@@ -352,7 +458,7 @@ export default function OperatorPatientsPage() {
                                 variant="outline"
                                 disabled={isBusy}
                                 onClick={() =>
-                                  handleStatusUpdate(appt.id, "Completed")
+                                  void handleStatusUpdate(appt.id, "Completed")
                                 }
                                 className="gap-1.5 border-teal-200 text-teal-800 hover:bg-teal-50"
                               >
@@ -387,6 +493,120 @@ export default function OperatorPatientsPage() {
                             ) : null}
                           </div>
                         </div>
+
+                        {/* Patient Reason, Medical History & Google Meet Link Summary */}
+                        {appt.reason ||
+                        appt.medicalHistory ||
+                        (appt.consultationMode === "Online" &&
+                          appt.meetingLink) ? (
+                          <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs">
+                            {appt.reason ? (
+                              <p className="text-slate-700">
+                                <strong className="font-semibold text-slate-900">
+                                  Reason for Visit:
+                                </strong>{" "}
+                                {appt.reason}
+                              </p>
+                            ) : null}
+                            {appt.medicalHistory ? (
+                              <div className="flex items-start gap-2 rounded-lg border border-amber-200/70 bg-amber-50/60 p-2.5 text-slate-700">
+                                <HeartPulse className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+                                <p>
+                                  <strong className="font-semibold text-slate-900">
+                                    Medical History:
+                                  </strong>{" "}
+                                  {appt.medicalHistory}
+                                </p>
+                              </div>
+                            ) : null}
+                            {appt.consultationMode === "Online" &&
+                            appt.meetingLink ? (
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <span className="inline-flex items-center gap-1.5 truncate text-sky-700">
+                                  <Link2 className="size-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    {appt.meetingLink}
+                                  </span>
+                                </span>
+                                <a
+                                  href={appt.meetingLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline"
+                                >
+                                  Open Meet
+                                  <ExternalLink className="size-3" />
+                                </a>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {/* Inline Google Meet Link Composer (Online consultations only) */}
+                        {meetEditorId === appt.id &&
+                        appt.consultationMode === "Online" ? (
+                          <div className="space-y-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
+                            <Label
+                              htmlFor={`meet-link-${appt.id}`}
+                              className="flex items-center gap-1.5 text-xs font-semibold text-sky-900"
+                            >
+                              <Video className="size-3.5 text-sky-600" />
+                              {meetEditorMode === "confirm"
+                                ? "Paste Google Meet Link & Confirm Online Appointment"
+                                : "Google Meet Link for Online Consultation"}
+                            </Label>
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                              <Input
+                                id={`meet-link-${appt.id}`}
+                                type="url"
+                                placeholder="..."
+                                value={meetLinkDraft}
+                                onChange={(e) =>
+                                  setMeetLinkDraft(e.target.value)
+                                }
+                                disabled={isBusy}
+                                className="bg-white"
+                              />
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleSaveMeetLink(appt.id)
+                                  }
+                                  className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
+                                >
+                                  {isBusy ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 className="size-3.5" />
+                                  )}
+                                  {meetEditorMode === "confirm"
+                                    ? "Confirm & Save"
+                                    : "Save Link"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setMeetEditorId(null);
+                                    setMeetLinkDraft("");
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                              Paste your Google Meet HTTPS URL (e.g.
+                              https://meet.google.com/abc-defg-hij). Shared
+                              directly with the patient.
+                            </p>
+                          </div>
+                        ) : null}
 
                         {/* Saved prescription display */}
                         {appt.prescription ? (

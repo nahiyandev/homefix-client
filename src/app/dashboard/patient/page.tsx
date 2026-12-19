@@ -10,10 +10,12 @@ import {
   CalendarX2,
   Clock,
   CreditCard,
+  ExternalLink,
   Heart,
   Loader2,
   RotateCcw,
   Stethoscope,
+  Video,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,8 +28,10 @@ import {
 } from "@/components/dashboard/StatusBadge";
 import { WelcomeBanner } from "@/components/dashboard/WelcomeBanner";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import {
   ApiError,
@@ -39,6 +43,7 @@ import type {
   Appointment,
   DailyMetricPoint,
   Doctor,
+  PaymentGateway,
   Transaction,
 } from "@/types/auth";
 
@@ -123,6 +128,9 @@ export default function PatientOverviewPage() {
   const [wishlist, setWishlist] = useState<Doctor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [payPickerId, setPayPickerId] = useState<string | null>(null);
+  const [selectedGateway, setSelectedGateway] =
+    useState<PaymentGateway>("stripe");
 
   useEffect(() => {
     let active = true;
@@ -175,13 +183,14 @@ export default function PatientOverviewPage() {
       .filter((tx) => tx.status === "Paid")
       .reduce((sum, tx) => sum + tx.amount, 0);
 
-    const nextAppointment =
-      [...upcoming].sort((a, b) => {
-        const dateDiff =
-          new Date(a.date).getTime() - new Date(b.date).getTime();
-        if (dateDiff !== 0) return dateDiff;
-        return parseTimeToMinutes(a.slotTime) - parseTimeToMinutes(b.slotTime);
-      })[0] ?? null;
+    const sortedUpcoming = [...upcoming].sort((a, b) => {
+      const dateDiff =
+        new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return parseTimeToMinutes(a.slotTime) - parseTimeToMinutes(b.slotTime);
+    });
+
+    const nextAppointment = sortedUpcoming[0] ?? null;
 
     const lastCompletedWithDoctor =
       [...completed]
@@ -196,6 +205,7 @@ export default function PatientOverviewPage() {
 
     return {
       totalCount,
+      upcomingList: sortedUpcoming,
       upcomingCount: upcoming.length,
       completedCount: completed.length,
       cancelledCount,
@@ -211,23 +221,26 @@ export default function PatientOverviewPage() {
     [appointments, transactions]
   );
 
-  const handlePayNow = async (appointmentId: string) => {
+  const handlePayNow = async (
+    appointmentId: string,
+    gateway: PaymentGateway
+  ) => {
     setPayingId(appointmentId);
     try {
-      const res = await paymentApi.initiate(appointmentId, "stripe");
+      const res = await paymentApi.initiate(appointmentId, gateway);
       const url = res.gatewayUrl || res.GatewayPageURL;
       if (url) {
-        window.location.href = url;
+        window.location.assign(url);
         return;
       }
       toast.error("Payment gateway did not return a checkout URL.");
+      setPayingId(null);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
           : "Unable to initiate payment right now."
       );
-    } finally {
       setPayingId(null);
     }
   };
@@ -326,78 +339,178 @@ export default function PatientOverviewPage() {
         </div>
 
         {nextAppt ? (
-          <div className="mt-4 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <DoctorAvatar
-                name={nextAppt.doctor?.name || "Specialist"}
-                src={nextAppt.doctor?.profileImage}
-                size="lg"
-              />
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-bold text-slate-900">
-                    {nextAppt.doctor?.name || "Assigned Specialist"}
-                  </h2>
-                  <AppointmentStatusBadge status={nextAppt.status} />
-                  <PaymentStatusBadge status={nextAppt.paymentStatus} />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-                  {nextAppt.doctor?.department ? (
-                    <span className="font-medium text-teal-700">
-                      {nextAppt.doctor.department}
-                    </span>
-                  ) : null}
-                  {nextAppt.doctor?.clinic ? (
+          <div className="mt-4 space-y-4">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <DoctorAvatar
+                  name={nextAppt.doctor?.name || "Specialist"}
+                  src={nextAppt.doctor?.profileImage}
+                  size="lg"
+                />
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xl font-bold text-slate-900">
+                      {nextAppt.doctor?.name || "Assigned Specialist"}
+                    </h2>
+                    <AppointmentStatusBadge status={nextAppt.status} />
+                    <PaymentStatusBadge status={nextAppt.paymentStatus} />
+                    {nextAppt.consultationMode ? (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                          nextAppt.consultationMode === "Online"
+                            ? "border-sky-200 bg-sky-50 text-sky-700"
+                            : "border-slate-200 bg-white text-slate-600"
+                        }`}
+                      >
+                        {nextAppt.consultationMode === "Online" ? (
+                          <Video className="size-3" />
+                        ) : null}
+                        {nextAppt.consultationMode}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                    {nextAppt.doctor?.department ? (
+                      <span className="font-medium text-teal-700">
+                        {nextAppt.doctor.department}
+                      </span>
+                    ) : null}
+                    {nextAppt.doctor?.clinic ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Building2 className="size-3.5 text-teal-600" />
+                        {nextAppt.doctor.clinic}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-700">
                     <span className="inline-flex items-center gap-1">
-                      <Building2 className="size-3.5 text-teal-600" />
-                      {nextAppt.doctor.clinic}
+                      <CalendarClock className="size-3.5 text-teal-600" />
+                      {formatDate(nextAppt.date)}
                     </span>
-                  ) : null}
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="size-3.5 text-teal-600" />
+                      {nextAppt.slotTime}
+                    </span>
+                    <span className="font-semibold text-teal-800">
+                      Fee: ৳{nextAppt.consultationFee.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-700">
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarClock className="size-3.5 text-teal-600" />
-                    {formatDate(nextAppt.date)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="size-3.5 text-teal-600" />
-                    {nextAppt.slotTime}
-                  </span>
-                  <span className="font-semibold text-teal-800">
-                    Fee: ৳{nextAppt.consultationFee.toLocaleString()}
-                  </span>
-                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {nextAppt.status === "Confirmed" &&
+                nextAppt.consultationMode === "Online" &&
+                nextAppt.meetingLink ? (
+                  <a
+                    href={nextAppt.meetingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button
+                      type="button"
+                      className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                    >
+                      <Video className="size-4" />
+                      Join Google Meet
+                      <ExternalLink className="size-3.5" />
+                    </Button>
+                  </a>
+                ) : null}
+
+                {nextAppt.paymentStatus !== "Paid" &&
+                (nextAppt.status === "Pending" ||
+                  nextAppt.status === "Confirmed") ? (
+                  <Button
+                    type="button"
+                    disabled={payingId === nextAppt.id}
+                    onClick={() => {
+                      setSelectedGateway("stripe");
+                      setPayPickerId((prev) =>
+                        prev === nextAppt.id ? null : nextAppt.id
+                      );
+                    }}
+                    className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                  >
+                    {payingId === nextAppt.id ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="size-4" />
+                    )}
+                    {payPickerId === nextAppt.id ? "Close Payment" : "Pay Now"}
+                  </Button>
+                ) : null}
+
+                <Link href="/dashboard/patient/appointments">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="gap-1.5 border-teal-200 bg-white text-teal-800 hover:bg-teal-50"
+                  >
+                    View Details
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </Link>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {nextAppt.paymentStatus !== "Paid" &&
-              nextAppt.status === "Pending" ? (
-                <Button
-                  type="button"
+            {nextAppt.status === "Confirmed" &&
+            nextAppt.consultationMode === "Online" &&
+            !nextAppt.meetingLink ? (
+              <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sky-800">
+                <Video className="size-4 shrink-0 text-sky-600" />
+                Meeting link will be shared by the doctor
+              </div>
+            ) : null}
+
+            {nextAppt.paymentStatus !== "Paid" &&
+            payPickerId === nextAppt.id ? (
+              <div className="space-y-3 rounded-xl border border-teal-200 bg-white p-4">
+                <Label className="text-xs font-semibold text-slate-900">
+                  Choose payment gateway for ৳
+                  {nextAppt.consultationFee.toLocaleString()}
+                </Label>
+                <GatewaySelector
+                  value={selectedGateway}
+                  onChange={setSelectedGateway}
                   disabled={payingId === nextAppt.id}
-                  onClick={() => void handlePayNow(nextAppt.id)}
-                  className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
-                >
-                  {payingId === nextAppt.id ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="size-4" />
-                  )}
-                  Pay Now
-                </Button>
-              ) : null}
-              <Link href="/dashboard/patient/appointments">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="gap-1.5 border-teal-200 bg-white text-teal-800 hover:bg-teal-50"
-                >
-                  View Details
-                  <ArrowRight className="size-4" />
-                </Button>
-              </Link>
-            </div>
+                  compact
+                />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={payingId === nextAppt.id}
+                    onClick={() => setPayPickerId(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={payingId === nextAppt.id}
+                    onClick={() =>
+                      void handlePayNow(nextAppt.id, selectedGateway)
+                    }
+                    className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                  >
+                    {payingId === nextAppt.id ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Redirecting...
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="size-3.5" />
+                        Pay with{" "}
+                        {selectedGateway === "stripe" ? "Stripe" : "SSLCommerz"}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-teal-200 bg-white/80 p-5 sm:flex-row sm:items-center">
@@ -478,6 +591,163 @@ export default function PatientOverviewPage() {
           />
         </div>
       </section>
+
+      {/* Part C.2 — Upcoming Appointments List (with Pay Now + Join Google Meet) */}
+      {stats.upcomingList.length > 0 ? (
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <CalendarClock className="size-4 text-teal-600" />
+              Upcoming Appointments ({stats.upcomingList.length})
+            </CardTitle>
+            <Link
+              href="/dashboard/patient/appointments"
+              className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
+            >
+              Manage all
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {stats.upcomingList.slice(0, 5).map((appt) => {
+              const isUnpaid = appt.paymentStatus !== "Paid";
+              const isOnlineConfirmed =
+                appt.status === "Confirmed" &&
+                appt.consultationMode === "Online";
+              const pickerKey = `list-${appt.id}`;
+              const isPickerOpen = payPickerId === pickerKey;
+              const isPaying = payingId === appt.id;
+
+              return (
+                <div
+                  key={appt.id}
+                  className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div className="flex items-start gap-3">
+                      <DoctorAvatar
+                        name={appt.doctor?.name || "Specialist"}
+                        src={appt.doctor?.profileImage}
+                        size="sm"
+                      />
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-900">
+                            {appt.doctor?.name || "Specialist"}
+                          </p>
+                          <AppointmentStatusBadge status={appt.status} />
+                          <PaymentStatusBadge status={appt.paymentStatus} />
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          {formatDate(appt.date)} · {appt.slotTime}
+                          {appt.consultationMode
+                            ? ` · ${appt.consultationMode}`
+                            : ""}{" "}
+                          ·{" "}
+                          <strong className="text-teal-800">
+                            ৳{appt.consultationFee.toLocaleString()}
+                          </strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isOnlineConfirmed && appt.meetingLink ? (
+                        <a
+                          href={appt.meetingLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                          >
+                            <Video className="size-3.5" />
+                            Join Google Meet
+                            <ExternalLink className="size-3" />
+                          </Button>
+                        </a>
+                      ) : null}
+
+                      {isUnpaid ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isPaying}
+                          onClick={() => {
+                            setSelectedGateway("stripe");
+                            setPayPickerId((prev) =>
+                              prev === pickerKey ? null : pickerKey
+                            );
+                          }}
+                          className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                        >
+                          <CreditCard className="size-3.5" />
+                          {isPickerOpen ? "Close" : "Pay Now"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {isOnlineConfirmed && !appt.meetingLink ? (
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
+                      <Video className="size-3.5" />
+                      Meeting link will be shared by the doctor
+                    </p>
+                  ) : null}
+
+                  {isUnpaid && isPickerOpen ? (
+                    <div className="space-y-3 rounded-xl border border-teal-200 bg-white p-3.5">
+                      <GatewaySelector
+                        value={selectedGateway}
+                        onChange={setSelectedGateway}
+                        disabled={isPaying}
+                        compact
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isPaying}
+                          onClick={() => setPayPickerId(null)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isPaying}
+                          onClick={() =>
+                            void handlePayNow(appt.id, selectedGateway)
+                          }
+                          className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                        >
+                          {isPaying ? (
+                            <>
+                              <Loader2 className="size-3.5 animate-spin" />
+                              Redirecting...
+                            </>
+                          ) : (
+                            <>
+                              <CreditCard className="size-3.5" />
+                              Pay with{" "}
+                              {selectedGateway === "stripe"
+                                ? "Stripe"
+                                : "SSLCommerz"}
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Part A.4 — Quick Actions Row */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

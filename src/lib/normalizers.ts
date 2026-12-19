@@ -247,7 +247,14 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
     slot: readOptionalString(raw.slot),
     date,
     slotTime,
+    consultationMode:
+      raw.consultationMode === "Online" || raw.consultationMode === "In-Person"
+        ? raw.consultationMode
+        : undefined,
+    contactPhone: readOptionalString(raw.contactPhone),
     reason: readOptionalString(raw.reason),
+    medicalHistory: readOptionalString(raw.medicalHistory),
+    meetingLink: readOptionalString(raw.meetingLink),
     status,
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
@@ -297,6 +304,14 @@ export const normalizeDoctorAppointment = (
     patient: normalizePatientSummary(raw.patient),
     date,
     slotTime,
+    consultationMode:
+      raw.consultationMode === "Online" || raw.consultationMode === "In-Person"
+        ? raw.consultationMode
+        : undefined,
+    contactPhone: readOptionalString(raw.contactPhone),
+    reason: readOptionalString(raw.reason),
+    medicalHistory: readOptionalString(raw.medicalHistory),
+    meetingLink: readOptionalString(raw.meetingLink),
     status,
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
