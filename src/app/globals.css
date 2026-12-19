@@ -341,6 +341,21 @@ html.dark .text-orange-800,
 html.dark .text-orange-700 {
   color: #fdba74;
 }
+html.dark .bg-purple-50,
+html.dark .bg-purple-50\/50,
+html.dark .bg-purple-50\/70 {
+  background-color: rgba(147, 51, 234, 0.16);
+}
+html.dark .bg-purple-100 {
+  background-color: rgba(147, 51, 234, 0.24);
+}
+html.dark .border-purple-200 {
+  border-color: rgba(192, 132, 252, 0.34);
+}
+html.dark .text-purple-800,
+html.dark .text-purple-700 {
+  color: #d8b4fe;
+}
 
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-50\/70:hover {

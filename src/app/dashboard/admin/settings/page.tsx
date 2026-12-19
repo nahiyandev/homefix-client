@@ -35,6 +35,7 @@ export default function AdminSiteSettingsPage() {
   const [officeEmail, setOfficeEmail] = useState("");
   const [bkashNumber, setBkashNumber] = useState("");
   const [nagadNumber, setNagadNumber] = useState("");
+  const [rocketNumber, setRocketNumber] = useState("");
   const [xUrl, setXUrl] = useState("");
   const [facebookUrl, setFacebookUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
@@ -58,6 +59,7 @@ export default function AdminSiteSettingsPage() {
           setOfficeEmail(res.settings.officeEmail || "");
           setBkashNumber(res.settings.bkashNumber || "");
           setNagadNumber(res.settings.nagadNumber || "");
+          setRocketNumber(res.settings.rocketNumber || "");
           setXUrl(res.settings.xUrl || "");
           setFacebookUrl(res.settings.facebookUrl || "");
           setLinkedinUrl(res.settings.linkedinUrl || "");
@@ -126,6 +128,7 @@ export default function AdminSiteSettingsPage() {
         officeEmail: officeEmail.trim(),
         bkashNumber: bkashNumber.trim(),
         nagadNumber: nagadNumber.trim(),
+        rocketNumber: rocketNumber.trim(),
         xUrl: xUrl.trim(),
         facebookUrl: facebookUrl.trim(),
         linkedinUrl: linkedinUrl.trim(),
@@ -139,6 +142,7 @@ export default function AdminSiteSettingsPage() {
       setOfficeEmail(res.settings.officeEmail || "");
       setBkashNumber(res.settings.bkashNumber || "");
       setNagadNumber(res.settings.nagadNumber || "");
+      setRocketNumber(res.settings.rocketNumber || "");
       setXUrl(res.settings.xUrl || "");
       setFacebookUrl(res.settings.facebookUrl || "");
       setLinkedinUrl(res.settings.linkedinUrl || "");
@@ -280,16 +284,16 @@ export default function AdminSiteSettingsPage() {
               <div className="space-y-4 border-t border-slate-100 pt-5">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Mobile Banking Receiving Numbers (Manual TrxID Verification)
+                    Mobile Banking Receiving Numbers
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Enter your real 11-digit Bangladeshi receiving number
-                    (01XXXXXXXXX). Leave blank to hide that payment option at
-                    checkout.
+                    Enter your 11-digit Bangladeshi receiving number
+                    (01XXXXXXXXX) for bKash, Nagad, or Rocket. Blank fields
+                    display 01XXXXXXXXX until configured.
                   </p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="settings-bkash-number"
@@ -322,6 +326,24 @@ export default function AdminSiteSettingsPage() {
                       placeholder="..."
                       value={nagadNumber}
                       onChange={(e) => setNagadNumber(e.target.value)}
+                      disabled={saving}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="settings-rocket-number"
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Smartphone className="size-3.5 text-purple-600" />
+                      Rocket Number
+                    </Label>
+                    <Input
+                      id="settings-rocket-number"
+                      type="tel"
+                      placeholder="..."
+                      value={rocketNumber}
+                      onChange={(e) => setRocketNumber(e.target.value)}
                       disabled={saving}
                     />
                   </div>

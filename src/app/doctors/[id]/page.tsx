@@ -28,7 +28,9 @@ import {
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
 import {
+  formatPaymentMethodLabel,
   GatewaySelector,
+  isMfsGateway,
   isValidMfsSenderNumber,
   MfsPaymentFields,
   usePublicPaymentSettings,
@@ -237,18 +239,18 @@ export default function DoctorProfilePage() {
       return;
     }
 
-    const isMfsGateway = gateway === "bkash" || gateway === "nagad";
+    const mfsSelected = isMfsGateway(gateway);
     const cleanedTrxId = mfsTrxId.trim();
     const cleanedSender = mfsSenderNumber.replace(/[\s-]/g, "").trim();
 
-    if (isMfsGateway) {
+    if (mfsSelected) {
       if (cleanedTrxId.length < 4) {
         toast.error("Please enter a valid Transaction ID (TrxID).");
         return;
       }
       if (!isValidMfsSenderNumber(cleanedSender)) {
         toast.error(
-          "Please enter your 11-digit bKash/Nagad number (01XXXXXXXXX)."
+          `Please enter your 11-digit ${formatPaymentMethodLabel(gateway)} number (01XXXXXXXXX).`
         );
         return;
       }
@@ -268,7 +270,7 @@ export default function DoctorProfilePage() {
           : {}),
       });
 
-      if (isMfsGateway) {
+      if (mfsSelected) {
         try {
           await paymentApi.initiateMfs({
             appointmentId: booking.appointment.id,
@@ -277,7 +279,7 @@ export default function DoctorProfilePage() {
             senderNumber: cleanedSender,
           });
           toast.success(
-            "আপনার পেমেন্ট যাচাইয়ের জন্য পাঠানো হয়েছে। যাচাই হলে appointment Confirm হবে।"
+            `${formatPaymentMethodLabel(gateway)} payment confirmed! Your appointment is now Confirmed.`
           );
           router.push("/dashboard/patient/appointments");
           return;
@@ -285,7 +287,7 @@ export default function DoctorProfilePage() {
           toast.error(
             mfsError instanceof ApiError
               ? mfsError.message
-              : "Slot reserved, but failed to submit TrxID. Please retry from My Appointments."
+              : "Slot reserved, but payment confirmation failed. Please retry from My Appointments."
           );
           await loadSlotsForDate(selectedDate);
           setSubmittingBooking(false);
@@ -920,17 +922,19 @@ export default function DoctorProfilePage() {
                           disabled={submittingBooking}
                           bkashNumber={paymentSettings.bkashNumber}
                           nagadNumber={paymentSettings.nagadNumber}
+                          rocketNumber={paymentSettings.rocketNumber}
                         />
 
-                        {(gateway === "bkash" || gateway === "nagad") &&
-                        selectedSlot ? (
+                        {isMfsGateway(gateway) && selectedSlot ? (
                           <MfsPaymentFields
                             gateway={gateway}
                             amount={selectedSlot.fee}
                             receivingNumber={
                               gateway === "bkash"
                                 ? paymentSettings.bkashNumber || ""
-                                : paymentSettings.nagadNumber || ""
+                                : gateway === "nagad"
+                                  ? paymentSettings.nagadNumber || ""
+                                  : paymentSettings.rocketNumber || ""
                             }
                             trxId={mfsTrxId}
                             senderNumber={mfsSenderNumber}
@@ -952,11 +956,9 @@ export default function DoctorProfilePage() {
                               </p>
                               <p className="mt-0.5 text-slate-600">
                                 Pay via{" "}
-                                {gateway === "bkash"
-                                  ? "bKash (Manual TrxID Verification)"
-                                  : gateway === "nagad"
-                                    ? "Nagad (Manual TrxID Verification)"
-                                    : "Stripe (Card)"}
+                                {isMfsGateway(gateway)
+                                  ? `${formatPaymentMethodLabel(gateway)} (Mobile Banking)`
+                                  : "Stripe (Card)"}
                               </p>
                             </div>
                             <span className="text-lg font-bold text-teal-800">
@@ -985,8 +987,8 @@ export default function DoctorProfilePage() {
                           ) : (
                             <>
                               <CreditCard className="size-4" />
-                              {gateway === "bkash" || gateway === "nagad"
-                                ? `Submit ${gateway === "bkash" ? "bKash" : "Nagad"} Payment`
+                              {isMfsGateway(gateway)
+                                ? "Confirm Payment"
                                 : "Confirm & Pay"}
                             </>
                           )}

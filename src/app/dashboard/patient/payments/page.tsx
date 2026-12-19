@@ -143,17 +143,28 @@ export default function PatientPaymentsPage() {
                         {formatDate(tx.date)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-800">
-                        {tx.transactionId}
+                        <p>{tx.mfsTransactionId || tx.transactionId}</p>
+                        {tx.mfsSenderNumber ? (
+                          <p className="mt-0.5 font-sans text-[11px] text-slate-500">
+                            From: {tx.mfsSenderNumber}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
                         <span
                           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                            tx.method.trim().toLowerCase() === "stripe"
-                              ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                              : "border-teal-200 bg-teal-50 text-teal-800"
+                            tx.gateway === "bkash"
+                              ? "border-pink-200 bg-pink-50 text-pink-700"
+                              : tx.gateway === "nagad"
+                                ? "border-orange-200 bg-orange-50 text-orange-700"
+                                : tx.gateway === "rocket"
+                                  ? "border-purple-200 bg-purple-50 text-purple-700"
+                                  : tx.method.trim().toLowerCase() === "stripe"
+                                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                                    : "border-teal-200 bg-teal-50 text-teal-800"
                           }`}
                         >
-                          {formatPaymentMethodLabel(tx.method)}
+                          {formatPaymentMethodLabel(tx.gateway || tx.method)}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">

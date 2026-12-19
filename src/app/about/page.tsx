@@ -38,7 +38,7 @@ const CLINICAL_STANDARDS = [
   {
     title: "Secure Payment Processing",
     description:
-      "Upfront consultation fees are processed through Stripe, SSLCommerz, or admin-verified bKash and Nagad mobile banking with downloadable PDF invoices.",
+      "Upfront consultation fees are processed through Stripe card checkout and mobile banking (bKash, Nagad, and Rocket) with downloadable PDF invoices.",
     icon: CreditCard,
   },
   {

@@ -202,7 +202,7 @@ export interface AppointmentDoctorSummary {
   isVerified: boolean;
 }
 
-export type MfsGateway = "bkash" | "nagad";
+export type MfsGateway = "bkash" | "nagad" | "rocket";
 export type MfsStatus = "pending" | "verified" | "rejected";
 
 export interface LatestMfsPayment {
@@ -271,7 +271,7 @@ export interface CreateAppointmentResponse {
   consultationFee: number;
 }
 
-export type PaymentGateway = "sslcommerz" | "stripe" | "bkash" | "nagad";
+export type PaymentGateway = "sslcommerz" | "stripe" | "bkash" | "nagad" | "rocket";
 
 export interface InitiateMfsPaymentPayload {
   appointmentId: string;
@@ -338,6 +338,7 @@ export interface SiteSettings {
   officeEmail: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  rocketNumber?: string;
   xUrl?: string;
   facebookUrl?: string;
   linkedinUrl?: string;
@@ -354,6 +355,7 @@ export interface PublicSiteSettings {
   officeEmail?: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  rocketNumber?: string;
   xUrl?: string;
   facebookUrl?: string;
   linkedinUrl?: string;
@@ -379,6 +381,7 @@ export interface UpdateSiteSettingsPayload {
   officeEmail?: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  rocketNumber?: string;
   xUrl?: string;
   facebookUrl?: string;
   linkedinUrl?: string;

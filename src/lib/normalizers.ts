@@ -53,6 +53,7 @@ const VALID_GATEWAYS = new Set<PaymentGateway>([
   "sslcommerz",
   "bkash",
   "nagad",
+  "rocket",
 ]);
 
 const VALID_MFS_STATUSES = new Set<MfsStatus>([
@@ -249,7 +250,11 @@ const normalizeLatestMfsPayment = (raw: unknown): LatestMfsPayment | undefined =
   if (!isRecord(raw)) return undefined;
   const id = readNonEmptyString(raw.id);
   const gateway = raw.gateway;
-  if (!id || (gateway !== "bkash" && gateway !== "nagad")) return undefined;
+  if (
+    !id ||
+    (gateway !== "bkash" && gateway !== "nagad" && gateway !== "rocket")
+  )
+    return undefined;
   const mfsStatus =
     typeof raw.mfsStatus === "string" &&
     VALID_MFS_STATUSES.has(raw.mfsStatus as MfsStatus)

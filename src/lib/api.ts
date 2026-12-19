@@ -17,6 +17,8 @@ import type {
   AiChatHistoryItem,
   AiChatResponse,
   AiSpecialistsResponse,
+  AppointmentPaymentStatus,
+  AppointmentStatus,
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
@@ -429,13 +431,19 @@ export const paymentApi = {
     }),
 
   initiateMfs: (payload: InitiateMfsPaymentPayload) =>
-    apiFetch<{ status: "ok"; transaction: Transaction }>(
-      "/api/payments/mfs/initiate",
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }
-    ),
+    apiFetch<{
+      status: "ok";
+      transaction: Transaction;
+      appointment?: {
+        id: string;
+        status: AppointmentStatus;
+        paymentStatus: AppointmentPaymentStatus;
+        transactionId?: string;
+      };
+    }>("/api/payments/mfs/initiate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   verifyMfs: (transactionId: string, payload: VerifyMfsPaymentPayload) =>
     apiFetch<{

@@ -32,10 +32,16 @@ const STATUS_TABS = [
 ] as const;
 
 const GATEWAY_TABS = [
-  { key: "all", label: "All Gateways" },
+  { key: "all", label: "All" },
   { key: "stripe", label: "Stripe" },
+  { key: "mobile", label: "Mobile Banking" },
+] as const;
+
+const MOBILE_SUB_TABS = [
+  { key: "mobile", label: "All Mobile Banking" },
   { key: "bkash", label: "bKash" },
   { key: "nagad", label: "Nagad" },
+  { key: "rocket", label: "Rocket" },
 ] as const;
 
 const PAGE_LIMIT = 10;
@@ -149,11 +155,11 @@ export default function AdminTransactionsPage() {
           Financial Audit
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Transaction Audit &amp; MFS Verification
+          Transaction Audit
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Review platform-wide Stripe payments and verify manual bKash / Nagad
-          TrxID submissions.
+          Review platform-wide Stripe and Mobile Banking (bKash, Nagad, Rocket)
+          payment transactions.
         </p>
       </div>
 
@@ -162,7 +168,13 @@ export default function AdminTransactionsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500">Gateway:</span>
           {GATEWAY_TABS.map((tab) => {
-            const active = gatewayFilter === tab.key;
+            const active =
+              tab.key === "mobile"
+                ? gatewayFilter === "mobile" ||
+                  gatewayFilter === "bkash" ||
+                  gatewayFilter === "nagad" ||
+                  gatewayFilter === "rocket"
+                : gatewayFilter === tab.key;
             return (
               <button
                 key={tab.key}
@@ -182,6 +194,37 @@ export default function AdminTransactionsPage() {
             );
           })}
         </div>
+
+        {gatewayFilter === "mobile" ||
+        gatewayFilter === "bkash" ||
+        gatewayFilter === "nagad" ||
+        gatewayFilter === "rocket" ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+            <span className="text-xs font-semibold text-slate-500">
+              Provider:
+            </span>
+            {MOBILE_SUB_TABS.map((sub) => {
+              const active = gatewayFilter === sub.key;
+              return (
+                <button
+                  key={sub.key}
+                  type="button"
+                  onClick={() => {
+                    setGatewayFilter(sub.key);
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-teal-600 text-white shadow-2xs"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <span className="text-xs font-semibold text-slate-500">Status:</span>
@@ -261,7 +304,9 @@ export default function AdminTransactionsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {transactions.map((tx) => {
                     const isMfs =
-                      tx.gateway === "bkash" || tx.gateway === "nagad";
+                      tx.gateway === "bkash" ||
+                      tx.gateway === "nagad" ||
+                      tx.gateway === "rocket";
                     const isPendingMfs = isMfs && tx.mfsStatus === "pending";
                     const isBusy = verifyingId === tx.id;
                     const isRejecting = rejectingId === tx.id;
@@ -282,7 +327,9 @@ export default function AdminTransactionsPage() {
                                   ? "border-pink-200 bg-pink-50 text-pink-700"
                                   : tx.gateway === "nagad"
                                     ? "border-orange-200 bg-orange-50 text-orange-700"
-                                    : "border-indigo-200 bg-indigo-50 text-indigo-700"
+                                    : tx.gateway === "rocket"
+                                      ? "border-purple-200 bg-purple-50 text-purple-700"
+                                      : "border-indigo-200 bg-indigo-50 text-indigo-700"
                               }`}
                             >
                               {isMfs ? <Smartphone className="size-3" /> : null}

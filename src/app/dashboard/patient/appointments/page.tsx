@@ -34,7 +34,9 @@ import {
 } from "@/components/dashboard/StatusBadge";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import {
+  formatPaymentMethodLabel,
   GatewaySelector,
+  isMfsGateway,
   isValidMfsSenderNumber,
   MfsPaymentFields,
   usePublicPaymentSettings,
@@ -178,7 +180,7 @@ export default function PatientAppointmentsPage() {
     appointmentId: string,
     gateway: PaymentGateway
   ) => {
-    if (gateway === "bkash" || gateway === "nagad") {
+    if (isMfsGateway(gateway)) {
       const cleanedTrx = mfsTrxId.trim();
       const cleanedSender = mfsSenderNumber.replace(/[\s-]/g, "").trim();
       if (cleanedTrx.length < 4) {
@@ -187,7 +189,7 @@ export default function PatientAppointmentsPage() {
       }
       if (!isValidMfsSenderNumber(cleanedSender)) {
         toast.error(
-          "Please enter your 11-digit bKash/Nagad number (01XXXXXXXXX)."
+          `Please enter your 11-digit ${formatPaymentMethodLabel(gateway)} number (01XXXXXXXXX).`
         );
         return;
       }
@@ -205,12 +207,19 @@ export default function PatientAppointmentsPage() {
             item.id === appointmentId
               ? {
                   ...item,
+                  status:
+                    res.appointment?.status ??
+                    (item.status === "Pending" ? "Confirmed" : item.status),
+                  paymentStatus: res.appointment?.paymentStatus ?? "Paid",
+                  transactionId:
+                    res.appointment?.transactionId ?? res.transaction.transactionId,
+                  holdExpiresAt: undefined,
                   latestMfsPayment: {
                     id: res.transaction.id,
                     gateway,
                     mfsTransactionId: res.transaction.mfsTransactionId,
                     mfsSenderNumber: res.transaction.mfsSenderNumber,
-                    mfsStatus: "pending",
+                    mfsStatus: "verified",
                     createdAt: res.transaction.createdAt,
                   },
                 }
@@ -221,13 +230,13 @@ export default function PatientAppointmentsPage() {
         setMfsTrxId("");
         setMfsSenderNumber("");
         toast.success(
-          "আপনার পেমেন্ট যাচাইয়ের জন্য পাঠানো হয়েছে। যাচাই হলে appointment Confirm হবে।"
+          `${formatPaymentMethodLabel(gateway)} payment confirmed! Your appointment is now Confirmed.`
         );
       } catch (error) {
         toast.error(
           error instanceof ApiError
             ? error.message
-            : "Failed to submit mobile banking payment."
+            : "Failed to confirm mobile banking payment."
         );
       } finally {
         setPayingId(null);
@@ -324,7 +333,7 @@ export default function PatientAppointmentsPage() {
 
   const renderPayDrawer = (appointment: Appointment) => {
     const isPaying = payingId === appointment.id;
-    const isMfs = selectedGateway === "bkash" || selectedGateway === "nagad";
+    const isMfs = isMfsGateway(selectedGateway);
     return (
       <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -347,6 +356,7 @@ export default function PatientAppointmentsPage() {
           compact
           bkashNumber={paymentSettings.bkashNumber}
           nagadNumber={paymentSettings.nagadNumber}
+          rocketNumber={paymentSettings.rocketNumber}
         />
         {isMfs ? (
           <MfsPaymentFields
@@ -355,7 +365,9 @@ export default function PatientAppointmentsPage() {
             receivingNumber={
               selectedGateway === "bkash"
                 ? paymentSettings.bkashNumber || ""
-                : paymentSettings.nagadNumber || ""
+                : selectedGateway === "nagad"
+                  ? paymentSettings.nagadNumber || ""
+                  : paymentSettings.rocketNumber || ""
             }
             trxId={mfsTrxId}
             senderNumber={mfsSenderNumber}
@@ -385,16 +397,12 @@ export default function PatientAppointmentsPage() {
             {isPaying ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                {isMfs ? "Submitting..." : "Redirecting..."}
+                {isMfs ? "Confirming..." : "Redirecting..."}
               </>
             ) : (
               <>
                 <CreditCard className="size-3.5" />
-                {selectedGateway === "bkash"
-                  ? "Submit bKash TrxID"
-                  : selectedGateway === "nagad"
-                    ? "Submit Nagad TrxID"
-                    : "Pay with Stripe"}
+                {isMfs ? "Confirm Payment" : "Pay with Stripe"}
               </>
             )}
           </Button>
