@@ -35,6 +35,9 @@ export interface Doctor {
   isVerified: boolean;
   averageRating: number | null;
   reviewCount: number;
+  availableToday?: boolean;
+  availableSlotsToday?: number;
+  nextSlotTimeToday?: string;
   createdAt: string;
 }
 
@@ -105,7 +108,9 @@ export type DoctorsResponse = PaginatedResponse<Doctor>;
 export interface FeaturedDoctorsResponse {
   status: "ok";
   doctors: Doctor[];
-  stats: PlatformStats;
+  stats?: PlatformStats;
+  availableDoctorsNow?: number;
+  liveDoctor?: Doctor | null;
 }
 
 export interface SingleDoctorResponse {

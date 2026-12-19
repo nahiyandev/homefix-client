@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import type { UserRole } from "@/types/auth";
@@ -164,6 +165,7 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   if (!user) {
     return null;
@@ -258,7 +260,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             type="button"
             variant="outline"
             size="sm"
-            onClick={logout}
+            onClick={() => setLogoutDialogOpen(true)}
             className="w-full justify-center gap-2 text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
           >
             <LogOut className="size-4" />
@@ -293,7 +295,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={logout}
+            onClick={() => setLogoutDialogOpen(true)}
             className="gap-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
           >
             <LogOut className="size-3.5" />
@@ -330,6 +332,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      <LogoutConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        userName={user.name}
+        onConfirmLogout={logout}
+      />
     </div>
   );
 }

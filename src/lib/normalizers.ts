@@ -129,6 +129,14 @@ export const normalizeDoctor = (raw: unknown): Doctor | null => {
     isVerified: Boolean(raw.isVerified),
     averageRating,
     reviewCount,
+    availableToday:
+      typeof raw.availableToday === "boolean" ? raw.availableToday : undefined,
+    availableSlotsToday:
+      typeof raw.availableSlotsToday === "number" &&
+      Number.isFinite(raw.availableSlotsToday)
+        ? Math.max(0, Math.floor(raw.availableSlotsToday))
+        : undefined,
+    nextSlotTimeToday: readOptionalString(raw.nextSlotTimeToday),
     createdAt: readOptionalString(raw.createdAt) ?? new Date(0).toISOString(),
   };
 };

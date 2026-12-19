@@ -2,6 +2,7 @@ import {
   normalizeAdminAppointmentsList,
   normalizeAdminTransactionsList,
   normalizeAppointmentsList,
+  normalizeDoctor,
   normalizeDoctorAppointmentsList,
   normalizeDoctorsList,
   normalizePagination,
@@ -243,6 +244,11 @@ export const doctorApi = {
       ...res,
       status: "ok",
       doctors: normalizeDoctorsList(res?.doctors),
+      availableDoctorsNow:
+        typeof res?.availableDoctorsNow === "number"
+          ? res.availableDoctorsNow
+          : 0,
+      liveDoctor: res?.liveDoctor ? normalizeDoctor(res.liveDoctor) : null,
     };
   },
 

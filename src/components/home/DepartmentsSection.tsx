@@ -49,18 +49,28 @@ export function DepartmentsSection({
       className="border-y border-slate-200/80 bg-teal-50/40"
     >
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-2xl space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.4 }}
+          className="max-w-2xl space-y-2"
+        >
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
+            <span className="inline-flex size-6 items-center justify-center rounded-lg bg-white text-teal-600 shadow-2xs">
+              <HeartPulse className="size-3.5" />
+            </span>
             Specialties
-          </p>
+          </div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Browse by Department
           </h2>
+          <div className="h-1 w-14 rounded-full bg-linear-to-r from-teal-600 to-cyan-400" />
           <p className="text-sm text-slate-600">
             Select a medical department to filter verified specialists ready to
             help.
           </p>
-        </div>
+        </motion.div>
 
         {isLoading ? (
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -72,15 +82,24 @@ export function DepartmentsSection({
             ))}
           </div>
         ) : departments.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center">
-            <Stethoscope className="mx-auto size-8 text-teal-600" />
-            <p className="mt-2 text-sm font-semibold text-slate-900">
+          <div className="mt-8 flex flex-col items-center gap-2.5 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+            <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
+              <Stethoscope className="size-6" />
+            </span>
+            <p className="text-sm font-semibold text-slate-900">
               No departments available yet
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="max-w-md text-xs text-slate-500">
               Departments appear automatically once verified specialists join
               SafeCare.
             </p>
+            <Link
+              href="/doctors"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+            >
+              Browse all doctors
+              <ChevronRight className="size-3.5" />
+            </Link>
           </div>
         ) : (
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -73,11 +73,15 @@ export function TrustAndFeedbackSection({
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         {/* Live platform metrics from MongoDB */}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {metrics.map((metric) => {
+          {metrics.map((metric, idx) => {
             const Icon = metric.icon;
             return (
-              <div
+              <motion.div
                 key={metric.label}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
                 className="flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
               >
                 <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
@@ -92,7 +96,7 @@ export function TrustAndFeedbackSection({
                   </p>
                   <p className="mt-1 text-xs text-slate-500">{metric.note}</p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

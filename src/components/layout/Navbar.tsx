@@ -16,6 +16,7 @@ import {
   UserCircle,
   X,
 } from "lucide-react";
+import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { NavbarTypewriterName } from "@/components/layout/NavbarTypewriterName";
 import { NavbarUserAvatar } from "@/components/layout/NavbarUserAvatar";
 import { NotificationBell } from "@/components/layout/NotificationBell";
@@ -43,6 +44,7 @@ export function Navbar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -234,7 +236,7 @@ export function Navbar() {
                         role="menuitem"
                         onClick={() => {
                           setDropdownOpen(false);
-                          logout();
+                          setLogoutDialogOpen(true);
                         }}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                       >
@@ -378,7 +380,7 @@ export function Navbar() {
                   className="w-full"
                   onClick={() => {
                     setMobileOpen(false);
-                    logout();
+                    setLogoutDialogOpen(true);
                   }}
                 >
                   <LogOut className="size-4" />
@@ -402,6 +404,13 @@ export function Navbar() {
           </div>
         </div>
       ) : null}
+
+      <LogoutConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        userName={user?.name}
+        onConfirmLogout={logout}
+      />
     </header>
   );
 }

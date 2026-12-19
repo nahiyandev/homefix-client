@@ -53,18 +53,25 @@ export function HowItWorksSection() {
       id="how-it-works"
       className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
     >
-      <div className="mx-auto max-w-2xl text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.4 }}
+        className="mx-auto max-w-2xl text-center"
+      >
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
           Simple Care Journey
         </p>
         <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           How SafeCare Works
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <div className="mx-auto mt-2.5 h-1 w-14 rounded-full bg-linear-to-r from-teal-600 to-cyan-400" />
+        <p className="mt-2.5 text-sm text-slate-600">
           Four clear steps from finding the right doctor to completing your
           consultation.
         </p>
-      </div>
+      </motion.div>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map((step, index) => {
