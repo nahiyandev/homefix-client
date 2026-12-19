@@ -480,7 +480,7 @@ export const operatorApi = {
 
   updateAppointmentStatus: (
     id: string,
-    status: "Confirmed" | "Completed",
+    status: "Confirmed" | "Completed" | "Cancelled",
     meetingLink?: string
   ) =>
     apiFetch<SingleDoctorAppointmentResponse>(

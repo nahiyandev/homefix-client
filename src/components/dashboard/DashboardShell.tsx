@@ -111,7 +111,7 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
         icon: CalendarClock,
       },
       {
-        label: "Patient Queue",
+        label: "My Appointments",
         href: "/dashboard/operator/patients",
         icon: Users,
       },
