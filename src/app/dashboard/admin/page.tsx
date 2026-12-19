@@ -312,7 +312,7 @@ export default function AdminOverviewPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50"
                 >
                   <CreditCard className="size-3.5 text-amber-600" />
-                  {unpaidAppointments} unpaid pending appointment
+                  {unpaidAppointments} unpaid appointment
                   {unpaidAppointments === 1 ? "" : "s"}
                   <ArrowRight className="size-3" />
                 </Link>

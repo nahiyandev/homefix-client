@@ -845,10 +845,18 @@ export const reviewApi = {
       body: JSON.stringify(payload),
     }),
 
-  publicList: () =>
-    apiFetch<PublicReviewsResponse>("/api/reviews/public", {
-      method: "GET",
-    }),
+  publicList: (params?: { page?: number; pageSize?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<PublicReviewsResponse>(
+      `/api/reviews/public${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      }
+    );
+  },
 };
 
 export const analyticsApi = {

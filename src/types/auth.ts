@@ -325,21 +325,41 @@ export interface Transaction {
   createdAt: string;
 }
 
+export interface AdvisorItem {
+  name: string;
+  title: string;
+  imageUrl?: string;
+}
+
 export interface SiteSettings {
   officeAddress: string;
   officePhone: string;
+  supportPhone?: string;
   officeEmail: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  xUrl?: string;
+  facebookUrl?: string;
+  linkedinUrl?: string;
+  youtubeUrl?: string;
+  advisors?: AdvisorItem[];
+  partnerCenters?: string[];
   updatedAt?: string;
 }
 
 export interface PublicSiteSettings {
   officeAddress?: string;
   officePhone?: string;
+  supportPhone?: string;
   officeEmail?: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  xUrl?: string;
+  facebookUrl?: string;
+  linkedinUrl?: string;
+  youtubeUrl?: string;
+  advisors?: AdvisorItem[];
+  partnerCenters?: string[];
 }
 
 export interface PublicSiteSettingsResponse {
@@ -355,9 +375,16 @@ export interface SiteSettingsResponse {
 export interface UpdateSiteSettingsPayload {
   officeAddress?: string;
   officePhone?: string;
+  supportPhone?: string;
   officeEmail?: string;
   bkashNumber?: string;
   nagadNumber?: string;
+  xUrl?: string;
+  facebookUrl?: string;
+  linkedinUrl?: string;
+  youtubeUrl?: string;
+  advisors?: AdvisorItem[];
+  partnerCenters?: string[];
 }
 
 export interface TransactionsResponse {
@@ -657,7 +684,9 @@ export interface PublicReview {
 
 export interface PublicReviewsResponse {
   status: "ok";
+  data?: PublicReview[];
   reviews: PublicReview[];
+  pagination?: PaginationMeta;
 }
 
 export interface CreateReviewPayload {

@@ -110,7 +110,7 @@ export function Navbar() {
             href="/#departments"
             className="text-sm font-medium text-slate-600 transition-colors hover:text-teal-700"
           >
-            Departments
+            Clinics &amp; Departments
           </Link>
           <Link
             href="/#how-it-works"
@@ -216,7 +216,9 @@ export function Navbar() {
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
                       >
                         <CalendarCheck className="size-4 text-teal-600" />
-                        My Appointments
+                        {user.role === "operator"
+                          ? "Schedule Queue"
+                          : "My Appointments"}
                       </Link>
 
                       <Link
@@ -226,7 +228,7 @@ export function Navbar() {
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
                       >
                         <UserCircle className="size-4 text-teal-600" />
-                        My Profile
+                        Profile Settings
                       </Link>
                     </div>
 
@@ -317,7 +319,7 @@ export function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              Departments
+              Clinics &amp; Departments
             </Link>
             <Link
               href="/#how-it-works"
@@ -361,7 +363,7 @@ export function Navbar() {
                       variant="outline"
                       className="w-full"
                     >
-                      My Profile
+                      Profile Settings
                     </Button>
                   </Link>
                   <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
