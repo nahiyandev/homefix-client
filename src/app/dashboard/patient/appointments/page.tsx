@@ -13,6 +13,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  FileText,
   Loader2,
   MapPin,
   Plus,
@@ -27,6 +28,7 @@ import { toast } from "sonner";
 import { HoldCountdownBadge } from "@/components/dashboard/HoldCountdownBadge";
 import {
   AppointmentStatusBadge,
+  AttendanceBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
@@ -52,6 +54,7 @@ const STATUS_TABS: Array<{ key: "all" | AppointmentStatus; label: string }> = [
   { key: "all", label: "All" },
   { key: "Pending", label: "Pending" },
   { key: "Confirmed", label: "Confirmed" },
+  { key: "In-Progress", label: "In-Progress" },
   { key: "Completed", label: "Completed" },
   { key: "Cancelled", label: "Cancelled" },
 ];
@@ -81,6 +84,9 @@ export default function PatientAppointmentsPage() {
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
     string | null
   >(null);
+  const [downloadingNotesId, setDownloadingNotesId] = useState<string | null>(
+    null
+  );
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewFeedback, setReviewFeedback] = useState<string>("");
@@ -256,6 +262,22 @@ export default function PatientAppointmentsPage() {
       );
     } finally {
       setDownloadingInvoiceId(null);
+    }
+  };
+
+  const handleDownloadNotes = async (appointmentId: string) => {
+    setDownloadingNotesId(appointmentId);
+    try {
+      await appointmentApi.downloadNotesPdf(appointmentId);
+      toast.success("Consultation notes PDF downloaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to download consultation notes PDF."
+      );
+    } finally {
+      setDownloadingNotesId(null);
     }
   };
 
@@ -459,10 +481,12 @@ export default function PatientAppointmentsPage() {
     const isCancelling = cancellingId === appointment.id;
     const isPaying = payingId === appointment.id;
     const isDownloading = downloadingInvoiceId === appointment.id;
-    const isOnlineConfirmed =
-      appointment.status === "Confirmed" &&
+    const isDownloadingNotes = downloadingNotesId === appointment.id;
+    const isOnlineActive =
+      (appointment.status === "Confirmed" ||
+        appointment.status === "In-Progress") &&
       appointment.consultationMode === "Online";
-    const canJoin = isOnlineConfirmed && Boolean(appointment.meetingLink);
+    const canJoin = isOnlineActive && Boolean(appointment.meetingLink);
     const isMfsPending =
       appointment.paymentStatus !== "Paid" &&
       appointment.latestMfsPayment?.mfsStatus === "pending";
@@ -475,6 +499,7 @@ export default function PatientAppointmentsPage() {
       appointment.paymentStatus !== "Paid" &&
       !isMfsPending;
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
+    const canDownloadNotes = appointment.status === "Completed";
     const canLeaveReview =
       appointment.status === "Completed" && !appointment.hasReviewed;
     const canCancel = appointment.status === "Pending";
@@ -485,6 +510,7 @@ export default function PatientAppointmentsPage() {
       !canJoin &&
       !canPay &&
       !canDownloadInvoice &&
+      !canDownloadNotes &&
       !canLeaveReview &&
       !canCancel
     ) {
@@ -555,6 +581,24 @@ export default function PatientAppointmentsPage() {
               <Download className="size-3.5 text-teal-600" />
             )}
             Invoice
+          </Button>
+        ) : null}
+
+        {canDownloadNotes ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isDownloadingNotes}
+            onClick={() => void handleDownloadNotes(appointment.id)}
+            className="h-8 gap-1 rounded-lg border-teal-200 px-2.5 text-xs text-teal-800 hover:bg-teal-50"
+          >
+            {isDownloadingNotes ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <FileText className="size-3.5 text-teal-600" />
+            )}
+            Download Notes (PDF)
           </Button>
         ) : null}
 
@@ -765,7 +809,8 @@ export default function PatientAppointmentsPage() {
                       appt.status === "Completed" &&
                       !appt.hasReviewed;
                     const isOnlineConfirmed =
-                      appt.status === "Confirmed" &&
+                      (appt.status === "Confirmed" ||
+                        appt.status === "In-Progress") &&
                       appt.consultationMode === "Online";
 
                     return (
@@ -901,6 +946,10 @@ export default function PatientAppointmentsPage() {
                           <td className="px-4 py-4 align-top">
                             <div className="flex flex-col items-start gap-1">
                               <AppointmentStatusBadge status={appt.status} />
+                              {appt.attendance &&
+                              appt.attendance !== "Not Marked" ? (
+                                <AttendanceBadge attendance={appt.attendance} />
+                              ) : null}
                               {appt.status === "Completed" &&
                               appt.hasReviewed ? (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
@@ -946,7 +995,8 @@ export default function PatientAppointmentsPage() {
                 appt.status === "Completed" &&
                 !appt.hasReviewed;
               const isOnlineConfirmed =
-                appt.status === "Confirmed" &&
+                (appt.status === "Confirmed" ||
+                  appt.status === "In-Progress") &&
                 appt.consultationMode === "Online";
 
               return (
@@ -1013,6 +1063,9 @@ export default function PatientAppointmentsPage() {
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       <AppointmentStatusBadge status={appt.status} />
+                      {appt.attendance && appt.attendance !== "Not Marked" ? (
+                        <AttendanceBadge attendance={appt.attendance} />
+                      ) : null}
                       {appt.paymentStatus !== "Paid" &&
                       appt.latestMfsPayment?.mfsStatus === "pending" ? (
                         <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">

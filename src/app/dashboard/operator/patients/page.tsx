@@ -12,6 +12,7 @@ import {
   ChevronUp,
   ClipboardList,
   Clock,
+  Download,
   ExternalLink,
   FileText,
   HeartPulse,
@@ -19,10 +20,13 @@ import {
   Loader2,
   MapPin,
   Phone,
+  Play,
   Plus,
   Printer,
   Search,
   Trash2,
+  UserCheck,
+  UserX,
   Users,
   Video,
   X,
@@ -31,6 +35,7 @@ import {
 import { toast } from "sonner";
 import {
   AppointmentStatusBadge,
+  AttendanceBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
@@ -40,13 +45,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, operatorApi } from "@/lib/api";
+import { ApiError, appointmentApi, operatorApi } from "@/lib/api";
 import type { DoctorAppointment, MedicineItem } from "@/types/auth";
 
 const STATUS_FILTERS = [
   { key: "all", label: "All" },
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
+  { key: "in-progress", label: "In-Progress" },
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
 ] as const;
@@ -69,6 +75,12 @@ export default function OperatorPatientsPage() {
   const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [markingAttendanceId, setMarkingAttendanceId] = useState<string | null>(
+    null
+  );
+  const [downloadingNotesId, setDownloadingNotesId] = useState<string | null>(
+    null
+  );
 
   // Expanded row detail state
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -150,7 +162,7 @@ export default function OperatorPatientsPage() {
 
   const handleStatusUpdate = async (
     appointmentId: string,
-    nextStatus: "Confirmed" | "Completed" | "Cancelled",
+    nextStatus: "Confirmed" | "In-Progress" | "Completed" | "Cancelled",
     meetingLink?: string
   ) => {
     setUpdatingId(appointmentId);
@@ -176,6 +188,49 @@ export default function OperatorPatientsPage() {
       );
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleMarkAttendance = async (
+    appointmentId: string,
+    attendance: "Present" | "Absent"
+  ) => {
+    setMarkingAttendanceId(appointmentId);
+    try {
+      const res = await operatorApi.updateAppointmentAttendance(
+        appointmentId,
+        attendance
+      );
+      setAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? res.appointment : item
+        )
+      );
+      toast.success(`Attendance marked as ${attendance}.`);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to update attendance."
+      );
+    } finally {
+      setMarkingAttendanceId(null);
+    }
+  };
+
+  const handleDownloadNotes = async (appointmentId: string) => {
+    setDownloadingNotesId(appointmentId);
+    try {
+      await appointmentApi.downloadNotesPdf(appointmentId);
+      toast.success("Consultation notes PDF downloaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to download consultation notes PDF."
+      );
+    } finally {
+      setDownloadingNotesId(null);
     }
   };
 
@@ -572,16 +627,33 @@ export default function OperatorPatientsPage() {
                 Digital Prescription &middot;{" "}
                 {formatDate(appt.prescription.createdAt)}
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => window.print()}
-                className="h-7 gap-1 text-xs text-sky-700 hover:bg-sky-50"
-              >
-                <Printer className="size-3.5" />
-                Print
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={downloadingNotesId === appt.id}
+                  onClick={() => void handleDownloadNotes(appt.id)}
+                  className="h-7 gap-1 text-xs text-sky-700 hover:bg-sky-50"
+                >
+                  {downloadingNotesId === appt.id ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Download className="size-3.5" />
+                  )}
+                  Download Notes (PDF)
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => window.print()}
+                  className="h-7 gap-1 text-xs text-sky-700 hover:bg-sky-50"
+                >
+                  <Printer className="size-3.5" />
+                  Print
+                </Button>
+              </div>
             </div>
 
             <div className="mt-3 space-y-2">
@@ -612,19 +684,63 @@ export default function OperatorPatientsPage() {
     );
   };
 
+  const renderAttendanceControls = (appt: DoctorAppointment) => {
+    const isMarking = markingAttendanceId === appt.id;
+    const current = appt.attendance || "Not Marked";
+
+    return (
+      <div
+        className="flex flex-wrap items-center gap-1 pt-1"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <AttendanceBadge attendance={current} />
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            disabled={isMarking}
+            onClick={() => void handleMarkAttendance(appt.id, "Present")}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+              current === "Present"
+                ? "border-emerald-600 bg-emerald-600 text-white"
+                : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+            }`}
+          >
+            <UserCheck className="size-3" />
+            Present
+          </button>
+          <button
+            type="button"
+            disabled={isMarking}
+            onClick={() => void handleMarkAttendance(appt.id, "Absent")}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+              current === "Absent"
+                ? "border-rose-600 bg-rose-600 text-white"
+                : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+            }`}
+          >
+            <UserX className="size-3" />
+            Absent
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderActions = (appt: DoctorAppointment) => {
     const isBusy = updatingId === appt.id;
+    const isDownloadingNotes = downloadingNotesId === appt.id;
     const isComposingRx = activeRxAppointmentId === appt.id;
-    const isOnlineConfirmed =
-      appt.status === "Confirmed" && appt.consultationMode === "Online";
+    const isOnlineActive =
+      (appt.status === "Confirmed" || appt.status === "In-Progress") &&
+      appt.consultationMode === "Online";
 
     return (
       <div
         className="flex flex-wrap items-center gap-1.5 lg:justify-end"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Part C — Prominent Google Meet controls on Confirmed Online */}
-        {isOnlineConfirmed && appt.meetingLink ? (
+        {/* Prominent Google Meet controls on Confirmed / In-Progress Online */}
+        {isOnlineActive && appt.meetingLink ? (
           <a
             href={appt.meetingLink}
             target="_blank"
@@ -642,7 +758,7 @@ export default function OperatorPatientsPage() {
           </a>
         ) : null}
 
-        {isOnlineConfirmed ? (
+        {isOnlineActive ? (
           <Button
             type="button"
             size="sm"
@@ -713,10 +829,26 @@ export default function OperatorPatientsPage() {
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            disabled={isBusy}
+            onClick={() => void handleStatusUpdate(appt.id, "In-Progress")}
+            className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs text-white hover:bg-indigo-700"
+          >
+            {isBusy ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Play className="size-3.5" />
+            )}
+            Start Consultation
+          </Button>
+        ) : null}
+
+        {appt.status === "In-Progress" ? (
+          <Button
+            type="button"
+            size="sm"
             disabled={isBusy}
             onClick={() => void handleStatusUpdate(appt.id, "Completed")}
-            className="h-8 gap-1 rounded-lg border-sky-200 px-2.5 text-xs text-sky-800 hover:bg-sky-50"
+            className="h-8 gap-1 rounded-lg bg-sky-600 px-2.5 text-xs text-white hover:bg-sky-700"
           >
             {isBusy ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -753,19 +885,36 @@ export default function OperatorPatientsPage() {
         ) : null}
 
         {appt.prescription ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setExpandedId(appt.id);
-              window.print();
-            }}
-            className="h-8 gap-1 rounded-lg border-slate-200 px-2.5 text-xs text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="size-3.5 text-sky-600" />
-            Print
-          </Button>
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isDownloadingNotes}
+              onClick={() => void handleDownloadNotes(appt.id)}
+              className="h-8 gap-1 rounded-lg border-sky-200 px-2.5 text-xs text-sky-700 hover:bg-sky-50"
+            >
+              {isDownloadingNotes ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
+              Download Notes (PDF)
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setExpandedId(appt.id);
+                window.print();
+              }}
+              className="h-8 gap-1 rounded-lg border-slate-200 px-2.5 text-xs text-slate-700 hover:bg-slate-50"
+            >
+              <Printer className="size-3.5 text-sky-600" />
+              Print
+            </Button>
+          </>
         ) : null}
       </div>
     );
@@ -1022,10 +1171,11 @@ export default function OperatorPatientsPage() {
                             <PaymentStatusBadge status={appt.paymentStatus} />
                           </td>
 
-                          {/* Status */}
+                          {/* Status & Attendance */}
                           <td className="px-4 py-4 align-top">
-                            <div className="flex flex-col items-start gap-1">
+                            <div className="flex flex-col items-start gap-1.5">
                               <AppointmentStatusBadge status={appt.status} />
+                              {renderAttendanceControls(appt)}
                               {appt.prescription ? (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
                                   <FileText className="size-3" />
@@ -1148,6 +1298,8 @@ export default function OperatorPatientsPage() {
                         )}
                       </button>
                     </div>
+
+                    {renderAttendanceControls(appt)}
 
                     {appt.status === "Pending" &&
                     appt.consultationMode === "Online" ? (

@@ -8,7 +8,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ExternalLink,
   FileBadge,
+  FileText,
   Loader2,
   MapPin,
   Search,
@@ -24,6 +27,13 @@ import { ApiError, adminApi } from "@/lib/api";
 import type { PendingDoctor } from "@/types/auth";
 
 const PAGE_SIZE = 10;
+
+const isPdfDocumentUrl = (url: string): boolean => {
+  const lower = url.trim().toLowerCase();
+  return (
+    lower.startsWith("data:application/pdf") || /\.pdf($|[?#])/i.test(lower)
+  );
+};
 
 export default function AdminVerificationPage() {
   const [doctors, setDoctors] = useState<PendingDoctor[]>([]);
@@ -269,6 +279,95 @@ export default function AdminVerificationPage() {
                       {doctor.bio}
                     </p>
                   ) : null}
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                        <FileBadge className="size-3.5 text-amber-600" />
+                        License Document
+                      </span>
+                      {doctor.licenseDocumentUrl ? (
+                        isPdfDocumentUrl(doctor.licenseDocumentUrl) ? (
+                          <a
+                            href={doctor.licenseDocumentUrl}
+                            download={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? `license-${doctor.id}.pdf`
+                                : undefined
+                            }
+                            target={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? undefined
+                                : "_blank"
+                            }
+                            rel={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? undefined
+                                : "noopener noreferrer"
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50"
+                          >
+                            <Download className="size-3.5" />
+                            Download License PDF
+                          </a>
+                        ) : (
+                          <a
+                            href={doctor.licenseDocumentUrl}
+                            download={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? `license-${doctor.id}.png`
+                                : undefined
+                            }
+                            target={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? undefined
+                                : "_blank"
+                            }
+                            rel={
+                              doctor.licenseDocumentUrl.startsWith("data:")
+                                ? undefined
+                                : "noopener noreferrer"
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-50"
+                          >
+                            {doctor.licenseDocumentUrl.startsWith("data:") ? (
+                              <Download className="size-3.5" />
+                            ) : (
+                              <ExternalLink className="size-3.5" />
+                            )}
+                            {doctor.licenseDocumentUrl.startsWith("data:")
+                              ? "Download Full Image"
+                              : "Open Full Image"}
+                          </a>
+                        )
+                      ) : (
+                        <span className="text-xs text-slate-500">
+                          Not provided
+                        </span>
+                      )}
+                    </div>
+
+                    {doctor.licenseDocumentUrl ? (
+                      isPdfDocumentUrl(doctor.licenseDocumentUrl) ? (
+                        <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700">
+                          <FileText className="size-5 shrink-0 text-amber-600" />
+                          <span>
+                            PDF credential attached for admin review before
+                            approval.
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white p-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={doctor.licenseDocumentUrl}
+                            alt={`${doctor.name} medical license document`}
+                            className="max-h-56 w-auto rounded object-contain"
+                          />
+                        </div>
+                      )
+                    ) : null}
+                  </div>
 
                   {isRejecting ? (
                     <div className="flex flex-col gap-2.5 rounded-xl border border-rose-200 bg-rose-50/50 p-4 sm:flex-row sm:items-center">

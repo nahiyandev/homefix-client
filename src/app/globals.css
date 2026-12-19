@@ -304,6 +304,10 @@ html.dark .hover\:bg-amber-50:hover {
 html.dark .bg-indigo-50 {
   background-color: rgba(99, 102, 241, 0.18);
 }
+html.dark .border-indigo-200 {
+  border-color: rgba(129, 140, 248, 0.34);
+}
+html.dark .text-indigo-800,
 html.dark .text-indigo-700 {
   color: #a5b4fc;
 }

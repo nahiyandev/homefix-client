@@ -14,6 +14,7 @@ export interface AuthUser {
   consultationFee?: number;
   location?: string;
   licenseNumber?: string;
+  licenseDocumentUrl?: string;
   experienceYears?: number;
   isVerified?: boolean;
   rejectionReason?: string;
@@ -125,6 +126,12 @@ export interface AvatarUploadResponse {
   url: string;
 }
 
+export interface LicenseUploadResponse {
+  status: "ok";
+  url: string;
+  mimeType?: string;
+}
+
 export interface RegisterPayload {
   name: string;
   email: string;
@@ -136,6 +143,7 @@ export interface RegisterPayload {
   clinic?: string;
   location?: string;
   licenseNumber?: string;
+  licenseDocumentUrl?: string;
   experienceYears?: number;
 }
 
@@ -171,8 +179,11 @@ export interface DoctorQueryParams {
 export type AppointmentStatus =
   | "Pending"
   | "Confirmed"
+  | "In-Progress"
   | "Completed"
   | "Cancelled";
+
+export type AttendanceStatus = "Not Marked" | "Present" | "Absent";
 
 export type AppointmentPaymentStatus =
   | "Paid"
@@ -217,6 +228,7 @@ export interface Appointment {
   medicalHistory?: string;
   meetingLink?: string;
   status: AppointmentStatus;
+  attendance?: AttendanceStatus;
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
@@ -425,6 +437,7 @@ export interface DoctorAppointment {
   medicalHistory?: string;
   meetingLink?: string;
   status: AppointmentStatus;
+  attendance?: AttendanceStatus;
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
@@ -464,6 +477,7 @@ export interface OperatorAnalytics {
   totalAppointments: number;
   pendingCount?: number;
   confirmedCount: number;
+  inProgressCount?: number;
   completedCount: number;
   cancelledCount?: number;
   totalRevenue: number;
@@ -527,6 +541,7 @@ export interface PendingDoctor {
   clinic?: string;
   location?: string;
   licenseNumber?: string;
+  licenseDocumentUrl?: string;
   bio?: string;
   consultationFee?: number;
   isVerified: boolean;

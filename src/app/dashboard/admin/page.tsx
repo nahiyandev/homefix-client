@@ -447,6 +447,52 @@ export default function AdminOverviewPage() {
                               License: {doctor.licenseNumber || "Not provided"}{" "}
                               &middot; Applied {formatDate(doctor.createdAt)}
                             </p>
+                            {doctor.licenseDocumentUrl ? (
+                              <div className="pt-1">
+                                <a
+                                  href={doctor.licenseDocumentUrl}
+                                  download={
+                                    doctor.licenseDocumentUrl.startsWith(
+                                      "data:"
+                                    )
+                                      ? doctor.licenseDocumentUrl.startsWith(
+                                          "data:application/pdf"
+                                        )
+                                        ? `license-${doctor.id}.pdf`
+                                        : `license-${doctor.id}.png`
+                                      : undefined
+                                  }
+                                  target={
+                                    doctor.licenseDocumentUrl.startsWith(
+                                      "data:"
+                                    )
+                                      ? undefined
+                                      : "_blank"
+                                  }
+                                  rel={
+                                    doctor.licenseDocumentUrl.startsWith(
+                                      "data:"
+                                    )
+                                      ? undefined
+                                      : "noopener noreferrer"
+                                  }
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline"
+                                >
+                                  {doctor.licenseDocumentUrl
+                                    .toLowerCase()
+                                    .startsWith("data:application/pdf") ||
+                                  /\.pdf($|[?#])/i.test(
+                                    doctor.licenseDocumentUrl
+                                  )
+                                    ? "Download License PDF"
+                                    : "View License Document"}
+                                </a>
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-slate-400">
+                                License document: Not provided
+                              </p>
+                            )}
                           </div>
                         </div>
 

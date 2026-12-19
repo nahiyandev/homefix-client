@@ -6,6 +6,7 @@ import type {
   AppointmentPatientSummary,
   AppointmentPaymentStatus,
   AppointmentStatus,
+  AttendanceStatus,
   Doctor,
   DoctorAppointment,
   LatestMfsPayment,
@@ -21,8 +22,15 @@ import type {
 const VALID_APPOINTMENT_STATUSES = new Set<AppointmentStatus>([
   "Pending",
   "Confirmed",
+  "In-Progress",
   "Completed",
   "Cancelled",
+]);
+
+const VALID_ATTENDANCE_STATUSES = new Set<AttendanceStatus>([
+  "Not Marked",
+  "Present",
+  "Absent",
 ]);
 
 const VALID_PAYMENT_STATUSES = new Set<AppointmentPaymentStatus>([
@@ -295,6 +303,11 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
     medicalHistory: readOptionalString(raw.medicalHistory),
     meetingLink: readOptionalString(raw.meetingLink),
     status,
+    attendance:
+      typeof raw.attendance === "string" &&
+      VALID_ATTENDANCE_STATUSES.has(raw.attendance as AttendanceStatus)
+        ? (raw.attendance as AttendanceStatus)
+        : "Not Marked",
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,
@@ -354,6 +367,11 @@ export const normalizeDoctorAppointment = (
     medicalHistory: readOptionalString(raw.medicalHistory),
     meetingLink: readOptionalString(raw.meetingLink),
     status,
+    attendance:
+      typeof raw.attendance === "string" &&
+      VALID_ATTENDANCE_STATUSES.has(raw.attendance as AttendanceStatus)
+        ? (raw.attendance as AttendanceStatus)
+        : "Not Marked",
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,

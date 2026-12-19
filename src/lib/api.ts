@@ -20,6 +20,7 @@ import type {
   AppointmentsResponse,
   AuthResponse,
   AvatarUploadResponse,
+  LicenseUploadResponse,
   CreateAppointmentPayload,
   CreateAppointmentResponse,
   CreateContactPayload,
@@ -307,6 +308,15 @@ export const uploadApi = {
       body: formData,
     });
   },
+
+  uploadLicense: (file: File) => {
+    const formData = new FormData();
+    formData.append("document", file);
+    return apiFetch<LicenseUploadResponse>("/api/upload/license", {
+      method: "POST",
+      body: formData,
+    });
+  },
 };
 
 export const appointmentApi = {
@@ -317,7 +327,7 @@ export const appointmentApi = {
     }),
 
   mine: async (params?: {
-    status?: "upcoming" | "completed" | "cancelled";
+    status?: "upcoming" | "in-progress" | "completed" | "cancelled";
     page?: number;
     pageSize?: number;
   }): Promise<AppointmentsResponse> => {
@@ -355,6 +365,50 @@ export const appointmentApi = {
         method: "PATCH",
       }
     ),
+
+  downloadNotesPdf: async (appointmentId: string): Promise<void> => {
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/appointments/${encodeURIComponent(appointmentId)}/notes-pdf`,
+      {
+        method: "GET",
+        headers,
+      }
+    );
+
+    if (!response.ok) {
+      const errData = (await response.json().catch(() => null)) as unknown;
+      const parsed = parseServerError(
+        errData,
+        "Unable to download consultation notes PDF."
+      );
+      throw new ApiError(
+        parsed.message,
+        response.status,
+        parsed.code,
+        parsed.requestId
+      );
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = /filename="([^"]+)"/i.exec(disposition);
+    const filename = match?.[1] || `SafeCare-Notes-${appointmentId}.pdf`;
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  },
 };
 
 export const paymentApi = {
@@ -503,7 +557,7 @@ export const operatorApi = {
 
   updateAppointmentStatus: (
     id: string,
-    status: "Confirmed" | "Completed" | "Cancelled",
+    status: "Confirmed" | "In-Progress" | "Completed" | "Cancelled",
     meetingLink?: string
   ) =>
     apiFetch<SingleDoctorAppointmentResponse>(
@@ -514,6 +568,15 @@ export const operatorApi = {
           status,
           ...(meetingLink !== undefined ? { meetingLink } : {}),
         }),
+      }
+    ),
+
+  updateAppointmentAttendance: (id: string, attendance: "Present" | "Absent") =>
+    apiFetch<SingleDoctorAppointmentResponse>(
+      `/api/appointments/${encodeURIComponent(id)}/attendance`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ attendance }),
       }
     ),
 

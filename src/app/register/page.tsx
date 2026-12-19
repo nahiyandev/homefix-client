@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Stethoscope, User, UserPlus } from "lucide-react";
+import {
+  FileText,
+  Loader2,
+  Stethoscope,
+  Upload,
+  User,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Button } from "@/components/ui/button";
@@ -18,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, doctorApi } from "@/lib/api";
+import { ApiError, doctorApi, uploadApi } from "@/lib/api";
 import type { DepartmentSummary, RegistrationRole } from "@/types/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -48,6 +56,10 @@ export default function RegisterPage() {
   const [clinic, setClinic] = useState("");
   const [location, setLocation] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
+  const [licenseDocumentUrl, setLicenseDocumentUrl] = useState("");
+  const [licenseFileName, setLicenseFileName] = useState("");
+  const [licenseMimeType, setLicenseMimeType] = useState("");
+  const [uploadingLicense, setUploadingLicense] = useState(false);
   const [experienceYears, setExperienceYears] = useState("");
   const [availableDepartments, setAvailableDepartments] = useState<
     DepartmentSummary[]
@@ -131,6 +143,45 @@ export default function RegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
+  const handleLicenseUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please upload a JPG, PNG, WebP image or PDF document.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("License document must be 2MB or smaller.");
+      return;
+    }
+
+    setUploadingLicense(true);
+    try {
+      const res = await uploadApi.uploadLicense(file);
+      setLicenseDocumentUrl(res.url);
+      setLicenseFileName(file.name);
+      setLicenseMimeType(res.mimeType || file.type);
+      toast.success("License document uploaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to upload license document."
+      );
+    } finally {
+      setUploadingLicense(false);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -169,6 +220,9 @@ export default function RegisterPage() {
           : {}),
         ...(role === "operator" && licenseNumber.trim()
           ? { licenseNumber: licenseNumber.trim() }
+          : {}),
+        ...(role === "operator" && licenseDocumentUrl.trim()
+          ? { licenseDocumentUrl: licenseDocumentUrl.trim() }
           : {}),
         ...(role === "operator" && parsedExp !== undefined
           ? { experienceYears: parsedExp }
@@ -428,6 +482,86 @@ export default function RegisterPage() {
                       </p>
                     ) : null}
                   </div>
+                </div>
+
+                <div className="space-y-2 border-t border-teal-100 pt-3">
+                  <Label htmlFor="reg-license-doc">
+                    Medical License Document (Image or PDF, optional)
+                  </Label>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label
+                      htmlFor="reg-license-doc"
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-50 ${
+                        uploadingLicense || submitting
+                          ? "pointer-events-none opacity-60"
+                          : ""
+                      }`}
+                    >
+                      {uploadingLicense ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="size-3.5" />
+                      )}
+                      {uploadingLicense
+                        ? "Uploading..."
+                        : licenseDocumentUrl
+                          ? "Replace Document"
+                          : "Upload License (Image / PDF)"}
+                    </label>
+                    <input
+                      id="reg-license-doc"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={(e) => void handleLicenseUpload(e)}
+                      disabled={uploadingLicense || submitting}
+                      className="sr-only"
+                    />
+                    {licenseDocumentUrl ? (
+                      <button
+                        type="button"
+                        disabled={uploadingLicense || submitting}
+                        onClick={() => {
+                          setLicenseDocumentUrl("");
+                          setLicenseFileName("");
+                          setLicenseMimeType("");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                      >
+                        <X className="size-3.5" />
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {licenseDocumentUrl ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-teal-200 bg-white p-2.5 text-xs text-slate-700">
+                      {licenseMimeType === "application/pdf" ||
+                      licenseDocumentUrl.startsWith("data:application/pdf") ? (
+                        <FileText className="size-6 shrink-0 text-teal-600" />
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={licenseDocumentUrl}
+                          alt="Uploaded license preview"
+                          className="size-12 shrink-0 rounded border border-slate-200 object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {licenseFileName || "License document attached"}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Visible only to SafeCare admins for credential
+                          verification.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      JPG, PNG, WebP or PDF up to 2MB. Shared privately with
+                      SafeCare admins during verification.
+                    </p>
+                  )}
                 </div>
               </div>
             ) : null}

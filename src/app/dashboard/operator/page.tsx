@@ -15,6 +15,7 @@ import {
   MapPin,
   MessageSquare,
   Phone,
+  Play,
   Plus,
   Star,
   Users,
@@ -143,7 +144,10 @@ export default function OperatorOverviewPage() {
 
   const todayQueue = useMemo(() => {
     return sortedTodayAppointments.filter(
-      (appt) => appt.status === "Pending" || appt.status === "Confirmed"
+      (appt) =>
+        appt.status === "Pending" ||
+        appt.status === "Confirmed" ||
+        appt.status === "In-Progress"
     );
   }, [sortedTodayAppointments]);
 
@@ -161,7 +165,7 @@ export default function OperatorOverviewPage() {
 
   const handleQuickStatus = async (
     appointmentId: string,
-    nextStatus: "Confirmed" | "Completed",
+    nextStatus: "Confirmed" | "In-Progress" | "Completed",
     meetingLink?: string
   ) => {
     setUpdatingId(appointmentId);
@@ -481,7 +485,8 @@ export default function OperatorOverviewPage() {
                             </Button>
                           ) : null}
 
-                          {appt.status === "Confirmed" &&
+                          {(appt.status === "Confirmed" ||
+                            appt.status === "In-Progress") &&
                           appt.consultationMode === "Online" &&
                           appt.meetingLink ? (
                             <a
@@ -501,7 +506,8 @@ export default function OperatorOverviewPage() {
                             </a>
                           ) : null}
 
-                          {appt.status === "Confirmed" &&
+                          {(appt.status === "Confirmed" ||
+                            appt.status === "In-Progress") &&
                           appt.consultationMode === "Online" ? (
                             <Button
                               type="button"
@@ -530,6 +536,25 @@ export default function OperatorOverviewPage() {
                             <Button
                               type="button"
                               size="sm"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleQuickStatus(appt.id, "In-Progress")
+                              }
+                              className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-700"
+                            >
+                              {isBusy ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Play className="size-3.5" />
+                              )}
+                              Start Consultation
+                            </Button>
+                          ) : null}
+
+                          {appt.status === "In-Progress" ? (
+                            <Button
+                              type="button"
+                              size="sm"
                               variant="outline"
                               disabled={isBusy}
                               onClick={() =>
@@ -542,7 +567,7 @@ export default function OperatorOverviewPage() {
                               ) : (
                                 <CheckCircle2 className="size-3.5" />
                               )}
-                              Complete
+                              Mark Completed
                             </Button>
                           ) : null}
                         </div>

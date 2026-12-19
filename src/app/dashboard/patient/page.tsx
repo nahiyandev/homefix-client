@@ -182,7 +182,10 @@ export default function PatientOverviewPage() {
 
   const stats = useMemo(() => {
     const upcoming = appointments.filter(
-      (a) => a.status === "Pending" || a.status === "Confirmed"
+      (a) =>
+        a.status === "Pending" ||
+        a.status === "Confirmed" ||
+        a.status === "In-Progress"
     );
     const completed = appointments.filter((a) => a.status === "Completed");
     const cancelledCount = appointments.filter(
@@ -479,7 +482,8 @@ export default function PatientOverviewPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                {nextAppt.status === "Confirmed" &&
+                {(nextAppt.status === "Confirmed" ||
+                  nextAppt.status === "In-Progress") &&
                 nextAppt.consultationMode === "Online" &&
                 nextAppt.meetingLink ? (
                   <a
@@ -537,7 +541,8 @@ export default function PatientOverviewPage() {
               </div>
             </div>
 
-            {nextAppt.status === "Confirmed" &&
+            {(nextAppt.status === "Confirmed" ||
+              nextAppt.status === "In-Progress") &&
             nextAppt.consultationMode === "Online" &&
             !nextAppt.meetingLink ? (
               <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sky-800">
