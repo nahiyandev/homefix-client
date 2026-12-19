@@ -259,6 +259,7 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,
+    holdExpiresAt: readOptionalString(raw.holdExpiresAt),
     hasReviewed:
       typeof raw.hasReviewed === "boolean" ? raw.hasReviewed : undefined,
     createdAt: readOptionalString(raw.createdAt) ?? date,
@@ -316,6 +317,7 @@ export const normalizeDoctorAppointment = (
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,
+    holdExpiresAt: readOptionalString(raw.holdExpiresAt),
     prescription: normalizePrescription(raw.prescription),
     createdAt: readOptionalString(raw.createdAt) ?? date,
   };

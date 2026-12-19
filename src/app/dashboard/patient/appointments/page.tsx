@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { HoldCountdownBadge } from "@/components/dashboard/HoldCountdownBadge";
 import {
   AppointmentStatusBadge,
   formatDate,
@@ -235,6 +236,12 @@ export default function PatientAppointmentsPage() {
                   </h3>
                   <AppointmentStatusBadge status={appointment.status} />
                   <PaymentStatusBadge status={appointment.paymentStatus} />
+                  {appointment.status === "Pending" &&
+                  appointment.paymentStatus !== "Paid" ? (
+                    <HoldCountdownBadge
+                      holdExpiresAt={appointment.holdExpiresAt}
+                    />
+                  ) : null}
                   {appointment.consultationMode ? (
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${

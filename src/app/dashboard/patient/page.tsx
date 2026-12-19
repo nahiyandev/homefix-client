@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeletons";
+import { HoldCountdownBadge } from "@/components/dashboard/HoldCountdownBadge";
 import { MiniBarChart } from "@/components/dashboard/MiniBarChart";
 import {
   AppointmentStatusBadge,
@@ -354,6 +355,12 @@ export default function PatientOverviewPage() {
                     </h2>
                     <AppointmentStatusBadge status={nextAppt.status} />
                     <PaymentStatusBadge status={nextAppt.paymentStatus} />
+                    {nextAppt.status === "Pending" &&
+                    nextAppt.paymentStatus !== "Paid" ? (
+                      <HoldCountdownBadge
+                        holdExpiresAt={nextAppt.holdExpiresAt}
+                      />
+                    ) : null}
                     {nextAppt.consultationMode ? (
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
@@ -637,6 +644,12 @@ export default function PatientOverviewPage() {
                           </p>
                           <AppointmentStatusBadge status={appt.status} />
                           <PaymentStatusBadge status={appt.paymentStatus} />
+                          {appt.status === "Pending" &&
+                          appt.paymentStatus !== "Paid" ? (
+                            <HoldCountdownBadge
+                              holdExpiresAt={appt.holdExpiresAt}
+                            />
+                          ) : null}
                         </div>
                         <p className="text-xs text-slate-600">
                           {formatDate(appt.date)} · {appt.slotTime}

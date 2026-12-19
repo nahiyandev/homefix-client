@@ -246,9 +246,12 @@ export default function AdminOverviewPage() {
       icon: CalendarClock,
     },
     {
-      label: "Total Paid Revenue",
-      value: `৳${(analytics?.totalPaidRevenue ?? analytics?.totalRevenue ?? 0).toLocaleString()}`,
-      note: "Verified paid platform transactions",
+      label: "Total Revenue",
+      value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
+      note:
+        typeof analytics?.completedRevenue === "number"
+          ? `৳${analytics.completedRevenue.toLocaleString()} from completed consultations`
+          : "All paid platform transactions",
       icon: Wallet,
     },
   ];

@@ -207,6 +207,7 @@ export interface Appointment {
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
+  holdExpiresAt?: string;
   hasReviewed?: boolean;
   createdAt: string;
 }
@@ -373,6 +374,7 @@ export interface DoctorAppointment {
   paymentStatus: AppointmentPaymentStatus;
   transactionId?: string;
   consultationFee: number;
+  holdExpiresAt?: string;
   prescription: Prescription | null;
   createdAt: string;
 }
@@ -411,6 +413,7 @@ export interface OperatorAnalytics {
   completedCount: number;
   cancelledCount?: number;
   totalRevenue: number;
+  completedRevenue?: number;
   monthlyRevenue: number;
   weeklyRevenue?: number;
   monthlyPaidRevenue?: number;
@@ -450,6 +453,7 @@ export interface AdminAnalytics {
   activeAppointments: number;
   totalRevenue: number;
   totalPaidRevenue?: number;
+  completedRevenue?: number;
   topSpecialties: SpecialtyMetric[];
   specialtiesByDoctorCount?: SpecialtyDoctorCount[];
   dailySeries30d?: DailyMetricPoint[];

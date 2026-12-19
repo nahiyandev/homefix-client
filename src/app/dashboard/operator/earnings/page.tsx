@@ -54,7 +54,10 @@ export default function OperatorEarningsPage() {
     {
       label: "Total Revenue",
       value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
-      note: "From completed paid consultations",
+      note:
+        typeof analytics?.completedRevenue === "number"
+          ? `৳${analytics.completedRevenue.toLocaleString()} from completed consultations`
+          : "From all paid transactions",
       icon: Wallet,
       accent: "bg-emerald-50 text-emerald-700",
     },
@@ -101,7 +104,7 @@ export default function OperatorEarningsPage() {
           Earnings &amp; Performance
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Live revenue aggregated from completed and paid consultations.
+          Live revenue aggregated from paid consultation transactions.
         </p>
       </div>
 
@@ -164,11 +167,11 @@ export default function OperatorEarningsPage() {
             <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-slate-200 px-6 py-12 text-center">
               <CalendarDays className="size-8 text-slate-400" />
               <p className="text-sm font-medium text-slate-800">
-                No completed paid consultations yet
+                No paid transactions yet
               </p>
               <p className="max-w-md text-xs text-slate-500">
-                Revenue is counted only after an appointment is both Paid and
-                marked Completed. Daily totals will appear here automatically.
+                Daily totals appear here automatically as patients complete
+                consultation payments.
               </p>
             </div>
           ) : (
@@ -185,8 +188,8 @@ export default function OperatorEarningsPage() {
                     <p className="text-xs text-slate-500">
                       {row.consultations}{" "}
                       {row.consultations === 1
-                        ? "completed paid consultation"
-                        : "completed paid consultations"}
+                        ? "paid transaction"
+                        : "paid transactions"}
                     </p>
                   </div>
                   <span className="text-base font-bold text-emerald-700">

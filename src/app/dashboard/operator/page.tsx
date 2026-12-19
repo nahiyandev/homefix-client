@@ -261,7 +261,7 @@ export default function OperatorOverviewPage() {
     },
     {
       label: "Total Revenue",
-      value: `৳${(analytics?.totalPaidRevenue ?? analytics?.totalRevenue ?? 0).toLocaleString()}`,
+      value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
       icon: Wallet,
     },
     {
