@@ -610,6 +610,11 @@ export default function DoctorProfilePage() {
                           )}
                         </Button>
                       </div>
+
+                      <p className="text-xs text-slate-500">
+                        Complete payment within 30 minutes of booking, otherwise
+                        the reserved slot will be automatically released.
+                      </p>
                     </div>
                   </>
                 )}
