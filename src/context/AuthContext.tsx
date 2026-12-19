@@ -45,15 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const restoreSession = async () => {
       const existingToken = getStoredToken();
-
-      if (!existingToken) {
-        if (active) {
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      if (active) {
+      if (existingToken && active) {
         setToken(existingToken);
       }
 
@@ -117,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    void authApi.logout().catch(() => {});
     clearStoredToken();
     setToken(null);
     setUser(null);

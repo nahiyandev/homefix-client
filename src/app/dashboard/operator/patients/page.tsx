@@ -40,13 +40,18 @@ import {
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { JitsiVideoModal } from "@/components/video/JitsiVideoModal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi, operatorApi } from "@/lib/api";
-import type { DoctorAppointment, MedicineItem } from "@/types/auth";
+import { ApiError, appointmentApi, operatorApi, recordApi } from "@/lib/api";
+import type {
+  DoctorAppointment,
+  MedicalRecord,
+  MedicineItem,
+} from "@/types/auth";
 
 const STATUS_FILTERS = [
   { key: "all", label: "All" },
@@ -84,6 +89,14 @@ export default function OperatorPatientsPage() {
 
   // Expanded row detail state
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [activeVideoAppt, setActiveVideoAppt] =
+    useState<DoctorAppointment | null>(null);
+  const [patientRecordsMap, setPatientRecordsMap] = useState<
+    Record<string, MedicalRecord[]>
+  >({});
+  const [loadingRecordsFor, setLoadingRecordsFor] = useState<string | null>(
+    null
+  );
 
   // Google Meet link editor state
   const [meetEditorId, setMeetEditorId] = useState<string | null>(null);
@@ -231,6 +244,29 @@ export default function OperatorPatientsPage() {
       );
     } finally {
       setDownloadingNotesId(null);
+    }
+  };
+
+  const toggleExpandRow = (appt: DoctorAppointment) => {
+    const nextId = expandedId === appt.id ? null : appt.id;
+    setExpandedId(nextId);
+    const patientId = appt.patient?.id;
+    if (nextId && patientId && !(patientId in patientRecordsMap)) {
+      setLoadingRecordsFor(patientId);
+      void recordApi
+        .forPatient(patientId)
+        .then((res) => {
+          setPatientRecordsMap((prev) => ({
+            ...prev,
+            [patientId]: res.records || [],
+          }));
+        })
+        .catch(() => {
+          setPatientRecordsMap((prev) => ({ ...prev, [patientId]: [] }));
+        })
+        .finally(() => {
+          setLoadingRecordsFor((curr) => (curr === patientId ? null : curr));
+        });
     }
   };
 
@@ -542,13 +578,19 @@ export default function OperatorPatientsPage() {
   };
 
   const renderExpandedDetails = (appt: DoctorAppointment) => {
+    const patientId = appt.patient?.id;
+    const records = patientId ? patientRecordsMap[patientId] || [] : [];
+    const isLoadingRecs = Boolean(patientId && loadingRecordsFor === patientId);
+    const isOffline =
+      appt.consultationMode !== undefined && appt.consultationMode !== "Online";
     const hasDetails = Boolean(
       appt.reason ||
         appt.medicalHistory ||
         appt.prescription ||
+        records.length > 0 ||
+        isLoadingRecs ||
         (appt.consultationMode === "Online" && appt.meetingLink) ||
-        (appt.consultationMode === "In-Person" &&
-          (user?.clinic || user?.location))
+        isOffline
     );
 
     if (!hasDetails) {
@@ -562,21 +604,14 @@ export default function OperatorPatientsPage() {
 
     return (
       <div className="space-y-3 text-xs">
-        {appt.consultationMode === "In-Person" &&
-        (user?.clinic || user?.location) ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-slate-600">
-            {user?.clinic ? (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                <Building2 className="size-3.5 text-sky-600" />
-                {user.clinic}
-              </span>
-            ) : null}
-            {user?.location ? (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-sky-600" />
-                {user.location}
-              </span>
-            ) : null}
+        {isOffline ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-slate-600">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+              <Building2 className="size-3.5 text-emerald-600" />
+              Clinic:{" "}
+              {[user?.clinic, user?.location].filter(Boolean).join(", ") ||
+                "..."}
+            </span>
           </div>
         ) : null}
 
@@ -680,6 +715,48 @@ export default function OperatorPatientsPage() {
             ) : null}
           </div>
         ) : null}
+
+        {/* Patient Uploaded Medical Records */}
+        {isLoadingRecs ? (
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500">
+            <Loader2 className="size-3.5 animate-spin text-sky-600" />
+            Loading patient medical records...
+          </div>
+        ) : records.length > 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+              Patient Medical Records ({records.length})
+            </p>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {records.map((rec) => (
+                <a
+                  key={rec.id}
+                  href={rec.fileUrl}
+                  download={
+                    rec.fileUrl.startsWith("data:") ? rec.fileName : undefined
+                  }
+                  target={rec.fileUrl.startsWith("data:") ? undefined : "_blank"}
+                  rel={
+                    rec.fileUrl.startsWith("data:")
+                      ? undefined
+                      : "noopener noreferrer"
+                  }
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 transition-colors hover:border-sky-300 hover:bg-sky-50/50"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">
+                      {rec.title}
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {rec.category} &middot; {formatDate(rec.createdAt)}
+                    </p>
+                  </div>
+                  <ExternalLink className="size-3.5 shrink-0 text-sky-600" />
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -739,8 +816,18 @@ export default function OperatorPatientsPage() {
         className="flex flex-wrap items-center gap-1.5 lg:justify-end"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Prominent Google Meet controls on Confirmed / In-Progress Online */}
-        {isOnlineActive && appt.meetingLink ? (
+        {/* Prominent Video Consultation / Google Meet controls on Online */}
+        {appt.status === "In-Progress" && appt.consultationMode === "Online" ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setActiveVideoAppt(appt)}
+            className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-indigo-700"
+          >
+            <Video className="size-3.5" />
+            Join Video Consultation
+          </Button>
+        ) : isOnlineActive && appt.meetingLink ? (
           <a
             href={appt.meetingLink}
             target="_blank"
@@ -1080,11 +1167,7 @@ export default function OperatorPatientsPage() {
                     return (
                       <Fragment key={appt.id}>
                         <tr
-                          onClick={() =>
-                            setExpandedId((prev) =>
-                              prev === appt.id ? null : appt.id
-                            )
-                          }
+                          onClick={() => toggleExpandRow(appt)}
                           className={`cursor-pointer transition-colors hover:bg-sky-50/60 ${
                             isExpanded ? "bg-sky-50/60" : ""
                           }`}
@@ -1138,7 +1221,7 @@ export default function OperatorPatientsPage() {
                                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                                       appt.consultationMode === "Online"
                                         ? "border-sky-200 bg-sky-50 text-sky-700"
-                                        : "border-slate-200 bg-slate-50 text-slate-600"
+                                        : "border-emerald-200 bg-emerald-50 text-emerald-700"
                                     }`}
                                   >
                                     {appt.consultationMode === "Online" ? (
@@ -1146,7 +1229,9 @@ export default function OperatorPatientsPage() {
                                     ) : (
                                       <MapPin className="size-3" />
                                     )}
-                                    {appt.consultationMode}
+                                    {appt.consultationMode === "Online"
+                                      ? "Online"
+                                      : "Offline"}
                                   </span>
                                 ) : null}
                               </div>
@@ -1265,13 +1350,17 @@ export default function OperatorPatientsPage() {
                           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                             appt.consultationMode === "Online"
                               ? "border-sky-200 bg-sky-50 text-sky-700"
-                              : "border-slate-200 bg-slate-50 text-slate-600"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700"
                           }`}
                         >
                           {appt.consultationMode === "Online" ? (
                             <Video className="size-3" />
-                          ) : null}
-                          {appt.consultationMode}
+                          ) : (
+                            <MapPin className="size-3" />
+                          )}
+                          {appt.consultationMode === "Online"
+                            ? "Online"
+                            : "Offline"}
                         </span>
                       ) : null}
                     </div>
@@ -1283,11 +1372,7 @@ export default function OperatorPatientsPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedId((prev) =>
-                            prev === appt.id ? null : appt.id
-                          )
-                        }
+                        onClick={() => toggleExpandRow(appt)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800"
                       >
                         {isExpanded ? "Hide Details" : "View Details"}
@@ -1383,6 +1468,19 @@ export default function OperatorPatientsPage() {
           </div>
         </>
       )}
+
+      <JitsiVideoModal
+        open={Boolean(activeVideoAppt)}
+        meetingLink={
+          activeVideoAppt?.meetingLink ||
+          (activeVideoAppt
+            ? `https://meet.jit.si/SafeCare-${activeVideoAppt.id}`
+            : "")
+        }
+        participantName={user?.name}
+        title={`Video Consultation — ${activeVideoAppt?.patient?.name || "Patient"}`}
+        onClose={() => setActiveVideoAppt(null)}
+      />
     </div>
   );
 }

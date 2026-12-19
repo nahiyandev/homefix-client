@@ -5,6 +5,8 @@ import {
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Loader2,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -37,6 +39,23 @@ export default function AdminBookingsPage() {
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      await adminApi.exportCsv("appointments");
+      toast.success("Appointments CSV exported.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to export appointments CSV."
+      );
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -132,10 +151,27 @@ export default function AdminBookingsPage() {
           </p>
         </div>
 
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-          <CalendarCheck className="size-3.5 text-teal-600" />
-          {totalItems} {totalItems === 1 ? "booking" : "bookings"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+            <CalendarCheck className="size-3.5 text-teal-600" />
+            {totalItems} {totalItems === 1 ? "booking" : "bookings"}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exportingCsv}
+            onClick={() => void handleExportCsv()}
+            className="gap-1.5 border-amber-200 bg-white text-amber-800 hover:bg-amber-50"
+          >
+            {exportingCsv ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       {/* Filters bar */}

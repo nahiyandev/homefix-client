@@ -22,6 +22,7 @@ import { NavbarUserAvatar } from "@/components/layout/NavbarUserAvatar";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
 import type { UserRole } from "@/types/auth";
 
@@ -40,6 +41,7 @@ const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
 export function Navbar() {
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
+  const { lang, t, toggleLang } = useLanguage();
   const { theme, toggleTheme } = useTheme();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -101,34 +103,45 @@ export function Navbar() {
           className="hidden items-center gap-6 lg:flex"
         >
           <Link href="/" className={navLinkClass("/")}>
-            Home
+            {t.nav.home}
           </Link>
           <Link href="/doctors" className={navLinkClass("/doctors")}>
-            Find Specialists
+            {t.nav.findSpecialists}
           </Link>
           <Link
             href="/#departments"
             className="text-sm font-medium text-slate-600 transition-colors hover:text-teal-700"
           >
-            Clinics &amp; Departments
+            {t.nav.clinicsDepartments}
           </Link>
           <Link
             href="/#how-it-works"
             className="text-sm font-medium text-slate-600 transition-colors hover:text-teal-700"
           >
-            How It Works
+            {t.nav.howItWorks}
           </Link>
           <Link
             href="/ai-assistant"
             className={`inline-flex items-center gap-1.5 ${navLinkClass("/ai-assistant")}`}
           >
             <Sparkles className="size-3.5 text-teal-600" />
-            AI Health Assistant
+            {t.nav.aiAssistant}
           </Link>
         </nav>
 
-        {/* Desktop auth area + theme toggle */}
+        {/* Desktop auth area + language & theme toggle */}
         <div className="hidden items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={
+              lang === "en" ? "Switch to Bangla" : "Switch to English"
+            }
+            title={lang === "en" ? "বাংলায় দেখুন" : "View in English"}
+            className="inline-flex h-8 items-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:text-teal-700"
+          >
+            {lang === "en" ? "বাংলা" : "EN"}
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
@@ -206,7 +219,7 @@ export function Navbar() {
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
                       >
                         <LayoutDashboard className="size-4 text-teal-600" />
-                        Dashboard
+                        {t.nav.dashboard}
                       </Link>
 
                       <Link
@@ -217,8 +230,8 @@ export function Navbar() {
                       >
                         <CalendarCheck className="size-4 text-teal-600" />
                         {user.role === "operator"
-                          ? "Schedule Queue"
-                          : "My Appointments"}
+                          ? t.nav.scheduleQueue
+                          : t.nav.myAppointments}
                       </Link>
 
                       <Link
@@ -228,7 +241,7 @@ export function Navbar() {
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
                       >
                         <UserCircle className="size-4 text-teal-600" />
-                        Profile Settings
+                        {t.nav.profileSettings}
                       </Link>
                     </div>
 
@@ -243,7 +256,7 @@ export function Navbar() {
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                       >
                         <LogOut className="size-4" />
-                        Logout
+                        {t.nav.logout}
                       </button>
                     </div>
                   </div>
@@ -254,18 +267,28 @@ export function Navbar() {
             <>
               <Link href="/login">
                 <Button type="button" variant="ghost">
-                  Login
+                  {t.nav.login}
                 </Button>
               </Link>
               <Link href="/register">
-                <Button type="button">Register</Button>
+                <Button type="button">{t.nav.register}</Button>
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile notification bell + theme toggle + menu button */}
+        {/* Mobile notification bell + language + theme toggle + menu button */}
         <div className="flex items-center gap-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={
+              lang === "en" ? "Switch to Bangla" : "Switch to English"
+            }
+            className="inline-flex h-8 items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700"
+          >
+            {lang === "en" ? "বাংলা" : "EN"}
+          </button>
           {user ? <NotificationBell /> : null}
           <button
             type="button"
@@ -305,28 +328,28 @@ export function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              Home
+              {t.nav.home}
             </Link>
             <Link
               href="/doctors"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              Find Specialists
+              {t.nav.findSpecialists}
             </Link>
             <Link
               href="/#departments"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              Clinics &amp; Departments
+              {t.nav.clinicsDepartments}
             </Link>
             <Link
               href="/#how-it-works"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              How It Works
+              {t.nav.howItWorks}
             </Link>
             <Link
               href="/ai-assistant"
@@ -334,7 +357,7 @@ export function Navbar() {
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
               <Sparkles className="size-4 text-teal-600" />
-              AI Health Assistant
+              {t.nav.aiAssistant}
             </Link>
           </nav>
 

@@ -6,15 +6,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BadgeCheck,
+  BarChart3,
   Building2,
   CalendarCheck,
   CalendarClock,
   CreditCard,
+  FileHeart,
   Heart,
   Home,
   LayoutDashboard,
   LogOut,
   Mail,
+  MessageSquareQuote,
   Receipt,
   Settings,
   Sparkles,
@@ -28,6 +31,8 @@ import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import type { TranslationTree } from "@/i18n/dictionary";
 import type { UserRole } from "@/types/auth";
 
 interface NavItem {
@@ -79,89 +84,104 @@ const ROLE_SHELL_THEME: Record<
   },
 };
 
-const getNavItemsForRole = (role: UserRole): NavItem[] => {
+const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
   if (role === "patient") {
     return [
-      { label: "Overview", href: "/dashboard/patient", icon: LayoutDashboard },
+      { label: t.dashboard.overview, href: "/dashboard/patient", icon: LayoutDashboard },
       {
-        label: "My Appointments",
+        label: t.dashboard.myAppointments,
         href: "/dashboard/patient/appointments",
         icon: CalendarCheck,
       },
       {
-        label: "Payment History",
+        label: t.dashboard.paymentHistory,
         href: "/dashboard/patient/payments",
         icon: CreditCard,
       },
       {
-        label: "Wishlist",
+        label: t.dashboard.medicalRecords,
+        href: "/dashboard/patient/records",
+        icon: FileHeart,
+      },
+      {
+        label: t.dashboard.wishlist,
         href: "/dashboard/patient/wishlist",
         icon: Heart,
       },
-      { label: "My Profile", href: "/profile", icon: UserCircle },
+      { label: t.dashboard.profile, href: "/profile", icon: UserCircle },
     ];
   }
 
   if (role === "operator") {
     return [
-      { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
+      { label: t.dashboard.overview, href: "/dashboard/operator", icon: LayoutDashboard },
       {
-        label: "My Slots",
+        label: t.dashboard.mySlots,
         href: "/dashboard/operator/slots",
         icon: CalendarClock,
       },
       {
-        label: "My Appointments",
+        label: t.dashboard.myAppointments,
         href: "/dashboard/operator/patients",
         icon: Users,
       },
       {
-        label: "Earnings",
+        label: t.dashboard.earnings,
         href: "/dashboard/operator/earnings",
         icon: Wallet,
       },
-      { label: "My Profile", href: "/profile", icon: UserCircle },
+      { label: t.dashboard.profile, href: "/profile", icon: UserCircle },
     ];
   }
 
   return [
-    { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    { label: t.dashboard.overview, href: "/dashboard/admin", icon: LayoutDashboard },
     {
-      label: "Doctor Verification",
+      label: t.dashboard.doctorVerification,
       href: "/dashboard/admin/verification",
       icon: BadgeCheck,
     },
     {
-      label: "Departments",
+      label: t.dashboard.performance,
+      href: "/dashboard/admin/performance",
+      icon: BarChart3,
+    },
+    {
+      label: t.dashboard.reviewModeration,
+      href: "/dashboard/admin/reviews",
+      icon: MessageSquareQuote,
+    },
+    {
+      label: t.dashboard.departments,
       href: "/dashboard/admin/departments",
       icon: Building2,
     },
     {
-      label: "All Bookings",
+      label: t.dashboard.bookings,
       href: "/dashboard/admin/bookings",
       icon: CalendarCheck,
     },
     {
-      label: "User Management",
+      label: t.dashboard.userManagement,
       href: "/dashboard/admin/users",
       icon: Users,
     },
     {
-      label: "Transactions",
+      label: t.dashboard.transactions,
       href: "/dashboard/admin/transactions",
       icon: Receipt,
     },
     {
-      label: "Contact Messages",
+      label: t.dashboard.contactMessages,
       href: "/dashboard/admin/contacts",
       icon: Mail,
     },
     {
-      label: "Site Settings",
+      label: t.dashboard.siteSettings,
       href: "/dashboard/admin/settings",
       icon: Settings,
     },
-    { label: "My Profile", href: "/profile", icon: UserCircle },
+    { label: t.dashboard.profile, href: "/profile", icon: UserCircle },
   ];
 };
 
@@ -175,13 +195,14 @@ const QUICK_NAV_ITEMS: NavItem[] = [
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   if (!user) {
     return null;
   }
 
-  const navItems = getNavItemsForRole(user.role);
+  const navItems = getNavItemsForRole(user.role, t);
   const roleTheme = ROLE_SHELL_THEME[user.role];
 
   const isActive = (href: string) => {

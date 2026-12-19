@@ -41,10 +41,12 @@ import {
   MfsPaymentFields,
   usePublicPaymentSettings,
 } from "@/components/payments/GatewaySelector";
+import { JitsiVideoModal } from "@/components/video/JitsiVideoModal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/context/AuthContext";
 import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
 import type {
   Appointment,
@@ -62,7 +64,11 @@ const STATUS_TABS: Array<{ key: "all" | AppointmentStatus; label: string }> = [
 ];
 
 export default function PatientAppointmentsPage() {
+  const { user } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [activeVideoAppt, setActiveVideoAppt] = useState<Appointment | null>(
+    null
+  );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<10 | 20>(10);
   const [totalItems, setTotalItems] = useState(0);
@@ -527,7 +533,18 @@ export default function PatientAppointmentsPage() {
 
     return (
       <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
-        {canJoin && appointment.meetingLink ? (
+        {appointment.status === "In-Progress" &&
+        appointment.consultationMode === "Online" ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setActiveVideoAppt(appointment)}
+            className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+          >
+            <Video className="size-3.5" />
+            Join Video Consultation
+          </Button>
+        ) : canJoin && appointment.meetingLink ? (
           <a
             href={appointment.meetingLink}
             target="_blank"
@@ -539,7 +556,7 @@ export default function PatientAppointmentsPage() {
               className="h-8 gap-1 rounded-lg bg-teal-600 px-2.5 text-xs text-white hover:bg-teal-700"
             >
               <Video className="size-3.5" />
-              Join
+              Join Google Meet
               <ExternalLink className="size-3" />
             </Button>
           </a>
@@ -883,7 +900,7 @@ export default function PatientAppointmentsPage() {
                                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                                       appt.consultationMode === "Online"
                                         ? "border-sky-200 bg-sky-50 text-sky-700"
-                                        : "border-slate-200 bg-slate-50 text-slate-600"
+                                        : "border-emerald-200 bg-emerald-50 text-emerald-700"
                                     }`}
                                   >
                                     {appt.consultationMode === "Online" ? (
@@ -891,7 +908,9 @@ export default function PatientAppointmentsPage() {
                                     ) : (
                                       <MapPin className="size-3" />
                                     )}
-                                    {appt.consultationMode}
+                                    {appt.consultationMode === "Online"
+                                      ? "Online"
+                                      : "Offline"}
                                   </span>
                                 ) : null}
 
@@ -902,6 +921,17 @@ export default function PatientAppointmentsPage() {
                                   />
                                 ) : null}
                               </div>
+
+                              {appt.consultationMode &&
+                              appt.consultationMode !== "Online" ? (
+                                <p className="inline-flex items-center gap-1 text-[11px] text-slate-600">
+                                  <Building2 className="size-3 shrink-0 text-emerald-600" />
+                                  Clinic:{" "}
+                                  {[appt.doctor?.clinic, appt.doctor?.location]
+                                    .filter(Boolean)
+                                    .join(", ") || "..."}
+                                </p>
+                              ) : null}
 
                               {isOnlineConfirmed && !appt.meetingLink ? (
                                 <p className="text-[11px] font-medium text-sky-700">
@@ -1058,13 +1088,17 @@ export default function PatientAppointmentsPage() {
                           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                             appt.consultationMode === "Online"
                               ? "border-sky-200 bg-sky-50 text-sky-700"
-                              : "border-slate-200 bg-slate-50 text-slate-600"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700"
                           }`}
                         >
                           {appt.consultationMode === "Online" ? (
                             <Video className="size-3" />
-                          ) : null}
-                          {appt.consultationMode}
+                          ) : (
+                            <MapPin className="size-3" />
+                          )}
+                          {appt.consultationMode === "Online"
+                            ? "Online"
+                            : "Offline"}
                         </span>
                       ) : null}
                     </div>
@@ -1184,6 +1218,19 @@ export default function PatientAppointmentsPage() {
           </div>
         </>
       )}
+
+      <JitsiVideoModal
+        open={Boolean(activeVideoAppt)}
+        meetingLink={
+          activeVideoAppt?.meetingLink ||
+          (activeVideoAppt
+            ? `https://meet.jit.si/SafeCare-${activeVideoAppt.id}`
+            : "")
+        }
+        participantName={user?.name}
+        title={`Video Consultation — ${activeVideoAppt?.doctor?.name || "Specialist"}`}
+        onClose={() => setActiveVideoAppt(null)}
+      />
     </div>
   );
 }

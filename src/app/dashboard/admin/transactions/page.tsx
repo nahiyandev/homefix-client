@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   Receipt,
   Smartphone,
@@ -59,6 +60,23 @@ export default function AdminTransactionsPage() {
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      await adminApi.exportCsv("transactions");
+      toast.success("Transactions CSV exported.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to export transactions CSV."
+      );
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -150,17 +168,35 @@ export default function AdminTransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-amber-200 bg-linear-to-r from-amber-50 via-white to-amber-50/60 p-5 shadow-xs sm:p-6">
-        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
-          Financial Audit
-        </span>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Transaction Audit
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review platform-wide Stripe and Mobile Banking (bKash, Nagad, Rocket)
-          payment transactions.
-        </p>
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 bg-linear-to-r from-amber-50 via-white to-amber-50/60 p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
+        <div>
+          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
+            Financial Audit
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Transaction Audit
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review platform-wide Stripe and Mobile Banking (bKash, Nagad, Rocket)
+            payment transactions.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={exportingCsv}
+          onClick={() => void handleExportCsv()}
+          className="shrink-0 gap-1.5 border-amber-200 bg-white text-amber-800 hover:bg-amber-50"
+        >
+          {exportingCsv ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Download className="size-4" />
+          )}
+          Export CSV
+        </Button>
       </div>
 
       {/* Filters */}

@@ -75,7 +75,7 @@ export default function OperatorSlotsPage() {
       ? String(user.consultationFee)
       : "800"
   );
-  const [mode, setMode] = useState<SlotMode>("In-Person");
+  const [mode, setMode] = useState<SlotMode>("Offline");
   const [errors, setErrors] = useState<SlotFormErrors>({});
   const [creating, setCreating] = useState(false);
 
@@ -85,7 +85,7 @@ export default function OperatorSlotsPage() {
   const [editStart, setEditStart] = useState("");
   const [editEnd, setEditEnd] = useState("");
   const [editFee, setEditFee] = useState("");
-  const [editMode, setEditMode] = useState<SlotMode>("In-Person");
+  const [editMode, setEditMode] = useState<SlotMode>("Offline");
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -203,7 +203,7 @@ export default function OperatorSlotsPage() {
     setEditStart(to24HourInput(slot.startTime));
     setEditEnd(to24HourInput(slot.endTime));
     setEditFee(String(slot.fee));
-    setEditMode(slot.mode);
+    setEditMode(slot.mode === "Online" ? "Online" : "Offline");
   };
 
   const handleSaveEdit = async (slotId: string) => {
@@ -376,8 +376,8 @@ export default function OperatorSlotsPage() {
                 disabled={creating}
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="In-Person">In-Person</option>
                 <option value="Online">Online</option>
+                <option value="Offline">Offline</option>
               </select>
             </div>
 
@@ -498,8 +498,8 @@ export default function OperatorSlotsPage() {
                             disabled={savingEdit}
                             className="flex h-8 rounded-lg border border-input bg-background px-2 text-xs"
                           >
-                            <option value="In-Person">In-Person</option>
                             <option value="Online">Online</option>
+                            <option value="Offline">Offline</option>
                           </select>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500">
@@ -548,8 +548,14 @@ export default function OperatorSlotsPage() {
                         ৳{slot.fee.toLocaleString()}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                          {slot.mode}
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            slot.mode === "Online"
+                              ? "border-sky-200 bg-sky-50 text-sky-700"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {slot.mode === "Online" ? "Online" : "Offline"}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">

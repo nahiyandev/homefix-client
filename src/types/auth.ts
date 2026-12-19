@@ -395,7 +395,7 @@ export interface TransactionsResponse {
   transactions: Transaction[];
 }
 
-export type SlotMode = "In-Person" | "Online";
+export type SlotMode = "Online" | "Offline" | "In-Person";
 
 export interface Slot {
   id: string;
@@ -759,3 +759,78 @@ export interface NotificationsResponse {
   unreadCount: number;
   notifications: NotificationItem[];
 }
+
+export type RecordCategory = "Report" | "Prescription" | "Test Result" | "Other";
+
+export interface MedicalRecord {
+  id: string;
+  patient: string;
+  title: string;
+  category: RecordCategory;
+  fileUrl: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface MedicalRecordsResponse {
+  status: "ok";
+  records: MedicalRecord[];
+}
+
+export interface SingleMedicalRecordResponse {
+  status: "ok";
+  record: MedicalRecord;
+}
+
+export interface AvailabilityDaySummary {
+  free: number;
+  booked: number;
+  total: number;
+}
+
+export interface DoctorAvailabilityResponse {
+  status: "ok";
+  month: string;
+  days: Record<string, AvailabilityDaySummary>;
+}
+
+export interface DoctorPerformanceRow {
+  id: string;
+  name: string;
+  email: string;
+  department?: string;
+  clinic?: string;
+  profileImage?: string;
+  isVerified: boolean;
+  totalAppointments: number;
+  completedCount: number;
+  totalPatients: number;
+  totalRevenue: number;
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+export interface AdminDoctorPerformanceResponse {
+  status: "ok";
+  doctors: DoctorPerformanceRow[];
+}
+
+export type ReviewModerationStatus = "pending" | "approved" | "rejected";
+
+export interface AdminReviewItem {
+  id: string;
+  appointment: string;
+  patientName: string;
+  doctorName: string;
+  department: string;
+  rating: number;
+  feedback: string;
+  status: ReviewModerationStatus;
+  moderationStatus: ReviewModerationStatus;
+  createdAt: string;
+}
+
+export type AdminReviewsResponse = PaginatedResponse<AdminReviewItem>;

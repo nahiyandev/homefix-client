@@ -60,6 +60,7 @@ export default function RegisterPage() {
   const [licenseFileName, setLicenseFileName] = useState("");
   const [licenseMimeType, setLicenseMimeType] = useState("");
   const [uploadingLicense, setUploadingLicense] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [experienceYears, setExperienceYears] = useState("");
   const [availableDepartments, setAvailableDepartments] = useState<
     DepartmentSummary[]
@@ -110,14 +111,19 @@ export default function RegisterPage() {
     }
 
     if (profileImage.trim()) {
-      try {
-        const parsed = new URL(profileImage.trim());
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          nextErrors.profileImage =
-            "Profile image must be a valid http or https URL.";
+      const isDataImage = /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(
+        profileImage.trim()
+      );
+      if (!isDataImage) {
+        try {
+          const parsed = new URL(profileImage.trim());
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            nextErrors.profileImage =
+              "Profile image must be a valid http or https URL.";
+          }
+        } catch {
+          nextErrors.profileImage = "Please enter a valid URL.";
         }
-      } catch {
-        nextErrors.profileImage = "Please enter a valid URL.";
       }
     }
 
@@ -141,6 +147,48 @@ export default function RegisterPage() {
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleDoctorPhotoUpload = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please upload a JPG, PNG, WebP, or GIF image.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Profile photo must be 2MB or smaller.");
+      return;
+    }
+
+    setUploadingPhoto(true);
+    try {
+      const res = await uploadApi.uploadOnboardingPhoto(file);
+      setProfileImage(res.url);
+      if (errors.profileImage) {
+        setErrors((prev) => ({ ...prev, profileImage: undefined }));
+      }
+      toast.success("Doctor photo uploaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to upload doctor photo."
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleLicenseUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -371,6 +419,71 @@ export default function RegisterPage() {
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800">
                   <Stethoscope className="size-3.5 text-teal-600" />
                   Doctor Details (optional)
+                </div>
+
+                {/* Doctor Profile Photo Upload */}
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-teal-100 bg-white p-3">
+                  {profileImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={profileImage}
+                      alt="Doctor profile preview"
+                      className="size-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-teal-200 bg-teal-50/70 text-teal-600">
+                      <User className="size-6" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-xs font-semibold text-slate-900">
+                      Doctor Profile Photo (optional)
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Shown on your specialist profile and admin verification
+                      review (JPG, PNG, WebP up to 2MB).
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <label
+                        htmlFor="reg-doctor-photo"
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100/70 ${
+                          uploadingPhoto || submitting
+                            ? "pointer-events-none opacity-60"
+                            : ""
+                        }`}
+                      >
+                        {uploadingPhoto ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="size-3.5" />
+                        )}
+                        {uploadingPhoto
+                          ? "Uploading..."
+                          : profileImage
+                            ? "Change Photo"
+                            : "Upload Photo"}
+                      </label>
+                      <input
+                        id="reg-doctor-photo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={(e) => void handleDoctorPhotoUpload(e)}
+                        disabled={uploadingPhoto || submitting}
+                        className="sr-only"
+                      />
+                      {profileImage ? (
+                        <button
+                          type="button"
+                          disabled={uploadingPhoto || submitting}
+                          onClick={() => setProfileImage("")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                        >
+                          <X className="size-3" />
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
+import { AvailabilityCalendar } from "@/components/doctors/AvailabilityCalendar";
 import {
   formatPaymentMethodLabel,
   GatewaySelector,
@@ -46,8 +47,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useWishlist } from "@/context/WishlistContext";
-import { ApiError, appointmentApi, doctorApi, paymentApi } from "@/lib/api";
+import {
+  ApiError,
+  appointmentApi,
+  doctorApi,
+  getSlotsStreamUrl,
+  paymentApi,
+} from "@/lib/api";
 import type {
   Doctor,
   DoctorReview,
@@ -68,6 +76,7 @@ export default function DoctorProfilePage() {
   const router = useRouter();
   const { user } = useAuth();
   const { isSaved, toggleWishlist, togglingId } = useWishlist();
+  const { t } = useLanguage();
   const doctorId = typeof params?.id === "string" ? params.id : "";
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
@@ -95,6 +104,7 @@ export default function DoctorProfilePage() {
   const [mfsTrxId, setMfsTrxId] = useState("");
   const [mfsSenderNumber, setMfsSenderNumber] = useState("");
   const [submittingBooking, setSubmittingBooking] = useState(false);
+  const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
   const { settings: paymentSettings } = usePublicPaymentSettings();
 
   const loadSlotsForDate = useCallback(
@@ -175,6 +185,50 @@ export default function DoctorProfilePage() {
       active = false;
     };
   }, [doctorId]);
+
+  // Real-time slot updates via SSE with 30-second fallback polling
+  useEffect(() => {
+    if (!doctorId) return;
+
+    const refreshCurrentSlots = () => {
+      setCalendarRefreshSignal((n) => n + 1);
+      if (selectedDate) {
+        void doctorApi
+          .slots(doctorId, selectedDate)
+          .then((res) => {
+            setAvailableDates(res.availableDates);
+            setSlots(res.slots);
+            setSelectedSlotId((prev) =>
+              res.slots.some((s) => s.id === prev && !s.booked) ? prev : ""
+            );
+          })
+          .catch(() => {
+            // Silent background refresh
+          });
+      }
+    };
+
+    let eventSource: EventSource | null = null;
+    if (typeof window !== "undefined" && "EventSource" in window) {
+      try {
+        eventSource = new EventSource(getSlotsStreamUrl(doctorId));
+        eventSource.addEventListener("slot_update", () => {
+          refreshCurrentSlots();
+        });
+      } catch {
+        eventSource = null;
+      }
+    }
+
+    const fallbackInterval = window.setInterval(refreshCurrentSlots, 30_000);
+
+    return () => {
+      window.clearInterval(fallbackInterval);
+      if (eventSource) {
+        eventSource.close();
+      }
+    };
+  }, [doctorId, selectedDate]);
 
   const handleDateChange = (dateStr: string) => {
     setSelectedDate(dateStr);
@@ -718,11 +772,19 @@ export default function DoctorProfilePage() {
                     </div>
                   ) : (
                     <>
-                      {/* Step 1A: Date Selection */}
-                      <div className="space-y-2">
+                      {/* Step 1A: Monthly Availability Calendar + Quick Date Pills */}
+                      <div className="space-y-3">
                         <Label className="text-xs font-semibold text-slate-700">
-                          1. Choose an Available Date
+                          {t.booking.selectDate}
                         </Label>
+
+                        <AvailabilityCalendar
+                          doctorId={doctor.id}
+                          selectedDate={selectedDate}
+                          onSelectDate={handleDateChange}
+                          refreshSignal={calendarRefreshSignal}
+                        />
+
                         <div className="flex flex-wrap gap-2">
                           {availableDates.map((dateStr) => {
                             const isActive = dateStr === selectedDate;
@@ -748,7 +810,7 @@ export default function DoctorProfilePage() {
                       {/* Step 1B: Time Slot Grid */}
                       <div className="space-y-2">
                         <Label className="text-xs font-semibold text-slate-700">
-                          Pick a Time Slot ({formatDate(selectedDate)})
+                          {t.booking.pickSlot} ({formatDate(selectedDate)})
                         </Label>
 
                         {loadingSlots ? (
@@ -794,13 +856,21 @@ export default function DoctorProfilePage() {
                                     ) : null}
                                   </div>
                                   <div className="flex w-full items-center justify-between text-[11px] text-slate-600">
-                                    <span className="inline-flex items-center gap-1">
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                        slot.mode === "Online"
+                                          ? "border-sky-200 bg-sky-50 text-sky-700"
+                                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      }`}
+                                    >
                                       {slot.mode === "Online" ? (
-                                        <Video className="size-3 text-teal-600" />
+                                        <Video className="size-2.5" />
                                       ) : (
-                                        <Building2 className="size-3 text-teal-600" />
+                                        <Building2 className="size-2.5" />
                                       )}
-                                      {slot.mode}
+                                      {slot.mode === "Online"
+                                        ? t.booking.online
+                                        : t.booking.offline}
                                     </span>
                                     <span className="font-bold text-teal-700">
                                       ৳{slot.fee.toLocaleString()}

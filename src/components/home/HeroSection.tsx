@@ -26,6 +26,7 @@ import {
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/context/LanguageContext";
 import { aiApi, ApiError } from "@/lib/api";
 import type {
   AiStructuredReply,
@@ -49,6 +50,7 @@ export function HeroSection({
   isLoading,
 }: HeroSectionProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<HeroCardTab>("doctors");
   const [carouselIndex, setCarouselIndex] = useState(0);
@@ -184,17 +186,17 @@ export function HeroSection({
             >
               <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-xs">
                 <ShieldCheck className="size-3.5 text-teal-600" />
-                Verified Medical Specialists Across Bangladesh
+                {t.hero.badge}
               </span>
 
               <h1 className="mt-5 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-                Specialist Care You Can Trust,{" "}
-                <span className="text-teal-600">Right When You Need It</span>
+                {t.hero.titleStart}{" "}
+                <span className="text-teal-600">{t.hero.titleHighlight}</span>{" "}
+                {t.hero.titleEnd}
               </h1>
 
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Compare verified doctors by specialty, location, and transparent
-                consultation fees for seamless online and in-clinic care.
+                {t.hero.subtitle}
               </p>
 
               <form

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   Search,
   ShieldAlert,
@@ -44,6 +45,23 @@ export default function AdminUsersPage() {
   const [pendingAdminPromotionId, setPendingAdminPromotionId] = useState<
     string | null
   >(null);
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      await adminApi.exportCsv("users");
+      toast.success("Users CSV exported.");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to export users CSV."
+      );
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const loadUsers = useCallback(async () => {
     setIsLoading(true);
@@ -154,6 +172,21 @@ export default function AdminUsersPage() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={exportingCsv}
+            onClick={() => void handleExportCsv()}
+            className="gap-1.5 border-amber-200 bg-white text-amber-800 hover:bg-amber-50"
+          >
+            {exportingCsv ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+            Export CSV
+          </Button>
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input

@@ -573,7 +573,8 @@ export default function OperatorOverviewPage() {
                         </div>
                       </div>
 
-                      {appt.consultationMode === "In-Person" &&
+                      {(appt.consultationMode === "Offline" ||
+                        appt.consultationMode === "In-Person") &&
                       (user?.clinic || user?.location) ? (
                         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200/80 bg-white px-3 py-1.5 text-xs text-slate-600">
                           {user?.clinic ? (

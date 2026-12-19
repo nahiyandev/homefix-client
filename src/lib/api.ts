@@ -12,6 +12,9 @@ import type {
   AdminAnalyticsResponse,
   AdminAppointmentsResponse,
   AdminContactsResponse,
+  AdminDoctorPerformanceResponse,
+  AdminReviewItem,
+  AdminReviewsResponse,
   AdminTransactionsResponse,
   AdminUsersResponse,
   AiChatHistoryItem,
@@ -32,6 +35,7 @@ import type {
   DepartmentsResponse,
   Doctor,
   DoctorAppointmentsResponse,
+  DoctorAvailabilityResponse,
   DoctorPublicSlotsResponse,
   DoctorQueryParams,
   DoctorReviewsResponse,
@@ -40,6 +44,7 @@ import type {
   InitiateMfsPaymentPayload,
   InitiatePaymentResponse,
   LoginPayload,
+  MedicalRecordsResponse,
   MedicineItem,
   MeResponse,
   NotificationItem,
@@ -57,6 +62,7 @@ import type {
   SingleDepartmentResponse,
   SingleDoctorAppointmentResponse,
   SingleDoctorResponse,
+  SingleMedicalRecordResponse,
   SingleSlotResponse,
   SiteSettingsResponse,
   SlotPayload,
@@ -165,6 +171,7 @@ export async function apiFetch<T>(
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
+    credentials: "include",
     headers,
   });
 
@@ -205,11 +212,31 @@ export const authApi = {
       body: JSON.stringify({ credential }),
     }),
 
+  logout: () =>
+    apiFetch<{ status: "ok"; message: string }>("/api/auth/logout", {
+      method: "POST",
+    }),
+
+  forgotPassword: (email: string) =>
+    apiFetch<{ status: "ok"; message: string }>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (token: string, password: string) =>
+    apiFetch<{ status: "ok"; message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
+
   me: () =>
     apiFetch<MeResponse>("/api/auth/me", {
       method: "GET",
     }),
 };
+
+export const getSlotsStreamUrl = (doctorId: string): string =>
+  `${API_BASE_URL}/api/slots/stream?doctorId=${encodeURIComponent(doctorId)}`;
 
 export const doctorApi = {
   list: async (params: DoctorQueryParams = {}): Promise<DoctorsResponse> => {
@@ -291,6 +318,16 @@ export const doctorApi = {
       }
     );
   },
+
+  availability: (doctorId: string, month?: string) => {
+    const qs = month ? `?month=${encodeURIComponent(month)}` : "";
+    return apiFetch<DoctorAvailabilityResponse>(
+      `/api/doctors/${encodeURIComponent(doctorId)}/availability${qs}`,
+      {
+        method: "GET",
+      }
+    );
+  },
 };
 
 export const userApi = {
@@ -306,6 +343,15 @@ export const uploadApi = {
     const formData = new FormData();
     formData.append("avatar", file);
     return apiFetch<AvatarUploadResponse>("/api/upload/avatar", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  uploadOnboardingPhoto: (file: File) => {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    return apiFetch<AvatarUploadResponse>("/api/upload/onboarding-photo", {
       method: "POST",
       body: formData,
     });
@@ -379,6 +425,7 @@ export const appointmentApi = {
       `${API_BASE_URL}/api/appointments/${encodeURIComponent(appointmentId)}/notes-pdf`,
       {
         method: "GET",
+        credentials: "include",
         headers,
       }
     );
@@ -466,6 +513,7 @@ export const paymentApi = {
       `${API_BASE_URL}/api/payments/${encodeURIComponent(appointmentId)}/invoice`,
       {
         method: "GET",
+        credentials: "include",
         headers,
       }
     );
@@ -791,6 +839,130 @@ export const adminApi = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+
+  doctorPerformance: (sort?: "rating" | "revenue" | "completed" | "patients") => {
+    const qs = sort ? `?sort=${encodeURIComponent(sort)}` : "";
+    return apiFetch<AdminDoctorPerformanceResponse>(
+      `/api/admin/doctors/performance${qs}`,
+      { method: "GET" }
+    );
+  },
+
+  reviews: (params?: { status?: string; page?: number; pageSize?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== "all") {
+      query.set("status", params.status);
+    }
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<AdminReviewsResponse>(
+      `/api/admin/reviews${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  },
+
+  moderateReview: (id: string, status: "approved" | "rejected") =>
+    apiFetch<{ status: "ok"; review: AdminReviewItem }>(
+      `/api/admin/reviews/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }
+    ),
+
+  deleteReview: (id: string) =>
+    apiFetch<{ status: "ok"; id: string; message: string }>(
+      `/api/admin/reviews/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    ),
+
+  exportCsv: async (
+    type: "transactions" | "appointments" | "users"
+  ): Promise<void> => {
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/admin/export?type=${encodeURIComponent(type)}`,
+      {
+        method: "GET",
+        credentials: "include",
+        headers,
+      }
+    );
+
+    if (!response.ok) {
+      const errData = (await response.json().catch(() => null)) as unknown;
+      const parsed = parseServerError(errData, "Unable to export CSV file.");
+      throw new ApiError(
+        parsed.message,
+        response.status,
+        parsed.code,
+        parsed.requestId
+      );
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = /filename="([^"]+)"/i.exec(disposition);
+    const filename =
+      match?.[1] || `safecare-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  },
+};
+
+export const recordApi = {
+  upload: (payload: {
+    file: File;
+    title: string;
+    category: string;
+    notes?: string;
+  }) => {
+    const formData = new FormData();
+    formData.append("file", payload.file);
+    formData.append("title", payload.title);
+    formData.append("category", payload.category);
+    if (payload.notes?.trim()) {
+      formData.append("notes", payload.notes.trim());
+    }
+    return apiFetch<SingleMedicalRecordResponse>("/api/records", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  mine: () =>
+    apiFetch<MedicalRecordsResponse>("/api/records/mine", {
+      method: "GET",
+    }),
+
+  forPatient: (patientId: string) =>
+    apiFetch<MedicalRecordsResponse>(
+      `/api/records/patient/${encodeURIComponent(patientId)}`,
+      {
+        method: "GET",
+      }
+    ),
+
+  remove: (id: string) =>
+    apiFetch<{ status: "ok"; id: string; message: string }>(
+      `/api/records/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      }
+    ),
 };
 
 export const aiApi = {

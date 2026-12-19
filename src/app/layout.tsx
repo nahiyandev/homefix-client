@@ -5,6 +5,7 @@ import { DashboardRouteGuard } from "@/components/auth/DashboardRouteGuard";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import "./globals.css";
@@ -52,15 +53,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider>
-          <AuthProvider>
-            <WishlistProvider>
-              <DashboardRouteGuard />
-              <Navbar />
-              <div className="flex flex-1 flex-col">{children}</div>
-              <Footer />
-              <Toaster richColors position="top-right" />
-            </WishlistProvider>
-          </AuthProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <WishlistProvider>
+                <DashboardRouteGuard />
+                <Navbar />
+                <div className="flex flex-1 flex-col">{children}</div>
+                <Footer />
+                <Toaster richColors position="top-right" />
+              </WishlistProvider>
+            </AuthProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>
