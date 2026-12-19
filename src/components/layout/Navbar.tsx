@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
   ChevronDown,
-  HeartPulse,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -77,7 +77,14 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
-            <HeartPulse className="size-5" />
+            <Image
+              src="/safecare-logo-white.png"
+              alt="SafeCare logo"
+              width={22}
+              height={22}
+              className="size-5.5 object-contain"
+              priority
+            />
           </span>
           <span className="text-lg font-bold tracking-tight text-slate-900">
             Safe<span className="text-teal-600">Care</span>

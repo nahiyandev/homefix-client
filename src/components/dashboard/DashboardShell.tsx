@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,7 +11,6 @@ import {
   CalendarClock,
   CreditCard,
   Heart,
-  HeartPulse,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -152,7 +152,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="border-b border-slate-100 p-5">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <span className="inline-flex size-8 items-center justify-center rounded-lg bg-teal-600 text-white">
-              <HeartPulse className="size-4" />
+              <Image
+                src="/safecare-logo-white.png"
+                alt="SafeCare logo"
+                width={18}
+                height={18}
+                className="size-4.5 object-contain"
+              />
             </span>
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900">
@@ -226,7 +232,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex size-7 items-center justify-center rounded-lg bg-teal-600 text-white">
-              <HeartPulse className="size-4" />
+              <Image
+                src="/safecare-logo-white.png"
+                alt="SafeCare logo"
+                width={16}
+                height={16}
+                className="size-4 object-contain"
+              />
             </span>
             <span className="text-sm font-semibold text-slate-900">
               {ROLE_LABELS[user.role]} Portal

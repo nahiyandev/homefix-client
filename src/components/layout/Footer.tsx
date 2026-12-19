@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { HeartPulse } from "lucide-react";
 
 export function Footer() {
   return (
@@ -9,7 +9,13 @@ export function Footer() {
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span className="inline-flex size-9 items-center justify-center rounded-xl bg-teal-600 text-white">
-                <HeartPulse className="size-5" />
+                <Image
+                  src="/safecare-logo-white.png"
+                  alt="SafeCare logo"
+                  width={22}
+                  height={22}
+                  className="size-5.5 object-contain"
+                />
               </span>
               <span className="text-lg font-bold tracking-tight text-white">
                 Safe<span className="text-teal-400">Care</span>
