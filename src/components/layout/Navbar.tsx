@@ -134,12 +134,12 @@ export function Navbar() {
             title={
               theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
             }
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/40"
+            className="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-slate-600 transition-colors hover:text-teal-600 dark:text-amber-400 dark:hover:text-amber-300"
           >
             {theme === "dark" ? (
-              <Sun className="size-4 text-amber-400" />
+              <Sun className="size-4.5" />
             ) : (
-              <Moon className="size-4 text-slate-600" />
+              <Moon className="size-4.5" />
             )}
           </button>
 
@@ -152,15 +152,17 @@ export function Navbar() {
                 onClick={() => setDropdownOpen((open) => !open)}
                 aria-expanded={dropdownOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-3 text-left transition-colors hover:border-teal-300 hover:bg-teal-50/40"
+                className="safecare-user-chip flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3 text-left"
               >
-                <DoctorAvatar
-                  name={user.name}
-                  src={user.profileImage}
-                  size="sm"
-                />
+                <span className="safecare-avatar-rise inline-flex shrink-0">
+                  <DoctorAvatar
+                    name={user.name}
+                    src={user.profileImage}
+                    size="sm"
+                  />
+                </span>
                 <div className="flex items-center gap-2">
-                  <span className="max-w-32.5 truncate text-sm font-medium text-slate-800">
+                  <span className="safecare-name-rise inline-block max-w-32.5 truncate text-sm font-medium text-slate-800">
                     {user.name}
                   </span>
                   <span
@@ -257,12 +259,15 @@ export function Navbar() {
             aria-label={
               theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
             }
-            className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            title={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-slate-600 transition-colors hover:text-teal-600 dark:text-amber-400 dark:hover:text-amber-300"
           >
             {theme === "dark" ? (
-              <Sun className="size-4 text-amber-400" />
+              <Sun className="size-4.5" />
             ) : (
-              <Moon className="size-4 text-slate-600" />
+              <Moon className="size-4.5" />
             )}
           </button>
           <button
