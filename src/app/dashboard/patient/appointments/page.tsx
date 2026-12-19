@@ -31,7 +31,12 @@ import {
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
-import { GatewaySelector } from "@/components/payments/GatewaySelector";
+import {
+  GatewaySelector,
+  isValidMfsSenderNumber,
+  MfsPaymentFields,
+  usePublicPaymentSettings,
+} from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,6 +75,9 @@ export default function PatientAppointmentsPage() {
   const [payPickerId, setPayPickerId] = useState<string | null>(null);
   const [selectedGateway, setSelectedGateway] =
     useState<PaymentGateway>("stripe");
+  const [mfsTrxId, setMfsTrxId] = useState("");
+  const [mfsSenderNumber, setMfsSenderNumber] = useState("");
+  const { settings: paymentSettings } = usePublicPaymentSettings();
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<
     string | null
   >(null);
@@ -164,6 +172,63 @@ export default function PatientAppointmentsPage() {
     appointmentId: string,
     gateway: PaymentGateway
   ) => {
+    if (gateway === "bkash" || gateway === "nagad") {
+      const cleanedTrx = mfsTrxId.trim();
+      const cleanedSender = mfsSenderNumber.replace(/[\s-]/g, "").trim();
+      if (cleanedTrx.length < 4) {
+        toast.error("Please enter a valid Transaction ID (TrxID).");
+        return;
+      }
+      if (!isValidMfsSenderNumber(cleanedSender)) {
+        toast.error(
+          "Please enter your 11-digit bKash/Nagad number (01XXXXXXXXX)."
+        );
+        return;
+      }
+
+      setPayingId(appointmentId);
+      try {
+        const res = await paymentApi.initiateMfs({
+          appointmentId,
+          gateway,
+          trxId: cleanedTrx,
+          senderNumber: cleanedSender,
+        });
+        setAppointments((prev) =>
+          prev.map((item) =>
+            item.id === appointmentId
+              ? {
+                  ...item,
+                  latestMfsPayment: {
+                    id: res.transaction.id,
+                    gateway,
+                    mfsTransactionId: res.transaction.mfsTransactionId,
+                    mfsSenderNumber: res.transaction.mfsSenderNumber,
+                    mfsStatus: "pending",
+                    createdAt: res.transaction.createdAt,
+                  },
+                }
+              : item
+          )
+        );
+        setPayPickerId(null);
+        setMfsTrxId("");
+        setMfsSenderNumber("");
+        toast.success(
+          "আপনার পেমেন্ট যাচাইয়ের জন্য পাঠানো হয়েছে। যাচাই হলে appointment Confirm হবে।"
+        );
+      } catch (error) {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : "Failed to submit mobile banking payment."
+        );
+      } finally {
+        setPayingId(null);
+      }
+      return;
+    }
+
     setPayingId(appointmentId);
     try {
       const payment = await paymentApi.initiate(appointmentId, gateway);
@@ -237,11 +302,12 @@ export default function PatientAppointmentsPage() {
 
   const renderPayDrawer = (appointment: Appointment) => {
     const isPaying = payingId === appointment.id;
+    const isMfs = selectedGateway === "bkash" || selectedGateway === "nagad";
     return (
       <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label className="text-xs font-semibold text-slate-900">
-            Choose payment gateway for ৳
+            Choose payment method for ৳
             {appointment.consultationFee.toLocaleString()}
           </Label>
           <button
@@ -257,7 +323,26 @@ export default function PatientAppointmentsPage() {
           onChange={setSelectedGateway}
           disabled={isPaying}
           compact
+          bkashNumber={paymentSettings.bkashNumber}
+          nagadNumber={paymentSettings.nagadNumber}
         />
+        {isMfs ? (
+          <MfsPaymentFields
+            gateway={selectedGateway}
+            amount={appointment.consultationFee}
+            receivingNumber={
+              selectedGateway === "bkash"
+                ? paymentSettings.bkashNumber || ""
+                : paymentSettings.nagadNumber || ""
+            }
+            trxId={mfsTrxId}
+            senderNumber={mfsSenderNumber}
+            onTrxIdChange={setMfsTrxId}
+            onSenderNumberChange={setMfsSenderNumber}
+            disabled={isPaying}
+            idPrefix={`appt-mfs-${appointment.id}`}
+          />
+        ) : null}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
@@ -278,13 +363,16 @@ export default function PatientAppointmentsPage() {
             {isPaying ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                Redirecting...
+                {isMfs ? "Submitting..." : "Redirecting..."}
               </>
             ) : (
               <>
                 <CreditCard className="size-3.5" />
-                Pay with{" "}
-                {selectedGateway === "stripe" ? "Stripe" : "SSLCommerz"}
+                {selectedGateway === "bkash"
+                  ? "Submit bKash TrxID"
+                  : selectedGateway === "nagad"
+                    ? "Submit Nagad TrxID"
+                    : "Pay with Stripe"}
               </>
             )}
           </Button>
@@ -375,10 +463,17 @@ export default function PatientAppointmentsPage() {
       appointment.status === "Confirmed" &&
       appointment.consultationMode === "Online";
     const canJoin = isOnlineConfirmed && Boolean(appointment.meetingLink);
+    const isMfsPending =
+      appointment.paymentStatus !== "Paid" &&
+      appointment.latestMfsPayment?.mfsStatus === "pending";
+    const isMfsRejected =
+      appointment.paymentStatus !== "Paid" &&
+      appointment.latestMfsPayment?.mfsStatus === "rejected";
     const canPay =
       (appointment.status === "Pending" ||
         appointment.status === "Confirmed") &&
-      appointment.paymentStatus !== "Paid";
+      appointment.paymentStatus !== "Paid" &&
+      !isMfsPending;
     const canDownloadInvoice = appointment.paymentStatus === "Paid";
     const canLeaveReview =
       appointment.status === "Completed" && !appointment.hasReviewed;
@@ -424,6 +519,8 @@ export default function PatientAppointmentsPage() {
             onClick={() => {
               setReviewingId(null);
               setSelectedGateway("stripe");
+              setMfsTrxId("");
+              setMfsSenderNumber("");
               setPayPickerId((prev) =>
                 prev === appointment.id ? null : appointment.id
               );
@@ -435,7 +532,11 @@ export default function PatientAppointmentsPage() {
             ) : (
               <CreditCard className="size-3.5" />
             )}
-            {isPayOpen ? "Close" : "Pay Now"}
+            {isPayOpen
+              ? "Close"
+              : isMfsRejected
+                ? "Submit New TrxID"
+                : "Pay Now"}
           </Button>
         ) : null}
 
@@ -765,8 +866,35 @@ export default function PatientAppointmentsPage() {
                           </td>
 
                           {/* Payment */}
-                          <td className="whitespace-nowrap px-4 py-4 align-top">
-                            <PaymentStatusBadge status={appt.paymentStatus} />
+                          <td className="px-4 py-4 align-top">
+                            <div className="flex flex-col items-start gap-1">
+                              {appt.paymentStatus !== "Paid" &&
+                              appt.latestMfsPayment?.mfsStatus === "pending" ? (
+                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                  Payment Verification Pending
+                                </span>
+                              ) : (
+                                <PaymentStatusBadge
+                                  status={appt.paymentStatus}
+                                />
+                              )}
+                              {appt.paymentStatus !== "Paid" &&
+                              appt.latestMfsPayment?.mfsStatus === "pending" &&
+                              appt.latestMfsPayment.mfsTransactionId ? (
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  TrxID:{" "}
+                                  {appt.latestMfsPayment.mfsTransactionId}
+                                </span>
+                              ) : null}
+                              {appt.paymentStatus !== "Paid" &&
+                              appt.latestMfsPayment?.mfsStatus === "rejected" ? (
+                                <span className="max-w-44 text-[11px] font-medium text-rose-600">
+                                  Rejected:{" "}
+                                  {appt.latestMfsPayment.mfsRejectReason ||
+                                    "Invalid TrxID"}
+                                </span>
+                              ) : null}
+                            </div>
                           </td>
 
                           {/* Status */}
@@ -885,9 +1013,17 @@ export default function PatientAppointmentsPage() {
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       <AppointmentStatusBadge status={appt.status} />
-                      <PaymentStatusBadge status={appt.paymentStatus} />
+                      {appt.paymentStatus !== "Paid" &&
+                      appt.latestMfsPayment?.mfsStatus === "pending" ? (
+                        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                          Payment Verification Pending
+                        </span>
+                      ) : (
+                        <PaymentStatusBadge status={appt.paymentStatus} />
+                      )}
                       {appt.status === "Pending" &&
-                      appt.paymentStatus !== "Paid" ? (
+                      appt.paymentStatus !== "Paid" &&
+                      appt.latestMfsPayment?.mfsStatus !== "pending" ? (
                         <HoldCountdownBadge
                           holdExpiresAt={appt.holdExpiresAt}
                         />
@@ -899,6 +1035,15 @@ export default function PatientAppointmentsPage() {
                         </span>
                       ) : null}
                     </div>
+
+                    {appt.paymentStatus !== "Paid" &&
+                    appt.latestMfsPayment?.mfsStatus === "rejected" ? (
+                      <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                        Payment rejected:{" "}
+                        {appt.latestMfsPayment.mfsRejectReason ||
+                          "Please submit a valid TrxID."}
+                      </p>
+                    ) : null}
 
                     {isOnlineConfirmed && !appt.meetingLink ? (
                       <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">

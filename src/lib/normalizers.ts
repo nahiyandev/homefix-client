@@ -8,8 +8,11 @@ import type {
   AppointmentStatus,
   Doctor,
   DoctorAppointment,
+  LatestMfsPayment,
   MedicineItem,
+  MfsStatus,
   PaginationMeta,
+  PaymentGateway,
   Prescription,
   Transaction,
   TransactionStatus,
@@ -33,6 +36,21 @@ const VALID_TRANSACTION_STATUSES = new Set<TransactionStatus>([
   "Paid",
   "Unpaid",
   "Failed",
+  "Pending Verification",
+  "Rejected",
+]);
+
+const VALID_GATEWAYS = new Set<PaymentGateway>([
+  "stripe",
+  "sslcommerz",
+  "bkash",
+  "nagad",
+]);
+
+const VALID_MFS_STATUSES = new Set<MfsStatus>([
+  "pending",
+  "verified",
+  "rejected",
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
@@ -219,6 +237,27 @@ const normalizePrescription = (raw: unknown): Prescription | null => {
   };
 };
 
+const normalizeLatestMfsPayment = (raw: unknown): LatestMfsPayment | undefined => {
+  if (!isRecord(raw)) return undefined;
+  const id = readNonEmptyString(raw.id);
+  const gateway = raw.gateway;
+  if (!id || (gateway !== "bkash" && gateway !== "nagad")) return undefined;
+  const mfsStatus =
+    typeof raw.mfsStatus === "string" &&
+    VALID_MFS_STATUSES.has(raw.mfsStatus as MfsStatus)
+      ? (raw.mfsStatus as MfsStatus)
+      : undefined;
+  return {
+    id,
+    gateway,
+    mfsTransactionId: readOptionalString(raw.mfsTransactionId),
+    mfsSenderNumber: readOptionalString(raw.mfsSenderNumber),
+    mfsStatus,
+    mfsRejectReason: readOptionalString(raw.mfsRejectReason),
+    createdAt: readOptionalString(raw.createdAt) ?? new Date(0).toISOString(),
+  };
+};
+
 export const normalizeAppointment = (raw: unknown): Appointment | null => {
   if (!isRecord(raw)) return null;
 
@@ -262,6 +301,7 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
     holdExpiresAt: readOptionalString(raw.holdExpiresAt),
     hasReviewed:
       typeof raw.hasReviewed === "boolean" ? raw.hasReviewed : undefined,
+    latestMfsPayment: normalizeLatestMfsPayment(raw.latestMfsPayment),
     createdAt: readOptionalString(raw.createdAt) ?? date,
   };
 };
@@ -428,13 +468,30 @@ export const normalizeTransaction = (raw: unknown): Transaction | null => {
     return null;
   }
 
+  const gateway =
+    typeof raw.gateway === "string" &&
+    VALID_GATEWAYS.has(raw.gateway as PaymentGateway)
+      ? (raw.gateway as PaymentGateway)
+      : undefined;
+  const mfsStatus =
+    typeof raw.mfsStatus === "string" &&
+    VALID_MFS_STATUSES.has(raw.mfsStatus as MfsStatus)
+      ? (raw.mfsStatus as MfsStatus)
+      : undefined;
+
   return {
     id,
     appointment: readOptionalString(raw.appointment),
     amount,
-    method: readOptionalString(raw.method) ?? "SSLCommerz",
+    method: readOptionalString(raw.method) ?? "Stripe",
+    gateway,
     transactionId,
     cardLast4: readOptionalString(raw.cardLast4),
+    mfsTransactionId: readOptionalString(raw.mfsTransactionId),
+    mfsSenderNumber: readOptionalString(raw.mfsSenderNumber),
+    mfsStatus,
+    mfsVerifiedAt: readOptionalString(raw.mfsVerifiedAt),
+    mfsRejectReason: readOptionalString(raw.mfsRejectReason),
     status,
     date,
     createdAt: readOptionalString(raw.createdAt) ?? date,

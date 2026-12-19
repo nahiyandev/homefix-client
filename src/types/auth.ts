@@ -191,6 +191,19 @@ export interface AppointmentDoctorSummary {
   isVerified: boolean;
 }
 
+export type MfsGateway = "bkash" | "nagad";
+export type MfsStatus = "pending" | "verified" | "rejected";
+
+export interface LatestMfsPayment {
+  id: string;
+  gateway: MfsGateway;
+  mfsTransactionId?: string;
+  mfsSenderNumber?: string;
+  mfsStatus?: MfsStatus;
+  mfsRejectReason?: string;
+  createdAt: string;
+}
+
 export interface Appointment {
   id: string;
   patient: string;
@@ -209,6 +222,7 @@ export interface Appointment {
   consultationFee: number;
   holdExpiresAt?: string;
   hasReviewed?: boolean;
+  latestMfsPayment?: LatestMfsPayment;
   createdAt: string;
 }
 
@@ -245,7 +259,19 @@ export interface CreateAppointmentResponse {
   consultationFee: number;
 }
 
-export type PaymentGateway = "sslcommerz" | "stripe";
+export type PaymentGateway = "sslcommerz" | "stripe" | "bkash" | "nagad";
+
+export interface InitiateMfsPaymentPayload {
+  appointmentId: string;
+  gateway: MfsGateway;
+  trxId: string;
+  senderNumber: string;
+}
+
+export interface VerifyMfsPaymentPayload {
+  action: "approve" | "reject";
+  reason?: string;
+}
 
 export interface InitiatePaymentResponse {
   status: "ok";
@@ -262,15 +288,26 @@ export interface SingleAppointmentResponse {
   appointment: Appointment;
 }
 
-export type TransactionStatus = "Paid" | "Unpaid" | "Failed";
+export type TransactionStatus =
+  | "Paid"
+  | "Unpaid"
+  | "Failed"
+  | "Pending Verification"
+  | "Rejected";
 
 export interface Transaction {
   id: string;
   appointment?: string;
   amount: number;
   method: string;
+  gateway?: PaymentGateway;
   transactionId: string;
   cardLast4?: string;
+  mfsTransactionId?: string;
+  mfsSenderNumber?: string;
+  mfsStatus?: MfsStatus;
+  mfsVerifiedAt?: string;
+  mfsRejectReason?: string;
   status: TransactionStatus;
   date: string;
   createdAt: string;
@@ -280,7 +317,22 @@ export interface SiteSettings {
   officeAddress: string;
   officePhone: string;
   officeEmail: string;
+  bkashNumber?: string;
+  nagadNumber?: string;
   updatedAt?: string;
+}
+
+export interface PublicSiteSettings {
+  officeAddress?: string;
+  officePhone?: string;
+  officeEmail?: string;
+  bkashNumber?: string;
+  nagadNumber?: string;
+}
+
+export interface PublicSiteSettingsResponse {
+  status: "ok";
+  settings: PublicSiteSettings;
 }
 
 export interface SiteSettingsResponse {
@@ -292,6 +344,8 @@ export interface UpdateSiteSettingsPayload {
   officeAddress?: string;
   officePhone?: string;
   officeEmail?: string;
+  bkashNumber?: string;
+  nagadNumber?: string;
 }
 
 export interface TransactionsResponse {
@@ -489,7 +543,13 @@ export interface AdminTransaction {
   patientName: string;
   amount: number;
   method: string;
+  gateway?: PaymentGateway;
   transactionId: string;
+  mfsTransactionId?: string;
+  mfsSenderNumber?: string;
+  mfsStatus?: MfsStatus;
+  mfsVerifiedAt?: string;
+  mfsRejectReason?: string;
   status: TransactionStatus;
   date: string;
   createdAt: string;

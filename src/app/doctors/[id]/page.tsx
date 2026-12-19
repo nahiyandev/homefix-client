@@ -27,7 +27,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
-import { GatewaySelector } from "@/components/payments/GatewaySelector";
+import {
+  GatewaySelector,
+  isValidMfsSenderNumber,
+  MfsPaymentFields,
+  usePublicPaymentSettings,
+} from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -85,7 +90,10 @@ export default function DoctorProfilePage() {
     reason?: string;
   }>({});
   const [gateway, setGateway] = useState<PaymentGateway>("stripe");
+  const [mfsTrxId, setMfsTrxId] = useState("");
+  const [mfsSenderNumber, setMfsSenderNumber] = useState("");
   const [submittingBooking, setSubmittingBooking] = useState(false);
+  const { settings: paymentSettings } = usePublicPaymentSettings();
 
   const loadSlotsForDate = useCallback(
     async (dateStr: string) => {
@@ -229,6 +237,23 @@ export default function DoctorProfilePage() {
       return;
     }
 
+    const isMfsGateway = gateway === "bkash" || gateway === "nagad";
+    const cleanedTrxId = mfsTrxId.trim();
+    const cleanedSender = mfsSenderNumber.replace(/[\s-]/g, "").trim();
+
+    if (isMfsGateway) {
+      if (cleanedTrxId.length < 4) {
+        toast.error("Please enter a valid Transaction ID (TrxID).");
+        return;
+      }
+      if (!isValidMfsSenderNumber(cleanedSender)) {
+        toast.error(
+          "Please enter your 11-digit bKash/Nagad number (01XXXXXXXXX)."
+        );
+        return;
+      }
+    }
+
     setFormErrors({});
     setSubmittingBooking(true);
     try {
@@ -243,11 +268,32 @@ export default function DoctorProfilePage() {
           : {}),
       });
 
-      toast.success(
-        gateway === "stripe"
-          ? "Slot reserved! Redirecting to Stripe Checkout..."
-          : "Slot reserved! Redirecting to SSLCommerz checkout..."
-      );
+      if (isMfsGateway) {
+        try {
+          await paymentApi.initiateMfs({
+            appointmentId: booking.appointment.id,
+            gateway,
+            trxId: cleanedTrxId,
+            senderNumber: cleanedSender,
+          });
+          toast.success(
+            "আপনার পেমেন্ট যাচাইয়ের জন্য পাঠানো হয়েছে। যাচাই হলে appointment Confirm হবে।"
+          );
+          router.push("/dashboard/patient/appointments");
+          return;
+        } catch (mfsError) {
+          toast.error(
+            mfsError instanceof ApiError
+              ? mfsError.message
+              : "Slot reserved, but failed to submit TrxID. Please retry from My Appointments."
+          );
+          await loadSlotsForDate(selectedDate);
+          setSubmittingBooking(false);
+          return;
+        }
+      }
+
+      toast.success("Slot reserved! Redirecting to Stripe Checkout...");
 
       try {
         const payment = await paymentApi.initiate(
@@ -864,15 +910,36 @@ export default function DoctorProfilePage() {
                       </div>
 
                       {/* Step 3: Payment Gateway & Confirm */}
-                      <div className="space-y-2 border-t border-slate-100 pt-4">
+                      <div className="space-y-3 border-t border-slate-100 pt-4">
                         <Label className="text-xs font-semibold text-slate-700">
-                          3. Choose Payment Gateway
+                          3. Choose Payment Method
                         </Label>
                         <GatewaySelector
                           value={gateway}
                           onChange={setGateway}
                           disabled={submittingBooking}
+                          bkashNumber={paymentSettings.bkashNumber}
+                          nagadNumber={paymentSettings.nagadNumber}
                         />
+
+                        {(gateway === "bkash" || gateway === "nagad") &&
+                        selectedSlot ? (
+                          <MfsPaymentFields
+                            gateway={gateway}
+                            amount={selectedSlot.fee}
+                            receivingNumber={
+                              gateway === "bkash"
+                                ? paymentSettings.bkashNumber || ""
+                                : paymentSettings.nagadNumber || ""
+                            }
+                            trxId={mfsTrxId}
+                            senderNumber={mfsSenderNumber}
+                            onTrxIdChange={setMfsTrxId}
+                            onSenderNumberChange={setMfsSenderNumber}
+                            disabled={submittingBooking}
+                            idPrefix="detail-mfs"
+                          />
+                        ) : null}
                       </div>
 
                       <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
@@ -885,9 +952,11 @@ export default function DoctorProfilePage() {
                               </p>
                               <p className="mt-0.5 text-slate-600">
                                 Pay via{" "}
-                                {gateway === "stripe"
-                                  ? "Stripe (Test mode)"
-                                  : "SSLCommerz"}
+                                {gateway === "bkash"
+                                  ? "bKash (Manual TrxID Verification)"
+                                  : gateway === "nagad"
+                                    ? "Nagad (Manual TrxID Verification)"
+                                    : "Stripe (Card)"}
                               </p>
                             </div>
                             <span className="text-lg font-bold text-teal-800">
@@ -916,7 +985,9 @@ export default function DoctorProfilePage() {
                           ) : (
                             <>
                               <CreditCard className="size-4" />
-                              Confirm &amp; Pay
+                              {gateway === "bkash" || gateway === "nagad"
+                                ? `Submit ${gateway === "bkash" ? "bKash" : "Nagad"} Payment`
+                                : "Confirm & Pay"}
                             </>
                           )}
                         </Button>

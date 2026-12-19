@@ -34,6 +34,7 @@ import type {
   DoctorReviewsResponse,
   DoctorsResponse,
   FeaturedDoctorsResponse,
+  InitiateMfsPaymentPayload,
   InitiatePaymentResponse,
   LoginPayload,
   MedicineItem,
@@ -47,6 +48,7 @@ import type {
   ProfileUpdatePayload,
   PublicAnalyticsResponse,
   PublicReviewsResponse,
+  PublicSiteSettingsResponse,
   RegisterPayload,
   SingleAppointmentResponse,
   SingleDepartmentResponse,
@@ -56,9 +58,11 @@ import type {
   SiteSettingsResponse,
   SlotPayload,
   SlotsResponse,
+  Transaction,
   TransactionsResponse,
   UpdateSiteSettingsPayload,
   UserRole,
+  VerifyMfsPaymentPayload,
   WishlistResponse,
 } from "@/types/auth";
 
@@ -370,6 +374,25 @@ export const paymentApi = {
       body: JSON.stringify({ appointmentId, gateway }),
     }),
 
+  initiateMfs: (payload: InitiateMfsPaymentPayload) =>
+    apiFetch<{ status: "ok"; transaction: Transaction }>(
+      "/api/payments/mfs/initiate",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  verifyMfs: (transactionId: string, payload: VerifyMfsPaymentPayload) =>
+    apiFetch<{
+      status: "ok";
+      transaction: Transaction;
+      appointment: { id: string; status: string; paymentStatus: string };
+    }>(`/api/payments/mfs/${encodeURIComponent(transactionId)}/verify`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   downloadInvoice: async (appointmentId: string): Promise<void> => {
     const token = getStoredToken();
     const headers = new Headers();
@@ -587,12 +610,16 @@ export const adminApi = {
 
   transactions: async (params?: {
     status?: string;
+    gateway?: string;
     page?: number;
     pageSize?: number;
   }): Promise<AdminTransactionsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
+    }
+    if (params?.gateway && params.gateway !== "all") {
+      query.set("gateway", params.gateway);
     }
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
@@ -764,6 +791,13 @@ export const reviewApi = {
 export const analyticsApi = {
   public: () =>
     apiFetch<PublicAnalyticsResponse>("/api/analytics/public", {
+      method: "GET",
+    }),
+};
+
+export const settingsApi = {
+  public: () =>
+    apiFetch<PublicSiteSettingsResponse>("/api/settings/public", {
       method: "GET",
     }),
 };

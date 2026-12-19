@@ -307,6 +307,36 @@ html.dark .bg-indigo-50 {
 html.dark .text-indigo-700 {
   color: #a5b4fc;
 }
+html.dark .bg-pink-50,
+html.dark .bg-pink-50\/50,
+html.dark .bg-pink-50\/70 {
+  background-color: rgba(236, 72, 153, 0.16);
+}
+html.dark .bg-pink-100 {
+  background-color: rgba(236, 72, 153, 0.24);
+}
+html.dark .border-pink-200 {
+  border-color: rgba(244, 114, 182, 0.34);
+}
+html.dark .text-pink-800,
+html.dark .text-pink-700 {
+  color: #f9a8d4;
+}
+html.dark .bg-orange-50,
+html.dark .bg-orange-50\/50,
+html.dark .bg-orange-50\/70 {
+  background-color: rgba(249, 115, 22, 0.16);
+}
+html.dark .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.24);
+}
+html.dark .border-orange-200 {
+  border-color: rgba(251, 146, 60, 0.34);
+}
+html.dark .text-orange-800,
+html.dark .text-orange-700 {
+  color: #fdba74;
+}
 
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-50\/70:hover {

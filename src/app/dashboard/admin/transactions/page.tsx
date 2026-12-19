@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Receipt,
+  Smartphone,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   formatDate,
@@ -10,14 +18,24 @@ import {
 import { formatPaymentMethodLabel } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ApiError, adminApi } from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { ApiError, adminApi, paymentApi } from "@/lib/api";
 import type { AdminTransaction } from "@/types/auth";
 
 const STATUS_TABS = [
-  { key: "all", label: "All" },
+  { key: "all", label: "All Statuses" },
+  { key: "pending", label: "Pending Verification" },
   { key: "paid", label: "Paid" },
+  { key: "rejected", label: "Rejected" },
   { key: "unpaid", label: "Unpaid" },
   { key: "failed", label: "Failed" },
+] as const;
+
+const GATEWAY_TABS = [
+  { key: "all", label: "All Gateways" },
+  { key: "stripe", label: "Stripe" },
+  { key: "bkash", label: "bKash" },
+  { key: "nagad", label: "Nagad" },
 ] as const;
 
 const PAGE_LIMIT = 10;
@@ -25,11 +43,16 @@ const PAGE_LIMIT = 10;
 export default function AdminTransactionsPage() {
   const [transactions, setTransactions] = useState<AdminTransaction[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [gatewayFilter, setGatewayFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -39,6 +62,7 @@ export default function AdminTransactionsPage() {
       try {
         const res = await adminApi.transactions({
           status: statusFilter,
+          gateway: gatewayFilter,
           page,
           pageSize: PAGE_LIMIT,
         });
@@ -68,38 +92,119 @@ export default function AdminTransactionsPage() {
     return () => {
       active = false;
     };
-  }, [page, statusFilter]);
+  }, [page, statusFilter, gatewayFilter]);
+
+  const handleVerifyMfs = async (
+    tx: AdminTransaction,
+    action: "approve" | "reject",
+    reason?: string
+  ) => {
+    if (action === "reject" && !reason?.trim()) {
+      toast.error("Please enter a reason before rejecting this payment.");
+      return;
+    }
+
+    setVerifyingId(tx.id);
+    try {
+      const res = await paymentApi.verifyMfs(tx.id, {
+        action,
+        ...(reason?.trim() ? { reason: reason.trim() } : {}),
+      });
+
+      setTransactions((prev) =>
+        prev.map((item) =>
+          item.id === tx.id
+            ? {
+                ...item,
+                status: res.transaction.status,
+                mfsStatus: res.transaction.mfsStatus,
+                mfsVerifiedAt: res.transaction.mfsVerifiedAt,
+                mfsRejectReason: res.transaction.mfsRejectReason,
+              }
+            : item
+        )
+      );
+      setRejectingId(null);
+      setRejectReason("");
+      toast.success(
+        action === "approve"
+          ? `${formatPaymentMethodLabel(tx.method)} payment verified and appointment confirmed.`
+          : `${formatPaymentMethodLabel(tx.method)} payment rejected.`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to verify mobile banking payment."
+      );
+    } finally {
+      setVerifyingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Financial Audit
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Transaction Audit
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Platform-wide payment records across all patients and consultations.
-          </p>
+      <div className="rounded-2xl border border-amber-200 bg-linear-to-r from-amber-50 via-white to-amber-50/60 p-5 shadow-xs sm:p-6">
+        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
+          Financial Audit
+        </span>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Transaction Audit &amp; MFS Verification
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Review platform-wide Stripe payments and verify manual bKash / Nagad
+          TrxID submissions.
+        </p>
+      </div>
+
+      {/* Filters */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">Gateway:</span>
+          {GATEWAY_TABS.map((tab) => {
+            const active = gatewayFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setGatewayFilter(tab.key);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-amber-600 text-white shadow-2xs"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-800"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {STATUS_TABS.map((tab) => (
-            <Button
-              key={tab.key}
-              type="button"
-              size="sm"
-              variant={statusFilter === tab.key ? "default" : "outline"}
-              onClick={() => {
-                setStatusFilter(tab.key);
-                setPage(1);
-              }}
-            >
-              {tab.label}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <span className="text-xs font-semibold text-slate-500">Status:</span>
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -117,15 +222,15 @@ export default function AdminTransactionsPage() {
       ) : transactions.length === 0 ? (
         <Card className="border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <span className="inline-flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-600">
+            <span className="inline-flex size-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
               <Receipt className="size-6" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
-              No transactions yet
+              No matching transactions
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              No transactions yet — payment records will appear here after the
-              first booking.
+              Payment records matching the selected gateway and status filter
+              will appear here.
             </p>
           </CardContent>
         </Card>
@@ -135,44 +240,175 @@ export default function AdminTransactionsPage() {
             {total} {total === 1 ? "transaction" : "transactions"} recorded
           </p>
 
-          <Card className="overflow-hidden border-slate-200 bg-white shadow-xs">
+          <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-5 py-3.5 font-semibold">Date</th>
-                    <th className="px-5 py-3.5 font-semibold">
-                      Transaction ID
+                    <th className="px-4 py-3.5 font-semibold">Date</th>
+                    <th className="px-4 py-3.5 font-semibold">Patient</th>
+                    <th className="px-4 py-3.5 font-semibold">Gateway</th>
+                    <th className="px-4 py-3.5 font-semibold">
+                      TrxID &amp; Sender
                     </th>
-                    <th className="px-5 py-3.5 font-semibold">Patient</th>
-                    <th className="px-5 py-3.5 font-semibold">Method</th>
-                    <th className="px-5 py-3.5 font-semibold">Amount</th>
-                    <th className="px-5 py-3.5 font-semibold">Status</th>
+                    <th className="px-4 py-3.5 font-semibold">Amount</th>
+                    <th className="px-4 py-3.5 font-semibold">Status</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">
+                      Verify
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-700">
-                        {formatDate(tx.date)}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-800">
-                        {tx.transactionId}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-900">
-                        {tx.patientName}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                        {formatPaymentMethodLabel(tx.method)}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
-                        ৳{tx.amount.toLocaleString()}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <PaymentStatusBadge status={tx.status} />
-                      </td>
-                    </tr>
-                  ))}
+                  {transactions.map((tx) => {
+                    const isMfs =
+                      tx.gateway === "bkash" || tx.gateway === "nagad";
+                    const isPendingMfs = isMfs && tx.mfsStatus === "pending";
+                    const isBusy = verifyingId === tx.id;
+                    const isRejecting = rejectingId === tx.id;
+
+                    return (
+                      <Fragment key={tx.id}>
+                        <tr className="hover:bg-amber-50/40">
+                          <td className="whitespace-nowrap px-4 py-4 align-top text-xs text-slate-700">
+                            {formatDate(tx.date)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 align-top font-semibold text-slate-900">
+                            {tx.patientName}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 align-top">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                tx.gateway === "bkash"
+                                  ? "border-pink-200 bg-pink-50 text-pink-700"
+                                  : tx.gateway === "nagad"
+                                    ? "border-orange-200 bg-orange-50 text-orange-700"
+                                    : "border-indigo-200 bg-indigo-50 text-indigo-700"
+                              }`}
+                            >
+                              {isMfs ? <Smartphone className="size-3" /> : null}
+                              {formatPaymentMethodLabel(
+                                tx.gateway || tx.method
+                              )}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 align-top">
+                            <p className="font-mono text-xs font-semibold text-slate-900">
+                              {tx.mfsTransactionId || tx.transactionId}
+                            </p>
+                            {tx.mfsSenderNumber ? (
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                From: {tx.mfsSenderNumber}
+                              </p>
+                            ) : null}
+                            {tx.mfsRejectReason ? (
+                              <p className="mt-1 text-[11px] font-medium text-rose-600">
+                                Reason: {tx.mfsRejectReason}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 align-top font-bold text-slate-900 tabular-nums">
+                            ৳{tx.amount.toLocaleString()}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 align-top">
+                            <PaymentStatusBadge status={tx.status} />
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 align-top text-right">
+                            {isPendingMfs ? (
+                              <div className="flex items-center justify-end gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleVerifyMfs(tx, "approve")
+                                  }
+                                  className="h-8 gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs text-white hover:bg-emerald-700"
+                                >
+                                  {isBusy ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 className="size-3.5" />
+                                  )}
+                                  Approve
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    if (isRejecting) {
+                                      setRejectingId(null);
+                                      setRejectReason("");
+                                    } else {
+                                      setRejectingId(tx.id);
+                                      setRejectReason("");
+                                    }
+                                  }}
+                                  className="h-8 gap-1 rounded-lg border-rose-200 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                >
+                                  <XCircle className="size-3.5" />
+                                  Reject
+                                </Button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                &mdash;
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {isPendingMfs && isRejecting ? (
+                          <tr className="bg-rose-50/50">
+                            <td colSpan={7} className="px-4 py-3">
+                              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                <Input
+                                  placeholder="..."
+                                  aria-label="Rejection reason"
+                                  value={rejectReason}
+                                  onChange={(e) =>
+                                    setRejectReason(e.target.value)
+                                  }
+                                  disabled={isBusy}
+                                  className="bg-white"
+                                />
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="destructive"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      void handleVerifyMfs(
+                                        tx,
+                                        "reject",
+                                        rejectReason
+                                      )
+                                    }
+                                  >
+                                    Confirm Reject
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      setRejectingId(null);
+                                      setRejectReason("");
+                                    }}
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
