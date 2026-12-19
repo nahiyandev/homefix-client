@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
+  BriefcaseMedical,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -317,12 +318,18 @@ export default function DoctorProfilePage() {
                           )}
                         </span>
 
-                        {doctor.licenseNumber ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                            <FileBadge className="size-3.5 text-teal-600" />
-                            License: {doctor.licenseNumber}
-                          </span>
-                        ) : null}
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                          <FileBadge className="size-3.5 text-teal-600" />
+                          BMDC: {doctor.licenseNumber || "..."}
+                        </span>
+
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                          <BriefcaseMedical className="size-3.5 text-teal-600" />
+                          Experience:{" "}
+                          {typeof doctor.experienceYears === "number"
+                            ? `${doctor.experienceYears} ${doctor.experienceYears === 1 ? "year" : "years"}`
+                            : "..."}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -380,7 +387,7 @@ export default function DoctorProfilePage() {
                         Primary Clinic
                       </p>
                       <p className="mt-0.5 text-sm font-medium text-slate-900">
-                        {doctor.clinic || "Clinic information not provided"}
+                        {doctor.clinic || "..."}
                       </p>
                     </div>
                   </div>
@@ -392,7 +399,7 @@ export default function DoctorProfilePage() {
                         Location
                       </p>
                       <p className="mt-0.5 text-sm font-medium text-slate-900">
-                        {doctor.location || "Bangladesh"}
+                        {doctor.location || "..."}
                       </p>
                     </div>
                   </div>

@@ -50,9 +50,11 @@ import type {
   SingleDoctorAppointmentResponse,
   SingleDoctorResponse,
   SingleSlotResponse,
+  SiteSettingsResponse,
   SlotPayload,
   SlotsResponse,
   TransactionsResponse,
+  UpdateSiteSettingsPayload,
   UserRole,
   WishlistResponse,
 } from "@/types/auth";
@@ -654,6 +656,17 @@ export const adminApi = {
       pagination: normalizePagination(res?.pagination, data.length),
     };
   },
+
+  getSettings: () =>
+    apiFetch<SiteSettingsResponse>("/api/admin/settings", {
+      method: "GET",
+    }),
+
+  updateSettings: (payload: UpdateSiteSettingsPayload) =>
+    apiFetch<SiteSettingsResponse>("/api/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const aiApi = {

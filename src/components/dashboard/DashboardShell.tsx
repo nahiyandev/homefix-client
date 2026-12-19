@@ -15,6 +15,7 @@ import {
   LogOut,
   Mail,
   Receipt,
+  Settings,
   UserCircle,
   Users,
   Wallet,
@@ -113,6 +114,11 @@ const getNavItemsForRole = (role: UserRole): NavItem[] => {
       label: "Contact Messages",
       href: "/dashboard/admin/contacts",
       icon: Mail,
+    },
+    {
+      label: "Site Settings",
+      href: "/dashboard/admin/settings",
+      icon: Settings,
     },
     { label: "My Profile", href: "/profile", icon: UserCircle },
   ];

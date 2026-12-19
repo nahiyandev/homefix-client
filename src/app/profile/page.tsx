@@ -55,6 +55,11 @@ function ProfileEditor() {
   const [licenseNumber, setLicenseNumber] = useState(
     () => user?.licenseNumber || ""
   );
+  const [experienceYears, setExperienceYears] = useState(() =>
+    typeof user?.experienceYears === "number"
+      ? String(user.experienceYears)
+      : ""
+  );
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,6 +80,11 @@ function ProfileEditor() {
     );
     setLocation(user.location || "");
     setLicenseNumber(user.licenseNumber || "");
+    setExperienceYears(
+      typeof user.experienceYears === "number"
+        ? String(user.experienceYears)
+        : ""
+    );
   }
 
   useEffect(() => {
@@ -170,6 +180,20 @@ function ProfileEditor() {
       }
     }
 
+    let parsedExperience: number | "" | undefined;
+    if (isOperator) {
+      if (experienceYears.trim() === "") {
+        parsedExperience = "";
+      } else {
+        const expNum = Number(experienceYears);
+        if (!Number.isFinite(expNum) || expNum < 0 || expNum > 80) {
+          toast.error("Years of experience must be between 0 and 80.");
+          return;
+        }
+        parsedExperience = Math.floor(expNum);
+      }
+    }
+
     setSaving(true);
     try {
       const response = await userApi.updateProfile({
@@ -185,6 +209,9 @@ function ProfileEditor() {
               licenseNumber: licenseNumber.trim(),
               ...(parsedFee !== undefined
                 ? { consultationFee: parsedFee }
+                : {}),
+              ...(parsedExperience !== undefined
+                ? { experienceYears: parsedExperience }
                 : {}),
             }
           : {}),
@@ -432,18 +459,36 @@ function ProfileEditor() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="profile-license">
-                      Medical License Number
-                    </Label>
-                    <Input
-                      id="profile-license"
-                      type="text"
-                      placeholder="BMDC-A-XXXXX"
-                      value={licenseNumber}
-                      onChange={(e) => setLicenseNumber(e.target.value)}
-                      disabled={saving}
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="profile-license">
+                        BMDC Registration Number
+                      </Label>
+                      <Input
+                        id="profile-license"
+                        type="text"
+                        placeholder="BMDC-A-XXXXX"
+                        value={licenseNumber}
+                        onChange={(e) => setLicenseNumber(e.target.value)}
+                        disabled={saving}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="profile-experience">
+                        Years of Experience
+                      </Label>
+                      <Input
+                        id="profile-experience"
+                        type="number"
+                        min={0}
+                        max={80}
+                        placeholder="e.g. 5"
+                        value={experienceYears}
+                        onChange={(e) => setExperienceYears(e.target.value)}
+                        disabled={saving}
+                      />
+                    </div>
                   </div>
                 </div>
               ) : null}

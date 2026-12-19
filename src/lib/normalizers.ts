@@ -110,6 +110,7 @@ export const normalizeDoctor = (raw: unknown): Doctor | null => {
       ? Math.floor(raw.reviewCount)
       : 0;
   const consultationFee = readFiniteNumber(raw.consultationFee);
+  const experienceYears = readFiniteNumber(raw.experienceYears);
 
   return {
     id,
@@ -121,6 +122,10 @@ export const normalizeDoctor = (raw: unknown): Doctor | null => {
     consultationFee: consultationFee !== null ? consultationFee : undefined,
     location: readOptionalString(raw.location),
     licenseNumber: readOptionalString(raw.licenseNumber),
+    experienceYears:
+      experienceYears !== null && experienceYears >= 0
+        ? Math.floor(experienceYears)
+        : undefined,
     isVerified: Boolean(raw.isVerified),
     averageRating,
     reviewCount,
@@ -404,6 +409,7 @@ export const normalizeTransaction = (raw: unknown): Transaction | null => {
     amount,
     method: readOptionalString(raw.method) ?? "SSLCommerz",
     transactionId,
+    cardLast4: readOptionalString(raw.cardLast4),
     status,
     date,
     createdAt: readOptionalString(raw.createdAt) ?? date,

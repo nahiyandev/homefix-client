@@ -3,8 +3,10 @@
 import Link from "next/link";
 import {
   BadgeCheck,
+  BriefcaseMedical,
   Building2,
   CalendarClock,
+  FileBadge,
   Heart,
   MapPin,
   Star,
@@ -103,20 +105,33 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-100 pt-3 text-sm text-slate-600">
-          {doctor.clinic ? (
-            <div className="flex items-center gap-2">
-              <Building2 className="size-4 shrink-0 text-teal-600/80" />
-              <span className="truncate">{doctor.clinic}</span>
-            </div>
-          ) : null}
+        <div className="space-y-1.5 border-t border-slate-100 pt-3 text-sm text-slate-600">
+          <div className="flex items-center gap-2">
+            <FileBadge className="size-4 shrink-0 text-teal-600/80" />
+            <span className="truncate">
+              BMDC: {doctor.licenseNumber || "..."}
+            </span>
+          </div>
 
-          {doctor.location ? (
-            <div className="flex items-center gap-2">
-              <MapPin className="size-4 shrink-0 text-teal-600/80" />
-              <span className="truncate">{doctor.location}</span>
-            </div>
-          ) : null}
+          <div className="flex items-center gap-2">
+            <BriefcaseMedical className="size-4 shrink-0 text-teal-600/80" />
+            <span className="truncate">
+              Experience:{" "}
+              {typeof doctor.experienceYears === "number"
+                ? `${doctor.experienceYears} ${doctor.experienceYears === 1 ? "year" : "years"}`
+                : "..."}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Building2 className="size-4 shrink-0 text-teal-600/80" />
+            <span className="truncate">{doctor.clinic || "..."}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <MapPin className="size-4 shrink-0 text-teal-600/80" />
+            <span className="truncate">{doctor.location || "..."}</span>
+          </div>
         </div>
       </CardContent>
 

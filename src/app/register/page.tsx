@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Stethoscope, User, UserPlus } from "lucide-react";
@@ -18,8 +18,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api";
-import type { RegistrationRole } from "@/types/auth";
+import { ApiError, doctorApi } from "@/lib/api";
+import type { DepartmentSummary, RegistrationRole } from "@/types/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UPPERCASE_REGEX = /[A-Z]/;
@@ -30,6 +30,8 @@ interface RegisterErrors {
   email?: string;
   password?: string;
   profileImage?: string;
+  consultationFee?: string;
+  experienceYears?: string;
 }
 
 export default function RegisterPage() {
@@ -41,8 +43,36 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<RegistrationRole>("patient");
   const [profileImage, setProfileImage] = useState("");
+  const [department, setDepartment] = useState("");
+  const [consultationFee, setConsultationFee] = useState("");
+  const [clinic, setClinic] = useState("");
+  const [location, setLocation] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
+  const [experienceYears, setExperienceYears] = useState("");
+  const [availableDepartments, setAvailableDepartments] = useState<
+    DepartmentSummary[]
+  >([]);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (role !== "operator" || availableDepartments.length > 0) return;
+    let active = true;
+    const loadDepartments = async () => {
+      try {
+        const res = await doctorApi.departments();
+        if (active) {
+          setAvailableDepartments(res.departments);
+        }
+      } catch {
+        // Optional dropdown suggestions
+      }
+    };
+    void loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, [role, availableDepartments.length]);
 
   const validate = (): boolean => {
     const nextErrors: RegisterErrors = {};
@@ -79,6 +109,24 @@ export default function RegisterPage() {
       }
     }
 
+    if (role === "operator") {
+      if (consultationFee.trim() !== "") {
+        const fee = Number(consultationFee);
+        if (!Number.isFinite(fee) || fee <= 0) {
+          nextErrors.consultationFee =
+            "Consultation fee must be a positive number.";
+        }
+      }
+
+      if (experienceYears.trim() !== "") {
+        const years = Number(experienceYears);
+        if (!Number.isFinite(years) || years < 0 || years > 80) {
+          nextErrors.experienceYears =
+            "Years of experience must be between 0 and 80.";
+        }
+      }
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -92,12 +140,39 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
+      const parsedFee =
+        role === "operator" && consultationFee.trim() !== ""
+          ? Number(consultationFee)
+          : undefined;
+      const parsedExp =
+        role === "operator" && experienceYears.trim() !== ""
+          ? Math.floor(Number(experienceYears))
+          : undefined;
+
       const user = await register({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
         role,
         ...(profileImage.trim() ? { profileImage: profileImage.trim() } : {}),
+        ...(role === "operator" && department.trim()
+          ? { department: department.trim() }
+          : {}),
+        ...(role === "operator" && parsedFee !== undefined
+          ? { consultationFee: parsedFee }
+          : {}),
+        ...(role === "operator" && clinic.trim()
+          ? { clinic: clinic.trim() }
+          : {}),
+        ...(role === "operator" && location.trim()
+          ? { location: location.trim() }
+          : {}),
+        ...(role === "operator" && licenseNumber.trim()
+          ? { licenseNumber: licenseNumber.trim() }
+          : {}),
+        ...(role === "operator" && parsedExp !== undefined
+          ? { experienceYears: parsedExp }
+          : {}),
       });
       toast.success(`Account created! Welcome to SafeCare, ${user.name}.`);
       router.push("/");
@@ -114,7 +189,7 @@ export default function RegisterPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center bg-background px-4 py-12">
-      <Card className="w-full max-w-md">
+      <Card className={`w-full transition-all ${role === "operator" ? "max-w-xl" : "max-w-md"}`}>
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-semibold tracking-tight">
             Create your SafeCare account
@@ -236,6 +311,126 @@ export default function RegisterPage() {
                 </button>
               </div>
             </div>
+
+            {role === "operator" ? (
+              <div className="space-y-3.5 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800">
+                  <Stethoscope className="size-3.5 text-teal-600" />
+                  Doctor Details (optional)
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-department">Department</Label>
+                    <select
+                      id="reg-department"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      disabled={submitting}
+                      className="flex h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <option value="">Select department</option>
+                      {availableDepartments.map((dept) => (
+                        <option key={dept.id} value={dept.name}>
+                          {dept.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-fee">Consultation Fee (BDT)</Label>
+                    <Input
+                      id="reg-fee"
+                      type="number"
+                      min={1}
+                      placeholder="e.g. 800"
+                      value={consultationFee}
+                      onChange={(e) => {
+                        setConsultationFee(e.target.value);
+                        if (errors.consultationFee) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            consultationFee: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.consultationFee)}
+                      disabled={submitting}
+                    />
+                    {errors.consultationFee ? (
+                      <p className="text-xs text-destructive">
+                        {errors.consultationFee}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-clinic">Clinic / Hospital</Label>
+                    <Input
+                      id="reg-clinic"
+                      type="text"
+                      placeholder="Clinic or hospital name"
+                      value={clinic}
+                      onChange={(e) => setClinic(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-location">Location / Address</Label>
+                    <Input
+                      id="reg-location"
+                      type="text"
+                      placeholder="City or address"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-license">BMDC Registration No.</Label>
+                    <Input
+                      id="reg-license"
+                      type="text"
+                      placeholder="BMDC-A-XXXXX"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-experience">Years of Experience</Label>
+                    <Input
+                      id="reg-experience"
+                      type="number"
+                      min={0}
+                      max={80}
+                      placeholder="e.g. 5"
+                      value={experienceYears}
+                      onChange={(e) => {
+                        setExperienceYears(e.target.value);
+                        if (errors.experienceYears) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            experienceYears: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.experienceYears)}
+                      disabled={submitting}
+                    />
+                    {errors.experienceYears ? (
+                      <p className="text-xs text-destructive">
+                        {errors.experienceYears}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             <div className="space-y-2">
               <Label htmlFor="profileImage">

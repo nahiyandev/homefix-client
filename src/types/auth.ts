@@ -14,6 +14,7 @@ export interface AuthUser {
   consultationFee?: number;
   location?: string;
   licenseNumber?: string;
+  experienceYears?: number;
   isVerified?: boolean;
   rejectionReason?: string;
   isSuspended?: boolean;
@@ -30,6 +31,7 @@ export interface Doctor {
   consultationFee?: number;
   location?: string;
   licenseNumber?: string;
+  experienceYears?: number;
   isVerified: boolean;
   averageRating: number | null;
   reviewCount: number;
@@ -122,6 +124,12 @@ export interface RegisterPayload {
   password: string;
   role: RegistrationRole;
   profileImage?: string;
+  department?: string;
+  consultationFee?: number;
+  clinic?: string;
+  location?: string;
+  licenseNumber?: string;
+  experienceYears?: number;
 }
 
 export interface LoginPayload {
@@ -139,6 +147,7 @@ export interface ProfileUpdatePayload {
   consultationFee?: number;
   location?: string;
   licenseNumber?: string;
+  experienceYears?: number | "";
 }
 
 export interface DoctorQueryParams {
@@ -247,9 +256,28 @@ export interface Transaction {
   amount: number;
   method: string;
   transactionId: string;
+  cardLast4?: string;
   status: TransactionStatus;
   date: string;
   createdAt: string;
+}
+
+export interface SiteSettings {
+  officeAddress: string;
+  officePhone: string;
+  officeEmail: string;
+  updatedAt?: string;
+}
+
+export interface SiteSettingsResponse {
+  status: "ok";
+  settings: SiteSettings;
+}
+
+export interface UpdateSiteSettingsPayload {
+  officeAddress?: string;
+  officePhone?: string;
+  officeEmail?: string;
 }
 
 export interface TransactionsResponse {
