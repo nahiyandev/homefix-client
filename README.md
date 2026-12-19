@@ -123,7 +123,7 @@ Guarded by `ProtectedRoute` (`allowedRoles={["admin"]}`), so patients and operat
 
 1. Import `nahiyandev/safecare-client` in Vercel (Next.js preset).
 2. Configure environment variables in Vercel Project Settings:
-   - `NEXT_PUBLIC_API_URL` — your deployed Render API URL
+   - `NEXT_PUBLIC_API_URL` — `https://safecare-server.vercel.app`
    - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — Google OAuth Web Client ID (with `http://localhost:3000` and `https://safecare-health.vercel.app` added to Authorized JavaScript origins)
 3. Deploy to `https://safecare-health.vercel.app`.
 
