@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  Building2,
   CalendarClock,
   CheckCircle2,
   ChevronLeft,
@@ -13,6 +14,7 @@ import {
   HeartPulse,
   Link2,
   Loader2,
+  MapPin,
   Phone,
   Plus,
   Printer,
@@ -31,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/context/AuthContext";
 import { ApiError, operatorApi } from "@/lib/api";
 import type { DoctorAppointment, MedicineItem } from "@/types/auth";
 
@@ -51,6 +54,7 @@ const createEmptyMedicine = (): MedicineItem => ({
 const PAGE_SIZE = 10;
 
 export default function OperatorPatientsPage() {
+  const { user } = useAuth();
   const [appointments, setAppointments] = useState<DoctorAppointment[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -427,6 +431,26 @@ export default function OperatorPatientsPage() {
                             ) : null}
 
                             {appt.status === "Confirmed" &&
+                            appt.consultationMode === "Online" &&
+                            appt.meetingLink ? (
+                              <a
+                                href={appt.meetingLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
+                                >
+                                  <Video className="size-3.5" />
+                                  Join Google Meet
+                                  <ExternalLink className="size-3" />
+                                </Button>
+                              </a>
+                            ) : null}
+
+                            {appt.status === "Confirmed" &&
                             appt.consultationMode === "Online" ? (
                               <Button
                                 type="button"
@@ -447,7 +471,7 @@ export default function OperatorPatientsPage() {
                                 <Video className="size-3.5" />
                                 {appt.meetingLink
                                   ? "Edit Meet Link"
-                                  : "Add Meet Link"}
+                                  : "Add your Meet link"}
                               </Button>
                             ) : null}
 
@@ -494,12 +518,31 @@ export default function OperatorPatientsPage() {
                           </div>
                         </div>
 
-                        {/* Patient Reason, Medical History & Google Meet Link Summary */}
+                        {/* Patient Reason, Medical History, In-Person Clinic, & Meet Link Summary */}
                         {appt.reason ||
                         appt.medicalHistory ||
+                        (appt.consultationMode === "In-Person" &&
+                          (user?.clinic || user?.location)) ||
                         (appt.consultationMode === "Online" &&
                           appt.meetingLink) ? (
                           <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs">
+                            {appt.consultationMode === "In-Person" &&
+                            (user?.clinic || user?.location) ? (
+                              <div className="flex flex-wrap items-center gap-3 text-slate-600">
+                                {user?.clinic ? (
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                                    <Building2 className="size-3.5 text-sky-600" />
+                                    {user.clinic}
+                                  </span>
+                                ) : null}
+                                {user?.location ? (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <MapPin className="size-3.5 text-sky-600" />
+                                    {user.location}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
                             {appt.reason ? (
                               <p className="text-slate-700">
                                 <strong className="font-semibold text-slate-900">

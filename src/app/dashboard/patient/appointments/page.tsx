@@ -14,6 +14,7 @@ import {
   Download,
   ExternalLink,
   Loader2,
+  MapPin,
   Phone,
   Star,
   Stethoscope,
@@ -267,6 +268,13 @@ export default function PatientAppointmentsPage() {
                     <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                       <Building2 className="size-3.5 text-teal-600" />
                       {appointment.doctor.clinic}
+                    </span>
+                  ) : null}
+                  {appointment.consultationMode === "In-Person" &&
+                  appointment.doctor?.location ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                      <MapPin className="size-3.5 text-teal-600" />
+                      {appointment.doctor.location}
                     </span>
                   ) : null}
                 </div>

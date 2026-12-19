@@ -53,6 +53,7 @@ export interface PublicAnalytics {
   departmentsCount: number;
   completedAppointments: number;
   totalReviews: number;
+  averageRating?: number | null;
 }
 
 export interface PublicAnalyticsResponse {
@@ -111,6 +112,7 @@ export interface FeaturedDoctorsResponse {
   stats?: PlatformStats;
   availableDoctorsNow?: number;
   liveDoctor?: Doctor | null;
+  liveDoctors?: Doctor[];
 }
 
 export interface SingleDoctorResponse {

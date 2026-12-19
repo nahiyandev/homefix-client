@@ -240,6 +240,10 @@ export const doctorApi = {
         method: "GET",
       }
     );
+    const liveDoctors = normalizeDoctorsList(res?.liveDoctors);
+    const liveDoctor = res?.liveDoctor
+      ? normalizeDoctor(res.liveDoctor)
+      : (liveDoctors[0] ?? null);
     return {
       ...res,
       status: "ok",
@@ -247,8 +251,9 @@ export const doctorApi = {
       availableDoctorsNow:
         typeof res?.availableDoctorsNow === "number"
           ? res.availableDoctorsNow
-          : 0,
-      liveDoctor: res?.liveDoctor ? normalizeDoctor(res.liveDoctor) : null,
+          : liveDoctors.length,
+      liveDoctor,
+      liveDoctors,
     };
   },
 

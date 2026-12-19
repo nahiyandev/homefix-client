@@ -16,7 +16,7 @@ import type {
 
 export default function HomePage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [liveDoctor, setLiveDoctor] = useState<Doctor | null>(null);
+  const [liveDoctors, setLiveDoctors] = useState<Doctor[]>([]);
   const [availableDoctorsNow, setAvailableDoctorsNow] = useState(0);
   const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
   const [stats, setStats] = useState<PublicAnalytics | null>(null);
@@ -39,7 +39,13 @@ export default function HomePage() {
 
         if (active) {
           setDoctors(featuredRes.doctors);
-          setLiveDoctor(featuredRes.liveDoctor ?? null);
+          setLiveDoctors(
+            featuredRes.liveDoctors && featuredRes.liveDoctors.length > 0
+              ? featuredRes.liveDoctors
+              : featuredRes.liveDoctor
+                ? [featuredRes.liveDoctor]
+                : []
+          );
           setAvailableDoctorsNow(featuredRes.availableDoctorsNow ?? 0);
           setDepartments(departmentsRes.departments);
           setStats(analyticsRes.analytics);
@@ -70,7 +76,7 @@ export default function HomePage() {
   return (
     <main className="flex-1">
       <HeroSection
-        liveDoctor={liveDoctor}
+        liveDoctors={liveDoctors}
         availableDoctorsNow={availableDoctorsNow}
         stats={stats}
         isLoading={isLoading}

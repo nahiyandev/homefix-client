@@ -5,12 +5,14 @@ import Link from "next/link";
 import {
   Activity,
   ArrowRight,
+  Building2,
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
   Clock,
   ExternalLink,
   Loader2,
+  MapPin,
   MessageSquare,
   Phone,
   Plus,
@@ -480,6 +482,26 @@ export default function OperatorOverviewPage() {
                           ) : null}
 
                           {appt.status === "Confirmed" &&
+                          appt.consultationMode === "Online" &&
+                          appt.meetingLink ? (
+                            <a
+                              href={appt.meetingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
+                              >
+                                <Video className="size-3.5" />
+                                Join Google Meet
+                                <ExternalLink className="size-3" />
+                              </Button>
+                            </a>
+                          ) : null}
+
+                          {appt.status === "Confirmed" &&
                           appt.consultationMode === "Online" ? (
                             <Button
                               type="button"
@@ -498,7 +520,9 @@ export default function OperatorOverviewPage() {
                               className="gap-1.5 border-sky-200 text-sky-700 hover:bg-sky-50"
                             >
                               <Video className="size-3.5" />
-                              {appt.meetingLink ? "Edit Meet" : "Add Meet"}
+                              {appt.meetingLink
+                                ? "Edit Meet Link"
+                                : "Add your Meet link"}
                             </Button>
                           ) : null}
 
@@ -523,6 +547,24 @@ export default function OperatorOverviewPage() {
                           ) : null}
                         </div>
                       </div>
+
+                      {appt.consultationMode === "In-Person" &&
+                      (user?.clinic || user?.location) ? (
+                        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200/80 bg-white px-3 py-1.5 text-xs text-slate-600">
+                          {user?.clinic ? (
+                            <span className="inline-flex items-center gap-1 font-medium text-slate-800">
+                              <Building2 className="size-3.5 text-sky-600" />
+                              {user.clinic}
+                            </span>
+                          ) : null}
+                          {user?.location ? (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="size-3.5 text-sky-600" />
+                              {user.location}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       {appt.consultationMode === "Online" &&
                       appt.meetingLink ? (
