@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { NavbarTypewriterName } from "@/components/layout/NavbarTypewriterName";
 import { NavbarUserAvatar } from "@/components/layout/NavbarUserAvatar";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -144,6 +145,8 @@ export function Navbar() {
             )}
           </button>
 
+          {user ? <NotificationBell /> : null}
+
           {isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded-lg bg-slate-100" />
           ) : user ? (
@@ -257,8 +260,9 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile theme toggle + menu button */}
-        <div className="flex items-center gap-2 lg:hidden">
+        {/* Mobile notification bell + theme toggle + menu button */}
+        <div className="flex items-center gap-1.5 lg:hidden">
+          {user ? <NotificationBell /> : null}
           <button
             type="button"
             onClick={toggleTheme}

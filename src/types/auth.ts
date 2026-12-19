@@ -366,6 +366,20 @@ export interface SingleDoctorAppointmentResponse {
   appointment: DoctorAppointment;
 }
 
+export interface DailyMetricPoint {
+  date: string;
+  appointments: number;
+  revenue: number;
+}
+
+export interface DoctorRecentReview {
+  id: string;
+  patientName: string;
+  rating: number;
+  feedback: string;
+  createdAt: string;
+}
+
 export interface OperatorDailyRevenue {
   date: string;
   revenue: number;
@@ -374,14 +388,21 @@ export interface OperatorDailyRevenue {
 
 export interface OperatorAnalytics {
   totalAppointments: number;
+  pendingCount?: number;
   confirmedCount: number;
   completedCount: number;
+  cancelledCount?: number;
   totalRevenue: number;
   monthlyRevenue: number;
+  weeklyRevenue?: number;
+  monthlyPaidRevenue?: number;
+  totalPaidRevenue?: number;
   averageRating: number | null;
   reviewCount: number;
   totalReviews?: number;
   totalPatients: number;
+  dailySeries30d?: DailyMetricPoint[];
+  recentReviews?: DoctorRecentReview[];
   dailyBreakdown: OperatorDailyRevenue[];
 }
 
@@ -395,15 +416,25 @@ export interface SpecialtyMetric {
   count: number;
 }
 
+export interface SpecialtyDoctorCount {
+  department: string;
+  doctorCount: number;
+}
+
 export interface AdminAnalytics {
   totalUsers: number;
   usersByRole: Record<UserRole, number>;
+  totalDoctors?: number;
   totalVerifiedDoctors: number;
   pendingVerifications: number;
+  unpaidAppointments?: number;
   totalAppointments: number;
   activeAppointments: number;
   totalRevenue: number;
+  totalPaidRevenue?: number;
   topSpecialties: SpecialtyMetric[];
+  specialtiesByDoctorCount?: SpecialtyDoctorCount[];
+  dailySeries30d?: DailyMetricPoint[];
 }
 
 export interface AdminAnalyticsResponse {
@@ -577,3 +608,25 @@ export interface CreateContactResponse {
 }
 
 export type AdminContactsResponse = PaginatedResponse<ContactMessage>;
+
+export type NotificationType =
+  | "booking_created"
+  | "payment_received"
+  | "doctor_verified"
+  | "appointment_updated";
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link?: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  status: "ok";
+  unreadCount: number;
+  notifications: NotificationItem[];
+}

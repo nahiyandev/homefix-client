@@ -161,9 +161,34 @@ html.dark .bg-teal-50\/80 {
 html.dark .bg-teal-100 {
   background-color: rgba(20, 184, 166, 0.24);
 }
+html.dark .from-teal-50,
 html.dark .from-teal-50\/80,
 html.dark .from-teal-50\/70 {
-  --tw-gradient-from: rgba(13, 148, 136, 0.18);
+  --tw-gradient-from: rgba(13, 148, 136, 0.2);
+}
+html.dark .to-teal-50\/60,
+html.dark .to-teal-50\/40,
+html.dark .to-teal-100\/70,
+html.dark .to-teal-100 {
+  --tw-gradient-to: rgba(20, 184, 166, 0.14);
+}
+html.dark .from-sky-50,
+html.dark .from-sky-50\/80 {
+  --tw-gradient-from: rgba(2, 132, 199, 0.22);
+}
+html.dark .to-sky-50\/60,
+html.dark .to-sky-100\/70,
+html.dark .to-sky-100 {
+  --tw-gradient-to: rgba(14, 165, 233, 0.14);
+}
+html.dark .from-amber-50,
+html.dark .from-amber-50\/80 {
+  --tw-gradient-from: rgba(217, 119, 6, 0.22);
+}
+html.dark .to-amber-50\/60,
+html.dark .to-amber-100\/70,
+html.dark .to-amber-100 {
+  --tw-gradient-to: rgba(245, 158, 11, 0.14);
 }
 html.dark .from-slate-50 {
   --tw-gradient-from: #0b1120;
@@ -173,9 +198,6 @@ html.dark .via-white {
 }
 html.dark .to-white {
   --tw-gradient-to: #0b1120;
-}
-html.dark .to-teal-50\/40 {
-  --tw-gradient-to: rgba(13, 148, 136, 0.12);
 }
 
 html.dark .text-slate-900 {
@@ -255,15 +277,28 @@ html.dark .text-emerald-700 {
   color: #6ee7b7;
 }
 
-html.dark .bg-sky-50 {
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/60,
+html.dark .bg-sky-50\/70 {
   background-color: rgba(14, 165, 233, 0.16);
 }
+html.dark .border-sky-100,
 html.dark .border-sky-200 {
   border-color: rgba(56, 189, 248, 0.32);
 }
+html.dark .text-sky-900,
 html.dark .text-sky-800,
 html.dark .text-sky-700 {
   color: #7dd3fc;
+}
+html.dark .hover\:bg-sky-50:hover {
+  background-color: rgba(14, 165, 233, 0.22);
+}
+html.dark .border-amber-100 {
+  border-color: rgba(251, 191, 36, 0.28);
+}
+html.dark .hover\:bg-amber-50:hover {
+  background-color: rgba(217, 119, 6, 0.22);
 }
 
 html.dark .bg-indigo-50 {

@@ -37,6 +37,8 @@ import type {
   LoginPayload,
   MedicineItem,
   MeResponse,
+  NotificationItem,
+  NotificationsResponse,
   OperatorAnalyticsResponse,
   PaymentGateway,
   PendingDoctorsResponse,
@@ -748,4 +750,30 @@ export const contactApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+};
+
+export const notificationApi = {
+  list: async (limit = 20): Promise<NotificationsResponse> => {
+    const res = await apiFetch<NotificationsResponse>(
+      `/api/notifications?limit=${encodeURIComponent(String(limit))}`,
+      { method: "GET" }
+    );
+    return {
+      status: "ok",
+      unreadCount: typeof res?.unreadCount === "number" ? res.unreadCount : 0,
+      notifications: Array.isArray(res?.notifications) ? res.notifications : [],
+    };
+  },
+
+  markRead: (id: string) =>
+    apiFetch<{ status: "ok"; notification: NotificationItem }>(
+      `/api/notifications/${encodeURIComponent(id)}/read`,
+      { method: "PATCH" }
+    ),
+
+  markAllRead: () =>
+    apiFetch<{ status: "ok"; modifiedCount: number }>(
+      "/api/notifications/read-all",
+      { method: "PATCH" }
+    ),
 };

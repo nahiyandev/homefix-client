@@ -3,23 +3,28 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowRight,
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
   Clock,
   Loader2,
+  MessageSquare,
   Plus,
   Star,
   Users,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeletons";
+import { MiniBarChart } from "@/components/dashboard/MiniBarChart";
 import {
   AppointmentStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
+import { WelcomeBanner } from "@/components/dashboard/WelcomeBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
@@ -38,10 +43,37 @@ const getLocalTodayIso = (): string => {
   return `${year}-${month}-${day}`;
 };
 
+const parseTimeToMinutes = (slotTime: string): number => {
+  const match = slotTime
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+  if (!match) return 0;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const period = match[3]?.toUpperCase();
+  if (period === "PM" && hours < 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+};
+
+const formatDateTimeShort = (iso: string): string => {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
 export default function OperatorOverviewPage() {
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState<OperatorAnalytics | null>(null);
   const [todayAppointments, setTodayAppointments] = useState<
+    DoctorAppointment[]
+  >([]);
+  const [recentAppointments, setRecentAppointments] = useState<
     DoctorAppointment[]
   >([]);
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -55,15 +87,18 @@ export default function OperatorOverviewPage() {
       setIsLoading(true);
       try {
         const today = getLocalTodayIso();
-        const [analyticsRes, todayApptRes, slotsRes] = await Promise.all([
-          operatorApi.analytics(),
-          operatorApi.appointments({ date: today, page: 1, pageSize: 20 }),
-          slotApi.mine(),
-        ]);
+        const [analyticsRes, todayApptRes, recentApptRes, slotsRes] =
+          await Promise.all([
+            operatorApi.analytics(),
+            operatorApi.appointments({ date: today, page: 1, pageSize: 50 }),
+            operatorApi.appointments({ page: 1, pageSize: 8 }),
+            slotApi.mine(),
+          ]);
 
         if (active) {
           setAnalytics(analyticsRes.analytics);
           setTodayAppointments(todayApptRes.data);
+          setRecentAppointments(recentApptRes.data);
           setSlots(slotsRes.slots);
         }
       } catch (error) {
@@ -71,7 +106,7 @@ export default function OperatorOverviewPage() {
           const message =
             error instanceof ApiError
               ? error.message
-              : "Failed to load operator overview.";
+              : "Failed to load doctor dashboard.";
           toast.error(message);
         }
       } finally {
@@ -88,11 +123,29 @@ export default function OperatorOverviewPage() {
     };
   }, []);
 
-  const upcomingSlots = useMemo(() => {
+  const sortedTodayAppointments = useMemo(() => {
+    return [...todayAppointments].sort(
+      (a, b) =>
+        parseTimeToMinutes(a.slotTime) - parseTimeToMinutes(b.slotTime)
+    );
+  }, [todayAppointments]);
+
+  const todayQueue = useMemo(() => {
+    return sortedTodayAppointments.filter(
+      (appt) => appt.status === "Pending" || appt.status === "Confirmed"
+    );
+  }, [sortedTodayAppointments]);
+
+  const todaySlotStats = useMemo(() => {
     const todayIso = getLocalTodayIso();
-    return slots
-      .filter((slot) => slot.date.slice(0, 10) >= todayIso)
-      .slice(0, 3);
+    const todaySlots = slots.filter(
+      (slot) => slot.date.slice(0, 10) === todayIso
+    );
+    const total = todaySlots.length;
+    const booked = todaySlots.filter((s) => s.isBooked).length;
+    const free = Math.max(0, total - booked);
+    const utilizationPct = total > 0 ? Math.round((booked / total) * 100) : 0;
+    return { total, booked, free, utilizationPct };
   }, [slots]);
 
   const handleQuickStatus = async (
@@ -111,6 +164,11 @@ export default function OperatorOverviewPage() {
           item.id === appointmentId ? updatedRes.appointment : item
         )
       );
+      setRecentAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? updatedRes.appointment : item
+        )
+      );
       setAnalytics(analyticsRes.analytics);
       toast.success(`Appointment marked as ${nextStatus}.`);
     } catch (error) {
@@ -124,24 +182,25 @@ export default function OperatorOverviewPage() {
     }
   };
 
+  if (isLoading) {
+    return <DashboardSkeleton metricCount={5} />;
+  }
+
   const metricCards = [
     {
       label: "Total Appointments",
       value: String(analytics?.totalAppointments ?? 0),
       icon: CalendarClock,
-      accent: "bg-teal-50 text-teal-700",
     },
     {
-      label: "Completed Consultations",
+      label: "Completed",
       value: String(analytics?.completedCount ?? 0),
       icon: CalendarCheck,
-      accent: "bg-sky-50 text-sky-700",
     },
     {
       label: "Total Revenue",
-      value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
+      value: `৳${(analytics?.totalPaidRevenue ?? analytics?.totalRevenue ?? 0).toLocaleString()}`,
       icon: Wallet,
-      accent: "bg-emerald-50 text-emerald-700",
     },
     {
       label: "Average Rating",
@@ -149,96 +208,122 @@ export default function OperatorOverviewPage() {
         analytics &&
         analytics.reviewCount > 0 &&
         analytics.averageRating !== null
-          ? analytics.averageRating.toFixed(1)
+          ? `${analytics.averageRating.toFixed(1)} / 5`
           : "No ratings yet",
       icon: Star,
-      accent: "bg-amber-50 text-amber-700",
     },
     {
       label: "Total Patients",
       value: String(analytics?.totalPatients ?? 0),
       icon: Users,
-      accent: "bg-indigo-50 text-indigo-700",
     },
   ];
 
+  const weeklyRevenue = analytics?.weeklyRevenue ?? 0;
+  const monthlyRevenue =
+    analytics?.monthlyPaidRevenue ?? analytics?.monthlyRevenue ?? 0;
+  const dailySeries = analytics?.dailySeries30d ?? [];
+  const recentReviews = analytics?.recentReviews ?? [];
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Doctor / Operator Overview
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Welcome, {user?.name || "Doctor"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Monitor today&apos;s consultations, upcoming availability slots, and
-            live practice metrics.
-          </p>
-        </div>
+      <WelcomeBanner
+        role="operator"
+        portalLabel="Doctor Portal"
+        userName={user?.name || "Doctor"}
+        subtitle="Manage today's consultation timeline, open slots, and live practice earnings."
+        actions={
+          <Link href="/dashboard/operator/slots">
+            <Button
+              type="button"
+              className="gap-2 bg-sky-600 text-white hover:bg-sky-700"
+            >
+              <Plus className="size-4" />
+              Add Slot
+            </Button>
+          </Link>
+        }
+      />
 
-        <Link href="/dashboard/operator/slots">
-          <Button type="button" className="gap-2">
-            <Plus className="size-4" />
-            Manage Slots
-          </Button>
-        </Link>
+      {/* Part E & F — 5 Sky-Gradient Metric Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {metricCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Card
+              key={card.label}
+              className="rounded-2xl border-sky-200 bg-linear-to-br from-sky-50 via-white to-sky-100/70 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <CardContent className="flex items-start justify-between gap-2 pt-5">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-600">
+                    {card.label}
+                  </p>
+                  <p className="mt-2 truncate text-2xl font-bold tracking-tight text-slate-900">
+                    {card.value}
+                  </p>
+                </div>
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+                  <Icon className="size-4" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* 5 real metric cards */}
-      {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
-            >
-              <div className="h-4 w-24 rounded bg-slate-200" />
-              <div className="mt-4 h-7 w-14 rounded bg-slate-100" />
+      {/* Part B.2 & F.3 — Today's Free Slots + Slot Utilization Progress Bar */}
+      <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Today&apos;s Slot Availability
+              </h2>
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
+                {todaySlotStats.free} free slot
+                {todaySlotStats.free === 1 ? "" : "s"} today
+              </span>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {metricCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Card
-                key={card.label}
-                className="border-slate-200 bg-white shadow-xs"
-              >
-                <CardContent className="flex items-start justify-between gap-2 pt-5">
-                  <div>
-                    <p className="text-xs font-medium text-slate-500">
-                      {card.label}
-                    </p>
-                    <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-                      {card.value}
-                    </p>
-                  </div>
-                  <span
-                    className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl ${card.accent}`}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+            <p className="text-xs text-slate-500">
+              {todaySlotStats.total > 0
+                ? `${todaySlotStats.booked} of ${todaySlotStats.total} slots booked today (${todaySlotStats.utilizationPct}% filled)`
+                : "No slots scheduled for today yet — add slots so patients can book."}
+            </p>
+          </div>
 
-      {/* Today's appointments & Next 3 upcoming slots */}
+          <Link href="/dashboard/operator/slots">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5 border-sky-200 text-sky-700 hover:bg-sky-50"
+            >
+              <Plus className="size-3.5" />
+              Add Slot
+            </Button>
+          </Link>
+        </div>
+
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            style={{ width: `${todaySlotStats.utilizationPct}%` }}
+            className="h-full rounded-full bg-sky-600 transition-all duration-300"
+          />
+        </div>
+      </section>
+
+      {/* Part B.1 Today's Schedule Timeline + Part B.4 Patient Queue */}
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-3">
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-            <CardTitle className="text-base font-semibold text-slate-900">
-              Today&apos;s Appointments
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Clock className="size-4 text-sky-600" />
+              Today&apos;s Schedule Timeline
             </CardTitle>
             <Link
               href="/dashboard/operator/patients"
-              className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
             >
               Full queue
               <ArrowRight className="size-3.5" />
@@ -246,43 +331,43 @@ export default function OperatorOverviewPage() {
           </CardHeader>
 
           <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-                <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              </div>
-            ) : todayAppointments.length === 0 ? (
+            {sortedTodayAppointments.length === 0 ? (
               <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center">
                 <CalendarClock className="size-7 text-slate-400" />
                 <p className="text-sm font-medium text-slate-700">
-                  No appointments today
+                  No appointments scheduled for today
                 </p>
                 <p className="text-xs text-slate-500">
-                  Check the Patient Queue for upcoming appointments on other
-                  dates.
+                  Upcoming bookings on other dates remain accessible in Patient
+                  Queue.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {todayAppointments.map((appt) => {
+              <div className="relative space-y-3 pl-5 before:absolute before:bottom-3 before:left-1.5 before:top-3 before:w-0.5 before:bg-sky-100">
+                {sortedTodayAppointments.map((appt) => {
                   const isBusy = updatingId === appt.id;
                   return (
                     <div
                       key={appt.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center"
+                      className="relative flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center"
                     >
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-5 top-5 size-3 rounded-full border-2 border-white bg-sky-500 shadow-2xs"
+                      />
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">
+                            {appt.slotTime}
+                          </span>
                           <p className="text-sm font-semibold text-slate-900">
                             {appt.patient?.name || "Patient"}
                           </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <AppointmentStatusBadge status={appt.status} />
                           <PaymentStatusBadge status={appt.paymentStatus} />
                         </div>
-                        <p className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                          <Clock className="size-3.5 text-teal-600" />
-                          {appt.slotTime}
-                        </p>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -292,9 +377,9 @@ export default function OperatorOverviewPage() {
                             size="sm"
                             disabled={isBusy}
                             onClick={() =>
-                              handleQuickStatus(appt.id, "Confirmed")
+                              void handleQuickStatus(appt.id, "Confirmed")
                             }
-                            className="gap-1.5"
+                            className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
                           >
                             {isBusy ? (
                               <Loader2 className="size-3.5 animate-spin" />
@@ -312,9 +397,9 @@ export default function OperatorOverviewPage() {
                             variant="outline"
                             disabled={isBusy}
                             onClick={() =>
-                              handleQuickStatus(appt.id, "Completed")
+                              void handleQuickStatus(appt.id, "Completed")
                             }
-                            className="gap-1.5 border-teal-200 text-teal-800 hover:bg-teal-50"
+                            className="gap-1.5 border-sky-200 text-sky-800 hover:bg-sky-50"
                           >
                             {isBusy ? (
                               <Loader2 className="size-3.5 animate-spin" />
@@ -333,66 +418,214 @@ export default function OperatorOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-2">
+        {/* Part B.4 — Today's Patient Queue */}
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-            <CardTitle className="text-base font-semibold text-slate-900">
-              Next Upcoming Slots
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Users className="size-4 text-sky-600" />
+              Today&apos;s Patient Queue
             </CardTitle>
-            <Link
-              href="/dashboard/operator/slots"
-              className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
-            >
-              All slots
-              <ArrowRight className="size-3.5" />
-            </Link>
+            <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
+              {todayQueue.length} waiting
+            </span>
           </CardHeader>
 
           <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-                <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              </div>
-            ) : upcomingSlots.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center">
-                <Clock className="size-7 text-slate-400" />
-                <p className="text-sm text-slate-600">
-                  No slots yet — create your first slot.
+            {todayQueue.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center">
+                <Users className="size-7 text-slate-400" />
+                <p className="text-sm font-medium text-slate-700">
+                  Queue is clear for today
                 </p>
-                <Link href="/dashboard/operator/slots">
-                  <Button type="button" size="sm" variant="outline">
-                    Create Slot
-                  </Button>
-                </Link>
+                <p className="text-xs text-slate-500">
+                  Incoming patients for today&apos;s slots will appear here in
+                  order.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {todayQueue.map((appt, index) => (
+                  <div
+                    key={appt.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-700">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {appt.patient?.name || "Patient"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {appt.slotTime}
+                        </p>
+                      </div>
+                    </div>
+                    <AppointmentStatusBadge status={appt.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Part B.3 & D.1 — Earnings Summary + 7D/30D Revenue Chart */}
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Wallet className="size-4 text-sky-600" />
+              Earnings Summary
+            </CardTitle>
+            <Link
+              href="/dashboard/operator/earnings"
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
+            >
+              Details
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="rounded-xl border border-sky-200 bg-linear-to-br from-sky-50 via-white to-sky-100/70 p-4">
+              <p className="text-xs font-medium text-slate-600">
+                Last 7 Days (Paid Transactions)
+              </p>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900">
+                ৳{weeklyRevenue.toLocaleString()}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+              <p className="text-xs font-medium text-slate-600">
+                This Month (Paid Transactions)
+              </p>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900">
+                ৳{monthlyRevenue.toLocaleString()}
+              </p>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3 text-xs text-slate-600">
+              <span>Completed consultations</span>
+              <span className="font-semibold text-slate-900">
+                {analytics?.completedCount ?? 0}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="lg:col-span-3">
+          <MiniBarChart
+            title="Practice Revenue & Bookings"
+            subtitle="Real daily totals from paid transactions and appointments"
+            data={dailySeries}
+            tone="sky"
+            defaultMetric="revenue"
+            defaultRange={7}
+            emptyMessage="No transactions or bookings recorded in this period."
+          />
+        </div>
+      </div>
+
+      {/* Part B.5 Rating & Recent Reviews + Part D.3 Recent Activity Feed */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <MessageSquare className="size-4 text-sky-600" />
+              Patient Reviews
+            </CardTitle>
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              {analytics &&
+              analytics.reviewCount > 0 &&
+              analytics.averageRating !== null
+                ? `${analytics.averageRating.toFixed(1)} (${analytics.reviewCount})`
+                : "No ratings yet"}
+            </span>
+          </CardHeader>
+          <CardContent>
+            {recentReviews.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
+                <Star className="size-7 text-slate-400" />
+                <p className="text-sm font-medium text-slate-700">
+                  No ratings yet
+                </p>
+                <p className="text-xs text-slate-500">
+                  Patient ratings and written feedback will appear here after
+                  completed consultations.
+                </p>
               </div>
             ) : (
               <div className="space-y-3">
-                {upcomingSlots.map((slot) => (
+                {recentReviews.map((review) => (
                   <div
-                    key={slot.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3"
+                    key={review.id}
+                    className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
                   >
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-semibold text-slate-900">
-                        {formatDate(slot.date)}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-slate-900">
+                        {review.patientName}
                       </p>
-                      <p className="text-xs text-slate-600">
-                        {slot.startTime} – {slot.endTime} &middot; {slot.mode}
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                        {review.rating.toFixed(1)}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                      {review.feedback}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-slate-500">
+                      {formatDate(review.createdAt)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Activity className="size-4 text-sky-600" />
+              Recent Activity
+            </CardTitle>
+            <Link
+              href="/dashboard/operator/patients"
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
+            >
+              View all
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {recentAppointments.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
+                <Activity className="size-7 text-slate-400" />
+                <p className="text-xs text-slate-500">
+                  No recent bookings or consultations yet.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {recentAppointments.slice(0, 6).map((appt) => (
+                  <div
+                    key={appt.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-slate-900">
+                        {appt.patient?.name || "Patient"} &middot;{" "}
+                        {formatDate(appt.date)} ({appt.slotTime})
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Booked {formatDateTimeShort(appt.createdAt)} &middot; ৳
+                        {appt.consultationFee.toLocaleString()}
                       </p>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="text-sm font-semibold text-teal-800">
-                        ৳{slot.fee.toLocaleString()}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                          slot.isBooked
-                            ? "border-amber-200 bg-amber-50 text-amber-800"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        }`}
-                      >
-                        {slot.isBooked ? "Booked" : "Available"}
-                      </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <AppointmentStatusBadge status={appt.status} />
+                      <PaymentStatusBadge status={appt.paymentStatus} />
                     </div>
                   </div>
                 ))}

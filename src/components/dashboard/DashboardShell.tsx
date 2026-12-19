@@ -38,6 +38,43 @@ const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Administrator",
 };
 
+const ROLE_SHELL_THEME: Record<
+  UserRole,
+  {
+    brandBg: string;
+    brandText: string;
+    activeNav: string;
+    activeIcon: string;
+    mobileActiveNav: string;
+    portalPill: string;
+  }
+> = {
+  patient: {
+    brandBg: "bg-teal-600",
+    brandText: "text-teal-600",
+    activeNav: "bg-teal-50 text-teal-800",
+    activeIcon: "text-teal-600",
+    mobileActiveNav: "border-teal-200 bg-teal-50 text-teal-800",
+    portalPill: "bg-teal-50 text-teal-700 border-teal-200",
+  },
+  operator: {
+    brandBg: "bg-sky-600",
+    brandText: "text-sky-600",
+    activeNav: "bg-sky-50 text-sky-800",
+    activeIcon: "text-sky-600",
+    mobileActiveNav: "border-sky-200 bg-sky-50 text-sky-800",
+    portalPill: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  admin: {
+    brandBg: "bg-amber-600",
+    brandText: "text-amber-600",
+    activeNav: "bg-amber-50 text-amber-800",
+    activeIcon: "text-amber-600",
+    mobileActiveNav: "border-amber-200 bg-amber-50 text-amber-800",
+    portalPill: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+};
+
 const getNavItemsForRole = (role: UserRole): NavItem[] => {
   if (role === "patient") {
     return [
@@ -133,6 +170,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }
 
   const navItems = getNavItemsForRole(user.role);
+  const roleTheme = ROLE_SHELL_THEME[user.role];
 
   const isActive = (href: string) => {
     if (
@@ -151,7 +189,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
         <div className="border-b border-slate-100 p-5">
           <Link href="/" className="inline-flex items-center gap-2.5">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+            <span
+              className={`inline-flex size-8 items-center justify-center rounded-lg text-white ${roleTheme.brandBg}`}
+            >
               <Image
                 src="/safecare-logo-white.png"
                 alt="SafeCare logo"
@@ -162,9 +202,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </span>
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900">
-                Safe<span className="text-teal-600">Care</span>
+                Safe<span className={roleTheme.brandText}>Care</span>
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] font-medium text-slate-500">
                 {ROLE_LABELS[user.role]} Portal
               </p>
             </div>
@@ -184,13 +224,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-teal-50 text-teal-800"
+                    ? roleTheme.activeNav
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 <Icon
                   className={`size-4 ${
-                    active ? "text-teal-600" : "text-slate-400"
+                    active ? roleTheme.activeIcon : "text-slate-400"
                   }`}
                 />
                 {item.label}
@@ -231,7 +271,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex size-7 items-center justify-center rounded-lg bg-teal-600 text-white">
+            <span
+              className={`inline-flex size-7 items-center justify-center rounded-lg text-white ${roleTheme.brandBg}`}
+            >
               <Image
                 src="/safecare-logo-white.png"
                 alt="SafeCare logo"
@@ -240,7 +282,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 className="size-4 object-contain"
               />
             </span>
-            <span className="text-sm font-semibold text-slate-900">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${roleTheme.portalPill}`}
+            >
               {ROLE_LABELS[user.role]} Portal
             </span>
           </div>
@@ -270,7 +314,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "border-teal-200 bg-teal-50 text-teal-800"
+                    ? roleTheme.mobileActiveNav
                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
