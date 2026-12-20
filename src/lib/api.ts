@@ -477,6 +477,21 @@ export const paymentApi = {
       body: JSON.stringify({ appointmentId, gateway }),
     }),
 
+  finalize: (appointmentId: string) =>
+    apiFetch<{
+      status: "ok";
+      alreadyPaid: boolean;
+      appointment: {
+        id: string;
+        status: AppointmentStatus;
+        paymentStatus: AppointmentPaymentStatus;
+        transactionId?: string;
+        meetingLink?: string;
+      };
+    }>(`/api/payments/${encodeURIComponent(appointmentId)}/finalize`, {
+      method: "POST",
+    }),
+
   initiateMfs: (payload: InitiateMfsPaymentPayload) =>
     apiFetch<{
       status: "ok";

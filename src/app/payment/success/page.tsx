@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   Clock,
   Download,
   Loader2,
+  RefreshCw,
   Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,12 +29,23 @@ import type { Appointment } from "@/types/auth";
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const appointmentId = searchParams.get("appointmentId") || "";
+  const sessionId = searchParams.get("session_id") || "";
+  const gatewayParam = (searchParams.get("gateway") || "").trim().toLowerCase();
+  const isStripeGateway =
+    gatewayParam === "stripe" ||
+    (Boolean(sessionId) &&
+      !["bkash", "nagad", "rocket", "mfs", "mobile_banking"].includes(
+        gatewayParam
+      ));
+
   const { user, isLoading: authLoading } = useAuth();
 
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const finalizeAttemptedRef = useRef(false);
 
   const handleDownloadInvoice = async () => {
     if (!appointment) return;
@@ -52,30 +64,110 @@ function PaymentSuccessContent() {
     }
   };
 
+  const handleRetryVerification = useCallback(async () => {
+    if (!appointmentId || !user) return;
+    setRetrying(true);
+    setFetchError(null);
+    try {
+      if (isStripeGateway) {
+        try {
+          await paymentApi.finalize(appointmentId);
+        } catch {
+          // Non-fatal: still re-read current appointment status below
+        }
+      }
+      const res = await appointmentApi.getById(appointmentId);
+      setAppointment(res.appointment);
+      if (
+        res.appointment.status === "Confirmed" &&
+        res.appointment.paymentStatus === "Paid"
+      ) {
+        toast.success("Payment verified and booking confirmed!");
+      } else {
+        toast.info("Payment is not confirmed yet. Please try again shortly.");
+      }
+    } catch (err) {
+      setFetchError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not verify appointment status."
+      );
+    } finally {
+      setRetrying(false);
+    }
+  }, [appointmentId, isStripeGateway, user]);
+
   useEffect(() => {
     if (authLoading || !appointmentId || !user) return;
 
     let active = true;
     let pollTimer: ReturnType<typeof setTimeout> | null = null;
+    finalizeAttemptedRef.current = false;
 
-    const loadAppointment = async (attempt = 0) => {
-      if (attempt === 0) {
-        setFetching(true);
-        setFetchError(null);
-      }
+    const isPaidAndConfirmed = (appt: Appointment) =>
+      appt.status === "Confirmed" && appt.paymentStatus === "Paid";
+
+    const verifyPaymentFlow = async () => {
+      setFetching(true);
+      setFetchError(null);
+
       try {
-        const res = await appointmentApi.getById(appointmentId);
+        // Initial read right on page load
+        const initialRes = await appointmentApi.getById(appointmentId);
         if (!active) return;
-        setAppointment(res.appointment);
-        setFetching(false);
+        setAppointment(initialRes.appointment);
 
-        // If returning from checkout right before the async webhook finishes,
-        // re-check a few times by appointmentId without assuming a specific gateway.
-        if (res.appointment.paymentStatus !== "Paid" && attempt < 4) {
-          pollTimer = setTimeout(() => {
-            void loadAppointment(attempt + 1);
-          }, 1500);
+        if (isPaidAndConfirmed(initialRes.appointment)) {
+          setFetching(false);
+          return;
         }
+
+        // Wait 1.5s to give the webhook a chance to complete naturally
+        await new Promise<void>((resolve) => {
+          pollTimer = setTimeout(resolve, 1500);
+        });
+        if (!active) return;
+
+        const midRes = await appointmentApi.getById(appointmentId);
+        if (!active) return;
+        setAppointment(midRes.appointment);
+
+        if (isPaidAndConfirmed(midRes.appointment)) {
+          setFetching(false);
+          return;
+        }
+
+        // Wait another 1.5s (total 3 seconds since load)
+        await new Promise<void>((resolve) => {
+          pollTimer = setTimeout(resolve, 1500);
+        });
+        if (!active) return;
+
+        const threeSecRes = await appointmentApi.getById(appointmentId);
+        if (!active) return;
+        setAppointment(threeSecRes.appointment);
+
+        if (isPaidAndConfirmed(threeSecRes.appointment)) {
+          setFetching(false);
+          return;
+        }
+
+        // Stripe-only fallback: after 3 seconds without webhook confirmation, call finalize once
+        if (isStripeGateway && !finalizeAttemptedRef.current) {
+          finalizeAttemptedRef.current = true;
+          try {
+            await paymentApi.finalize(appointmentId);
+          } catch {
+            // If Stripe still reports unpaid (409) or error, re-read status and show fallback UI
+          }
+          if (!active) return;
+
+          const postFinalizeRes = await appointmentApi.getById(appointmentId);
+          if (!active) return;
+          setAppointment(postFinalizeRes.appointment);
+        }
+
+        setFetching(false);
       } catch (err) {
         if (active) {
           setFetchError(
@@ -88,13 +180,13 @@ function PaymentSuccessContent() {
       }
     };
 
-    void loadAppointment(0);
+    void verifyPaymentFlow();
 
     return () => {
       active = false;
       if (pollTimer) clearTimeout(pollTimer);
     };
-  }, [appointmentId, authLoading, user]);
+  }, [appointmentId, authLoading, isStripeGateway, user]);
 
   const isLoading = authLoading || fetching;
   const error = !authLoading && !appointmentId
@@ -250,12 +342,27 @@ function PaymentSuccessContent() {
                 <strong>{appointment.paymentStatus}</strong>.
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Button
+                  type="button"
+                  disabled={retrying}
+                  onClick={() => void handleRetryVerification()}
+                  className="gap-2"
+                >
+                  {retrying ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Checking...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="size-4" />
+                      Retry Verification
+                    </>
+                  )}
+                </Button>
                 <Link href="/dashboard/patient/appointments">
-                  <Button type="button">Check My Appointments</Button>
-                </Link>
-                <Link href="/doctors">
                   <Button type="button" variant="outline">
-                    Browse Specialists
+                    Check My Appointments
                   </Button>
                 </Link>
               </div>
