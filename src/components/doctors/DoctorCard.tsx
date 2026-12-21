@@ -58,10 +58,11 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
               src={doctor.profileImage}
               alt={doctor.name}
               fill
+              loading="lazy"
               unoptimized
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               onError={() => setFailedSrc(doctor.profileImage ?? null)}
-              className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+              className="object-cover object-[center_20%] transition-transform duration-500 ease-out group-hover:scale-105"
             />
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-2 transition-transform duration-500 ease-out group-hover:scale-105">

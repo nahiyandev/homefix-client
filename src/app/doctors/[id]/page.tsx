@@ -439,19 +439,19 @@ export default function DoctorProfilePage() {
               <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white py-0 shadow-xs">
                 <div className="bg-linear-to-br from-teal-50/80 via-white to-white p-6 sm:p-7">
                   <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                    {/* Large Square Portrait Photo */}
-                    <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl border border-teal-100 bg-linear-to-br from-teal-50 via-white to-teal-100/70 shadow-sm sm:w-48">
+                    {/* 4:3 Portrait Photo */}
+                    <div className="relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-2xl border border-teal-100 bg-linear-to-br from-teal-50 via-white to-teal-100/70 shadow-sm sm:w-56">
                       {hasPhoto && doctor.profileImage ? (
                         <Image
                           src={doctor.profileImage}
                           alt={doctor.name}
                           fill
                           unoptimized
-                          sizes="(max-width: 640px) 100vw, 192px"
+                          sizes="(max-width: 640px) 100vw, 224px"
                           onError={() =>
                             setFailedImageSrc(doctor.profileImage ?? null)
                           }
-                          className="object-cover object-top"
+                          className="object-cover object-[center_20%]"
                         />
                       ) : (
                         <div className="flex size-full flex-col items-center justify-center gap-2">
