@@ -546,7 +546,7 @@ export default function ProviderProfilePage() {
 
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-800">
                           {typeof Provider.consultationFee === "number"
-                            ? `৳${Provider.consultationFee.toLocaleString()} / visit`
+                            ? `৳${Provider.consultationFee.toLocaleString()} / booking`
                             : "Contact provider"}
                         </span>
                       </div>
@@ -730,7 +730,7 @@ export default function ProviderProfilePage() {
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         No written reviews yet for {Provider.name}. Verified
-                        Customer reviews appear here after completed visits.
+                        Customer reviews appear here after completed bookings.
                       </p>
                     </div>
                   ) : (
@@ -988,7 +988,7 @@ export default function ProviderProfilePage() {
                             className="flex h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                           >
                             <option value="">
-                              Standard visit (slot fee)
+                              Standard booking (slot fee)
                             </option>
                             {packages.map((pkg) => (
                               <option key={pkg.id} value={pkg.id}>

@@ -231,7 +231,7 @@ export default function AdminVerificationPage() {
                     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
                       <p className="text-base font-bold text-teal-800">
                         {typeof Provider.consultationFee === "number"
-                          ? `৳${Provider.consultationFee.toLocaleString()} / visit`
+                          ? `৳${Provider.consultationFee.toLocaleString()} / booking`
                           : "Fee not set"}
                       </p>
 

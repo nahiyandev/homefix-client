@@ -27,10 +27,8 @@ export function Footer() {
     };
   }, []);
 
-  const facebookUrl =
-    settings.facebookUrl?.trim() || "https://www.facebook.com/Nahiyan24";
-  const linkedinUrl =
-    settings.linkedinUrl?.trim() || "https://www.linkedin.com/in/nahiyandev";
+  const facebookUrl = "https://www.facebook.com/Nahiyan24";
+  const linkedinUrl = "https://www.linkedin.com/in/nahiyandev";
 
   const socialLinks = [
     settings.xUrl
