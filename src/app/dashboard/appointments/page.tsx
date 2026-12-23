@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { getRoleDashboardPath } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 
-export default function DashboardAppointmentsRedirectPage() {
+export default function DashboardBookingsRedirectPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -14,13 +14,13 @@ export default function DashboardAppointmentsRedirectPage() {
       return;
     }
 
-    if (user.role === "patient") {
-      router.replace("/dashboard/patient/appointments");
+    if (user.role === "Customer") {
+      router.replace("/dashboard/Customer/Bookings");
       return;
     }
 
     if (user.role === "operator") {
-      router.replace("/dashboard/operator/patients");
+      router.replace("/dashboard/operator/Customers");
       return;
     }
 
@@ -29,7 +29,7 @@ export default function DashboardAppointmentsRedirectPage() {
 
   return (
     <div className="flex min-h-60 items-center justify-center text-sm text-slate-500">
-      Opening appointments...
+      Opening Bookings...
     </div>
   );
 }

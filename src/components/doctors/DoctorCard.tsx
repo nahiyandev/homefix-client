@@ -18,10 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { useWishlist } from "@/context/WishlistContext";
-import type { Doctor } from "@/types/auth";
+import type { Provider } from "@/types/auth";
 
-interface DoctorCardProps {
-  doctor: Doctor;
+interface ProviderCardProps {
+  Provider: Provider;
 }
 
 const getInitials = (name: string): string => {
@@ -32,16 +32,16 @@ const getInitials = (name: string): string => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
-export function DoctorCard({ doctor }: DoctorCardProps) {
+export function ProviderCard({ Provider }: ProviderCardProps) {
   const { user } = useAuth();
   const { isSaved, toggleWishlist, togglingId } = useWishlist();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const showWishlistButton = user?.role === "patient";
-  const saved = isSaved(doctor.id);
-  const isToggling = togglingId === doctor.id;
+  const showWishlistButton = user?.role === "Customer";
+  const saved = isSaved(Provider.id);
+  const isToggling = togglingId === Provider.id;
   const hasPhoto = Boolean(
-    doctor.profileImage && doctor.profileImage !== failedSrc
+    Provider.profileImage && Provider.profileImage !== failedSrc
   );
 
   return (
@@ -49,25 +49,25 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
       {/* Top Large 4:3 Photo Banner */}
       <div className="relative aspect-4/3 w-full overflow-hidden bg-linear-to-br from-teal-50 via-slate-50 to-teal-100/70">
         <Link
-          href={`/doctors/${doctor.id}`}
-          aria-label={`View ${doctor.name}'s profile`}
+          href={`/Providers/${Provider.id}`}
+          aria-label={`View ${Provider.name}'s profile`}
           className="block size-full"
         >
-          {hasPhoto && doctor.profileImage ? (
+          {hasPhoto && Provider.profileImage ? (
             <Image
-              src={doctor.profileImage}
-              alt={doctor.name}
+              src={Provider.profileImage}
+              alt={Provider.name}
               fill
               loading="lazy"
               unoptimized
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              onError={() => setFailedSrc(doctor.profileImage ?? null)}
+              onError={() => setFailedSrc(Provider.profileImage ?? null)}
               className="object-cover object-[center_20%] transition-transform duration-500 ease-out group-hover:scale-105"
             />
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-2 transition-transform duration-500 ease-out group-hover:scale-105">
               <span className="inline-flex size-20 items-center justify-center rounded-full border-2 border-teal-200 bg-white/90 text-2xl font-bold tracking-tight text-teal-700 shadow-sm">
-                {getInitials(doctor.name)}
+                {getInitials(Provider.name)}
               </span>
               <Stethoscope className="size-4 text-teal-600/60" />
             </div>
@@ -82,12 +82,12 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
 
         {/* Top-left overlay badges: Department + Verified */}
         <div className="pointer-events-none absolute left-3 top-3 flex max-w-[78%] flex-wrap items-center gap-1.5">
-          {doctor.department ? (
+          {Provider.department ? (
             <span className="truncate rounded-full border border-white/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-teal-800 shadow-xs backdrop-blur-sm">
-              {doctor.department}
+              {Provider.department}
             </span>
           ) : null}
-          {doctor.isVerified ? (
+          {Provider.isVerified ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs">
               <BadgeCheck className="size-3.5" />
               Verified
@@ -102,11 +102,11 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
             disabled={isToggling}
             aria-label={
               saved
-                ? `Remove ${doctor.name} from wishlist`
-                : `Save ${doctor.name} to wishlist`
+                ? `Remove ${Provider.name} from wishlist`
+                : `Save ${Provider.name} to wishlist`
             }
             title={saved ? "Remove from wishlist" : "Save to wishlist"}
-            onClick={() => void toggleWishlist(doctor)}
+            onClick={() => void toggleWishlist(Provider)}
             className={`absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-all ${
               saved
                 ? "border-rose-200 bg-rose-50/95 text-rose-600"
@@ -120,12 +120,12 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
         ) : null}
 
         {/* Bottom-left Available Today indicator (real slot data only) */}
-        {doctor.availableToday ? (
+        {Provider.availableToday ? (
           <div className="pointer-events-none absolute bottom-3 left-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-200" />
               Available today
-              {doctor.nextSlotTimeToday ? ` · ${doctor.nextSlotTimeToday}` : ""}
+              {Provider.nextSlotTimeToday ? ` · ${Provider.nextSlotTimeToday}` : ""}
             </span>
           </div>
         ) : null}
@@ -137,12 +137,12 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           <div>
             <div className="flex items-center gap-1.5">
               <Link
-                href={`/doctors/${doctor.id}`}
+                href={`/Providers/${Provider.id}`}
                 className="truncate text-lg font-bold tracking-tight text-slate-900 transition-colors hover:text-teal-700"
               >
-                {doctor.name}
+                {Provider.name}
               </Link>
-              {doctor.isVerified ? (
+              {Provider.isVerified ? (
                 <BadgeCheck
                   aria-label="Verified Specialist"
                   className="size-4.5 shrink-0 text-teal-600"
@@ -150,23 +150,23 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
               ) : null}
             </div>
 
-            {doctor.department ? (
+            {Provider.department ? (
               <p className="mt-0.5 text-xs font-medium text-teal-700">
-                {doctor.department}
+                {Provider.department}
               </p>
             ) : null}
 
             {/* Real rating from reviews */}
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              {doctor.reviewCount > 0 && doctor.averageRating !== null ? (
+              {Provider.reviewCount > 0 && Provider.averageRating !== null ? (
                 <>
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
                     <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                    {doctor.averageRating.toFixed(1)}
+                    {Provider.averageRating.toFixed(1)}
                   </span>
                   <span className="text-slate-500">
-                    ({doctor.reviewCount}{" "}
-                    {doctor.reviewCount === 1 ? "review" : "reviews"})
+                    ({Provider.reviewCount}{" "}
+                    {Provider.reviewCount === 1 ? "review" : "reviews"})
                   </span>
                 </>
               ) : (
@@ -176,39 +176,39 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           </div>
 
           {/* Real optional credentials & clinic/location — only shown when set */}
-          {(doctor.clinic ||
-            doctor.location ||
-            doctor.licenseNumber ||
-            typeof doctor.experienceYears === "number") ? (
+          {(Provider.clinic ||
+            Provider.location ||
+            Provider.licenseNumber ||
+            typeof Provider.experienceYears === "number") ? (
             <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-              {doctor.clinic ? (
+              {Provider.clinic ? (
                 <div className="flex items-center gap-2">
                   <Building2 className="size-3.5 shrink-0 text-teal-600" />
-                  <span className="truncate">{doctor.clinic}</span>
+                  <span className="truncate">{Provider.clinic}</span>
                 </div>
               ) : null}
 
-              {doctor.location ? (
+              {Provider.location ? (
                 <div className="flex items-center gap-2">
                   <MapPin className="size-3.5 shrink-0 text-teal-600" />
-                  <span className="truncate">{doctor.location}</span>
+                  <span className="truncate">{Provider.location}</span>
                 </div>
               ) : null}
 
-              {typeof doctor.experienceYears === "number" ||
-              doctor.licenseNumber ? (
+              {typeof Provider.experienceYears === "number" ||
+              Provider.licenseNumber ? (
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  {typeof doctor.experienceYears === "number" ? (
+                  {typeof Provider.experienceYears === "number" ? (
                     <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                       <BriefcaseMedical className="size-3 text-teal-600" />
-                      {doctor.experienceYears}{" "}
-                      {doctor.experienceYears === 1 ? "yr exp" : "yrs exp"}
+                      {Provider.experienceYears}{" "}
+                      {Provider.experienceYears === 1 ? "yr exp" : "yrs exp"}
                     </span>
                   ) : null}
-                  {doctor.licenseNumber ? (
+                  {Provider.licenseNumber ? (
                     <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                       <FileBadge className="size-3 text-teal-600" />
-                      {doctor.licenseNumber}
+                      {Provider.licenseNumber}
                     </span>
                   ) : null}
                 </div>
@@ -224,13 +224,13 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
               Consultation Fee
             </p>
             <p className="text-xl font-bold tracking-tight text-teal-700">
-              {typeof doctor.consultationFee === "number"
-                ? `৳${doctor.consultationFee.toLocaleString()}`
+              {typeof Provider.consultationFee === "number"
+                ? `৳${Provider.consultationFee.toLocaleString()}`
                 : "Contact clinic"}
             </p>
           </div>
 
-          <Link href={`/doctors/${doctor.id}`}>
+          <Link href={`/Providers/${Provider.id}`}>
             <Button
               type="button"
               size="sm"

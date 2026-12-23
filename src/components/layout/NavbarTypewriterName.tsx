@@ -71,7 +71,7 @@ export function NavbarTypewriterName({ name }: NavbarTypewriterNameProps) {
         className="absolute inset-0 flex items-center overflow-hidden whitespace-nowrap"
       >
         <span className="truncate">{visibleText}</span>
-        <span className="safecare-caret shrink-0 font-normal opacity-80">|</span>
+        <span className="HomeFix-caret shrink-0 font-normal opacity-80">|</span>
       </span>
     </span>
   );

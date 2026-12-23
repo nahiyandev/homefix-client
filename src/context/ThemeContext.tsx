@@ -12,7 +12,7 @@ import {
 
 export type ThemeMode = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "safecare_theme";
+export const THEME_STORAGE_KEY = "HomeFix_theme";
 
 interface ThemeContextValue {
   theme: ThemeMode;

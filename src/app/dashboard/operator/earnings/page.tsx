@@ -85,8 +85,8 @@ export default function OperatorEarningsPage() {
           : "No ratings yet",
       note:
         analytics && analytics.reviewCount > 0
-          ? `Based on ${analytics.reviewCount} patient ${analytics.reviewCount === 1 ? "review" : "reviews"}`
-          : "Reviews appear after patients rate completed visits",
+          ? `Based on ${analytics.reviewCount} Customer ${analytics.reviewCount === 1 ? "review" : "reviews"}`
+          : "Reviews appear after Customers rate completed visits",
       icon: Star,
       accent: "bg-amber-50 text-amber-700",
     },
@@ -170,7 +170,7 @@ export default function OperatorEarningsPage() {
                 No paid transactions yet
               </p>
               <p className="max-w-md text-xs text-slate-500">
-                Daily totals appear here automatically as patients complete
+                Daily totals appear here automatically as Customers complete
                 consultation payments.
               </p>
             </div>

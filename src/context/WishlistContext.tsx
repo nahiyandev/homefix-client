@@ -12,15 +12,15 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, wishlistApi } from "@/lib/api";
-import type { Doctor } from "@/types/auth";
+import type { Provider } from "@/types/auth";
 
 interface WishlistContextValue {
-  savedDoctors: Doctor[];
+  savedProviders: Provider[];
   isLoading: boolean;
   togglingId: string | null;
-  isSaved: (doctorId: string) => boolean;
-  toggleWishlist: (doctor: Doctor) => Promise<void>;
-  removeFromWishlist: (doctorId: string, doctorName?: string) => Promise<void>;
+  isSaved: (ProviderId: string) => boolean;
+  toggleWishlist: (Provider: Provider) => Promise<void>;
+  removeFromWishlist: (ProviderId: string, ProviderName?: string) => Promise<void>;
 }
 
 const WishlistContext = createContext<WishlistContextValue | undefined>(
@@ -29,14 +29,14 @@ const WishlistContext = createContext<WishlistContextValue | undefined>(
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
-  const [savedDoctors, setSavedDoctors] = useState<Doctor[]>([]);
+  const [savedProviders, setSavedProviders] = useState<Provider[]>([]);
   const [fetching, setFetching] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  const isPatient = Boolean(user && user.role === "patient");
+  const isCustomer = Boolean(user && user.role === "Customer");
 
   useEffect(() => {
-    if (authLoading || !isPatient) return;
+    if (authLoading || !isCustomer) return;
 
     let active = true;
     const loadWishlist = async () => {
@@ -44,7 +44,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       try {
         const res = await wishlistApi.list();
         if (active) {
-          setSavedDoctors(res.doctors);
+          setSavedProviders(res.Providers);
         }
       } catch {
         // Non-blocking on initial background load
@@ -60,34 +60,34 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, isPatient]);
+  }, [authLoading, isCustomer]);
 
-  const visibleDoctors = useMemo(
-    () => (isPatient ? savedDoctors : []),
-    [isPatient, savedDoctors]
+  const visibleProviders = useMemo(
+    () => (isCustomer ? savedProviders : []),
+    [isCustomer, savedProviders]
   );
-  const isLoading = isPatient && fetching;
+  const isLoading = isCustomer && fetching;
 
   const savedIdSet = useMemo(
-    () => new Set(visibleDoctors.map((d) => d.id)),
-    [visibleDoctors]
+    () => new Set(visibleProviders.map((d) => d.id)),
+    [visibleProviders]
   );
 
   const isSaved = useCallback(
-    (doctorId: string) => savedIdSet.has(doctorId),
+    (ProviderId: string) => savedIdSet.has(ProviderId),
     [savedIdSet]
   );
 
   const removeFromWishlist = useCallback(
-    async (doctorId: string, doctorName?: string) => {
-      if (!user || user.role !== "patient") return;
-      setTogglingId(doctorId);
+    async (ProviderId: string, ProviderName?: string) => {
+      if (!user || user.role !== "Customer") return;
+      setTogglingId(ProviderId);
       try {
-        await wishlistApi.remove(doctorId);
-        setSavedDoctors((prev) => prev.filter((doc) => doc.id !== doctorId));
+        await wishlistApi.remove(ProviderId);
+        setSavedProviders((prev) => prev.filter((doc) => doc.id !== ProviderId));
         toast.success(
-          doctorName
-            ? `Removed ${doctorName} from your wishlist.`
+          ProviderName
+            ? `Removed ${ProviderName} from your wishlist.`
             : "Removed specialist from your wishlist."
         );
       } catch (error) {
@@ -104,22 +104,22 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleWishlist = useCallback(
-    async (doctor: Doctor) => {
-      if (!user || user.role !== "patient") return;
+    async (Provider: Provider) => {
+      if (!user || user.role !== "Customer") return;
 
-      if (savedIdSet.has(doctor.id)) {
-        await removeFromWishlist(doctor.id, doctor.name);
+      if (savedIdSet.has(Provider.id)) {
+        await removeFromWishlist(Provider.id, Provider.name);
         return;
       }
 
-      setTogglingId(doctor.id);
+      setTogglingId(Provider.id);
       try {
-        const res = await wishlistApi.add(doctor.id);
-        const savedDoc = res.doctor ?? doctor;
-        setSavedDoctors((prev) =>
+        const res = await wishlistApi.add(Provider.id);
+        const savedDoc = res.Provider ?? Provider;
+        setSavedProviders((prev) =>
           prev.some((d) => d.id === savedDoc.id) ? prev : [savedDoc, ...prev]
         );
-        toast.success(`Saved ${doctor.name} to your wishlist.`);
+        toast.success(`Saved ${Provider.name} to your wishlist.`);
       } catch (error) {
         toast.error(
           error instanceof ApiError
@@ -135,14 +135,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WishlistContextValue>(
     () => ({
-      savedDoctors: visibleDoctors,
+      savedProviders: visibleProviders,
       isLoading,
       togglingId,
       isSaved,
       toggleWishlist,
       removeFromWishlist,
     }),
-    [visibleDoctors, isLoading, togglingId, isSaved, toggleWishlist, removeFromWishlist]
+    [visibleProviders, isLoading, togglingId, isSaved, toggleWishlist, removeFromWishlist]
   );
 
   return (

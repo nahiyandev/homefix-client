@@ -3,21 +3,21 @@
 import { useState } from "react";
 import Image from "next/image";
 
-interface DoctorAvatarProps {
+interface ProviderAvatarProps {
   name: string;
   src?: string;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<DoctorAvatarProps["size"]>, string> = {
+const SIZE_CLASSES: Record<NonNullable<ProviderAvatarProps["size"]>, string> = {
   sm: "size-8 text-xs",
   md: "size-12 text-sm",
   lg: "size-16 text-lg",
   xl: "size-24 text-2xl",
 };
 
-const SIZE_PIXELS: Record<NonNullable<DoctorAvatarProps["size"]>, number> = {
+const SIZE_PIXELS: Record<NonNullable<ProviderAvatarProps["size"]>, number> = {
   sm: 32,
   md: 48,
   lg: 64,
@@ -32,12 +32,12 @@ const getInitials = (name: string): string => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
-export function DoctorAvatar({
+export function ProviderAvatar({
   name,
   src,
   size = "md",
   className = "",
-}: DoctorAvatarProps) {
+}: ProviderAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImage = Boolean(src && src !== failedSrc);
   const pixelSize = SIZE_PIXELS[size];

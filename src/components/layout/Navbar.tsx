@@ -27,13 +27,13 @@ import { useTheme } from "@/context/ThemeContext";
 import type { UserRole } from "@/types/auth";
 
 const ROLE_LABELS: Record<UserRole, string> = {
-  patient: "Patient",
-  operator: "Doctor",
+  Customer: "Customer",
+  operator: "Provider",
   admin: "Admin",
 };
 
 const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
-  patient: "bg-teal-50 text-teal-800 border-teal-200",
+  Customer: "bg-teal-50 text-teal-800 border-teal-200",
   operator: "bg-sky-50 text-sky-800 border-sky-200",
   admin: "bg-amber-50 text-amber-800 border-amber-200",
 };
@@ -84,8 +84,8 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-2.5">
           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
             <Image
-              src="/safecare-logo-white.png"
-              alt="SafeCare logo"
+              src="/HomeFix-logo-white.png"
+              alt="HomeFix logo"
               width={22}
               height={22}
               className="size-5.5 object-contain"
@@ -105,7 +105,7 @@ export function Navbar() {
           <Link href="/" className={navLinkClass("/")}>
             {t.nav.home}
           </Link>
-          <Link href="/doctors" className={navLinkClass("/doctors")}>
+          <Link href="/Providers" className={navLinkClass("/Providers")}>
             {t.nav.findSpecialists}
           </Link>
           <Link
@@ -172,11 +172,11 @@ export function Navbar() {
                 aria-expanded={dropdownOpen}
                 aria-haspopup="menu"
                 data-role={user.role}
-                className="safecare-running-border relative inline-flex rounded-full text-left shadow-xs"
+                className="HomeFix-running-border relative inline-flex rounded-full text-left shadow-xs"
               >
                 <span
                   data-role={user.role}
-                  className="safecare-chip-surface flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3"
+                  className="HomeFix-chip-surface flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3"
                 >
                   <NavbarUserAvatar
                     name={user.name}
@@ -199,7 +199,7 @@ export function Navbar() {
                 <div
                   role="menu"
                   data-role={user.role}
-                  className="safecare-running-border absolute right-0 mt-2 w-56 rounded-xl shadow-lg"
+                  className="HomeFix-running-border absolute right-0 mt-2 w-56 rounded-xl shadow-lg"
                 >
                   <div className="relative z-10 rounded-lg bg-white p-1.5">
                     <div className="border-b border-slate-100 px-3 py-2">
@@ -223,7 +223,7 @@ export function Navbar() {
                       </Link>
 
                       <Link
-                        href="/dashboard/appointments"
+                        href="/dashboard/Bookings"
                         role="menuitem"
                         onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
@@ -231,7 +231,7 @@ export function Navbar() {
                         <CalendarCheck className="size-4 text-teal-600" />
                         {user.role === "operator"
                           ? t.nav.scheduleQueue
-                          : t.nav.myAppointments}
+                          : t.nav.myBookings}
                       </Link>
 
                       <Link
@@ -331,7 +331,7 @@ export function Navbar() {
               {t.nav.home}
             </Link>
             <Link
-              href="/doctors"
+              href="/Providers"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >

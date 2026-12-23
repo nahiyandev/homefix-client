@@ -130,7 +130,7 @@ export default function AdminReviewModerationPage() {
             Review Moderation
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Approve, reject, or delete patient reviews. Only approved reviews
+            Approve, reject, or delete Customer reviews. Only approved reviews
             appear publicly on the home page and specialist profiles.
           </p>
         </div>
@@ -173,7 +173,7 @@ export default function AdminReviewModerationPage() {
               No reviews in this queue
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Patient feedback matching the selected moderation filter will
+              Customer feedback matching the selected moderation filter will
               appear here.
             </p>
           </CardContent>
@@ -196,11 +196,11 @@ export default function AdminReviewModerationPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-900">
-                        {rev.patientName}
+                        {rev.CustomerName}
                       </span>
                       <span className="text-xs text-slate-400">&rarr;</span>
                       <span className="text-sm font-semibold text-teal-800">
-                        {rev.doctorName}
+                        {rev.ProviderName}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                         {rev.department}

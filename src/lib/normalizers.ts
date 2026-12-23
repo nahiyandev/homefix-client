@@ -1,14 +1,14 @@
 import type {
-  AdminAppointment,
+  AdminBooking,
   AdminTransaction,
-  Appointment,
-  AppointmentDoctorSummary,
-  AppointmentPatientSummary,
-  AppointmentPaymentStatus,
-  AppointmentStatus,
+  Booking,
+  BookingProviderSummary,
+  BookingCustomerSummary,
+  BookingPaymentStatus,
+  BookingStatus,
   AttendanceStatus,
-  Doctor,
-  DoctorAppointment,
+  Provider,
+  ProviderBooking,
   LatestMfsPayment,
   MedicineItem,
   MfsStatus,
@@ -19,7 +19,7 @@ import type {
   TransactionStatus,
 } from "@/types/auth";
 
-const VALID_APPOINTMENT_STATUSES = new Set<AppointmentStatus>([
+const VALID_Booking_STATUSES = new Set<BookingStatus>([
   "Pending",
   "Confirmed",
   "In-Progress",
@@ -33,7 +33,7 @@ const VALID_ATTENDANCE_STATUSES = new Set<AttendanceStatus>([
   "Absent",
 ]);
 
-const VALID_PAYMENT_STATUSES = new Set<AppointmentPaymentStatus>([
+const VALID_PAYMENT_STATUSES = new Set<BookingPaymentStatus>([
   "Paid",
   "Unpaid",
   "Failed",
@@ -120,7 +120,7 @@ export const normalizePagination = (
   };
 };
 
-export const normalizeDoctor = (raw: unknown): Doctor | null => {
+export const normalizeProvider = (raw: unknown): Provider | null => {
   if (!isRecord(raw)) return null;
 
   const id = readNonEmptyString(raw.id);
@@ -168,19 +168,19 @@ export const normalizeDoctor = (raw: unknown): Doctor | null => {
   };
 };
 
-export const normalizeDoctorsList = (raw: unknown): Doctor[] => {
+export const normalizeProvidersList = (raw: unknown): Provider[] => {
   if (!Array.isArray(raw)) return [];
-  const list: Doctor[] = [];
+  const list: Provider[] = [];
   for (const item of raw) {
-    const normalized = normalizeDoctor(item);
+    const normalized = normalizeProvider(item);
     if (normalized) list.push(normalized);
   }
   return list;
 };
 
-const normalizeDoctorSummary = (
+const normalizeProviderSummary = (
   raw: unknown
-): AppointmentDoctorSummary | null => {
+): BookingProviderSummary | null => {
   if (!isRecord(raw)) return null;
   const id = readNonEmptyString(raw.id);
   const name = readNonEmptyString(raw.name);
@@ -199,9 +199,9 @@ const normalizeDoctorSummary = (
   };
 };
 
-const normalizePatientSummary = (
+const normalizeCustomerSummary = (
   raw: unknown
-): AppointmentPatientSummary | null => {
+): BookingCustomerSummary | null => {
   if (!isRecord(raw)) return null;
   const id = readNonEmptyString(raw.id);
   const name = readNonEmptyString(raw.name);
@@ -218,10 +218,10 @@ const normalizePatientSummary = (
 const normalizePrescription = (raw: unknown): Prescription | null => {
   if (!isRecord(raw)) return null;
   const id = readNonEmptyString(raw.id);
-  const appointment = readNonEmptyString(raw.appointment);
-  const doctor = readNonEmptyString(raw.doctor);
-  const patient = readNonEmptyString(raw.patient);
-  if (!id || !appointment || !doctor || !patient) return null;
+  const Booking = readNonEmptyString(raw.Booking);
+  const Provider = readNonEmptyString(raw.Provider);
+  const Customer = readNonEmptyString(raw.Customer);
+  if (!id || !Booking || !Provider || !Customer) return null;
 
   const rawMeds = Array.isArray(raw.medicines) ? raw.medicines : [];
   const medicines: MedicineItem[] = [];
@@ -237,9 +237,9 @@ const normalizePrescription = (raw: unknown): Prescription | null => {
 
   return {
     id,
-    appointment,
-    doctor,
-    patient,
+    Booking,
+    Provider,
+    Customer,
     medicines,
     advice: readOptionalString(raw.advice),
     createdAt: readOptionalString(raw.createdAt) ?? new Date(0).toISOString(),
@@ -271,22 +271,22 @@ const normalizeLatestMfsPayment = (raw: unknown): LatestMfsPayment | undefined =
   };
 };
 
-export const normalizeAppointment = (raw: unknown): Appointment | null => {
+export const normalizeBooking = (raw: unknown): Booking | null => {
   if (!isRecord(raw)) return null;
 
   const id = readNonEmptyString(raw.id);
   const date = readNonEmptyString(raw.date);
   const slotTime = readNonEmptyString(raw.slotTime);
   const fee = readFiniteNumber(raw.consultationFee);
-  const status = raw.status as AppointmentStatus;
-  const paymentStatus = raw.paymentStatus as AppointmentPaymentStatus;
+  const status = raw.status as BookingStatus;
+  const paymentStatus = raw.paymentStatus as BookingPaymentStatus;
 
   if (
     !id ||
     !date ||
     !slotTime ||
     fee === null ||
-    !VALID_APPOINTMENT_STATUSES.has(status) ||
+    !VALID_Booking_STATUSES.has(status) ||
     !VALID_PAYMENT_STATUSES.has(paymentStatus)
   ) {
     return null;
@@ -294,8 +294,8 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
 
   return {
     id,
-    patient: readOptionalString(raw.patient) ?? "",
-    doctor: normalizeDoctorSummary(raw.doctor),
+    Customer: readOptionalString(raw.Customer) ?? "",
+    Provider: normalizeProviderSummary(raw.Provider),
     slot: readOptionalString(raw.slot),
     date,
     slotTime,
@@ -327,34 +327,34 @@ export const normalizeAppointment = (raw: unknown): Appointment | null => {
   };
 };
 
-export const normalizeAppointmentsList = (raw: unknown): Appointment[] => {
+export const normalizeBookingsList = (raw: unknown): Booking[] => {
   if (!Array.isArray(raw)) return [];
-  const list: Appointment[] = [];
+  const list: Booking[] = [];
   for (const item of raw) {
-    const normalized = normalizeAppointment(item);
+    const normalized = normalizeBooking(item);
     if (normalized) list.push(normalized);
   }
   return list;
 };
 
-export const normalizeDoctorAppointment = (
+export const normalizeProviderBooking = (
   raw: unknown
-): DoctorAppointment | null => {
+): ProviderBooking | null => {
   if (!isRecord(raw)) return null;
 
   const id = readNonEmptyString(raw.id);
   const date = readNonEmptyString(raw.date);
   const slotTime = readNonEmptyString(raw.slotTime);
   const fee = readFiniteNumber(raw.consultationFee);
-  const status = raw.status as AppointmentStatus;
-  const paymentStatus = raw.paymentStatus as AppointmentPaymentStatus;
+  const status = raw.status as BookingStatus;
+  const paymentStatus = raw.paymentStatus as BookingPaymentStatus;
 
   if (
     !id ||
     !date ||
     !slotTime ||
     fee === null ||
-    !VALID_APPOINTMENT_STATUSES.has(status) ||
+    !VALID_Booking_STATUSES.has(status) ||
     !VALID_PAYMENT_STATUSES.has(paymentStatus)
   ) {
     return null;
@@ -362,8 +362,8 @@ export const normalizeDoctorAppointment = (
 
   return {
     id,
-    doctor: readOptionalString(raw.doctor) ?? "",
-    patient: normalizePatientSummary(raw.patient),
+    Provider: readOptionalString(raw.Provider) ?? "",
+    Customer: normalizeCustomerSummary(raw.Customer),
     date,
     slotTime,
     consultationMode:
@@ -392,70 +392,70 @@ export const normalizeDoctorAppointment = (
   };
 };
 
-export const normalizeDoctorAppointmentsList = (
+export const normalizeProviderBookingsList = (
   raw: unknown
-): DoctorAppointment[] => {
+): ProviderBooking[] => {
   if (!Array.isArray(raw)) return [];
-  const list: DoctorAppointment[] = [];
+  const list: ProviderBooking[] = [];
   for (const item of raw) {
-    const normalized = normalizeDoctorAppointment(item);
+    const normalized = normalizeProviderBooking(item);
     if (normalized) list.push(normalized);
   }
   return list;
 };
 
-export const normalizeAdminAppointment = (
+export const normalizeAdminBooking = (
   raw: unknown
-): AdminAppointment | null => {
+): AdminBooking | null => {
   if (!isRecord(raw)) return null;
 
   const id = readNonEmptyString(raw.id);
   const date = readNonEmptyString(raw.date);
   const slotTime = readNonEmptyString(raw.slotTime);
   const fee = readFiniteNumber(raw.consultationFee);
-  const status = raw.status as AppointmentStatus;
-  const paymentStatus = raw.paymentStatus as AppointmentPaymentStatus;
+  const status = raw.status as BookingStatus;
+  const paymentStatus = raw.paymentStatus as BookingPaymentStatus;
 
   if (
     !id ||
     !date ||
     !slotTime ||
     fee === null ||
-    !VALID_APPOINTMENT_STATUSES.has(status) ||
+    !VALID_Booking_STATUSES.has(status) ||
     !VALID_PAYMENT_STATUSES.has(paymentStatus)
   ) {
     return null;
   }
 
-  const patientRaw = isRecord(raw.patient) ? raw.patient : null;
-  const patient =
-    patientRaw &&
-    readNonEmptyString(patientRaw.id) &&
-    readNonEmptyString(patientRaw.name)
+  const CustomerRaw = isRecord(raw.Customer) ? raw.Customer : null;
+  const Customer =
+    CustomerRaw &&
+    readNonEmptyString(CustomerRaw.id) &&
+    readNonEmptyString(CustomerRaw.name)
       ? {
-          id: readNonEmptyString(patientRaw.id)!,
-          name: readNonEmptyString(patientRaw.name)!,
-          email: readOptionalString(patientRaw.email),
+          id: readNonEmptyString(CustomerRaw.id)!,
+          name: readNonEmptyString(CustomerRaw.name)!,
+          email: readOptionalString(CustomerRaw.email),
         }
       : null;
 
-  const doctorRaw = isRecord(raw.doctor) ? raw.doctor : null;
-  const doctor =
-    doctorRaw &&
-    readNonEmptyString(doctorRaw.id) &&
-    readNonEmptyString(doctorRaw.name)
+  const ProviderRaw = isRecord(raw.Provider) ? raw.Provider : null;
+  const Provider =
+    ProviderRaw &&
+    readNonEmptyString(ProviderRaw.id) &&
+    readNonEmptyString(ProviderRaw.name)
       ? {
-          id: readNonEmptyString(doctorRaw.id)!,
-          name: readNonEmptyString(doctorRaw.name)!,
-          department: readOptionalString(doctorRaw.department),
-          clinic: readOptionalString(doctorRaw.clinic),
+          id: readNonEmptyString(ProviderRaw.id)!,
+          name: readNonEmptyString(ProviderRaw.name)!,
+          department: readOptionalString(ProviderRaw.department),
+          clinic: readOptionalString(ProviderRaw.clinic),
         }
       : null;
 
   return {
     id,
-    patient,
-    doctor,
+    Customer,
+    Provider,
     date,
     slotTime,
     consultationFee: fee,
@@ -466,13 +466,13 @@ export const normalizeAdminAppointment = (
   };
 };
 
-export const normalizeAdminAppointmentsList = (
+export const normalizeAdminBookingsList = (
   raw: unknown
-): AdminAppointment[] => {
+): AdminBooking[] => {
   if (!Array.isArray(raw)) return [];
-  const list: AdminAppointment[] = [];
+  const list: AdminBooking[] = [];
   for (const item of raw) {
-    const normalized = normalizeAdminAppointment(item);
+    const normalized = normalizeAdminBooking(item);
     if (normalized) list.push(normalized);
   }
   return list;
@@ -510,7 +510,7 @@ export const normalizeTransaction = (raw: unknown): Transaction | null => {
 
   return {
     id,
-    appointment: readOptionalString(raw.appointment),
+    Booking: readOptionalString(raw.Booking),
     amount,
     method: readOptionalString(raw.method) ?? "Stripe",
     gateway,
@@ -545,7 +545,7 @@ export const normalizeAdminTransaction = (
 
   return {
     ...base,
-    patientName: readOptionalString(raw.patientName) ?? "Unknown Patient",
+    CustomerName: readOptionalString(raw.CustomerName) ?? "Unknown Customer",
   };
 };
 

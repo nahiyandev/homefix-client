@@ -19,7 +19,7 @@ const ROLE_BANNER_STYLE: Record<
     dateText: string;
   }
 > = {
-  patient: {
+  Customer: {
     wrapper:
       "border-teal-200 bg-linear-to-r from-teal-50 via-white to-teal-50/60",
     pill: "border-teal-200 bg-teal-50 text-teal-700",

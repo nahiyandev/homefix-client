@@ -14,15 +14,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, paymentApi } from "@/lib/api";
 import type { Transaction } from "@/types/auth";
 
-export default function PatientPaymentsPage() {
+export default function CustomerPaymentsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const handleDownloadInvoice = async (appointmentId: string) => {
-    setDownloadingId(appointmentId);
+  const handleDownloadInvoice = async (BookingId: string) => {
+    setDownloadingId(BookingId);
     try {
-      await paymentApi.downloadInvoice(appointmentId);
+      await paymentApi.downloadInvoice(BookingId);
       toast.success("Invoice PDF downloaded.");
     } catch (error) {
       toast.error(
@@ -105,7 +105,7 @@ export default function PatientPaymentsPage() {
               No payments yet — your payment history will appear here after your
               first booking.
             </p>
-            <Link href="/doctors" className="mt-2">
+            <Link href="/Providers" className="mt-2">
               <Button type="button" variant="outline" className="gap-2">
                 Find a Specialist
                 <ArrowRight className="size-4" />
@@ -132,10 +132,10 @@ export default function PatientPaymentsPage() {
               <tbody className="divide-y divide-slate-100">
                 {transactions.map((tx) => {
                   const canDownload =
-                    tx.status === "Paid" && Boolean(tx.appointment);
+                    tx.status === "Paid" && Boolean(tx.Booking);
                   const isDownloading =
-                    Boolean(tx.appointment) &&
-                    downloadingId === tx.appointment;
+                    Boolean(tx.Booking) &&
+                    downloadingId === tx.Booking;
 
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50/70">
@@ -174,14 +174,14 @@ export default function PatientPaymentsPage() {
                         <PaymentStatusBadge status={tx.status} />
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-right">
-                        {canDownload && tx.appointment ? (
+                        {canDownload && tx.Booking ? (
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             disabled={isDownloading}
                             onClick={() =>
-                              handleDownloadInvoice(tx.appointment!)
+                              handleDownloadInvoice(tx.Booking!)
                             }
                             className="gap-1.5"
                           >

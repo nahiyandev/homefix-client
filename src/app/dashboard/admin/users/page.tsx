@@ -24,7 +24,7 @@ import type { AuthUser, UserRole } from "@/types/auth";
 const PAGE_LIMIT = 10;
 
 const ROLE_STYLES: Record<UserRole, string> = {
-  patient: "border-teal-200 bg-teal-50 text-teal-800",
+  Customer: "border-teal-200 bg-teal-50 text-teal-800",
   operator: "border-sky-200 bg-sky-50 text-sky-800",
   admin: "border-amber-200 bg-amber-50 text-amber-800",
 };
@@ -211,8 +211,8 @@ export default function AdminUsersPage() {
             className="flex h-8 rounded-lg border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <option value="all">All Roles</option>
-            <option value="patient">Patients</option>
-            <option value="operator">Doctors / Operators</option>
+            <option value="Customer">Customers</option>
+            <option value="operator">Providers / Operators</option>
             <option value="admin">Admins</option>
           </select>
         </div>
@@ -375,7 +375,7 @@ export default function AdminUsersPage() {
                                 }
                                 className="h-7 rounded-md border border-input bg-white px-2 text-xs outline-none focus-visible:border-ring"
                               >
-                                <option value="patient">Patient</option>
+                                <option value="Customer">Customer</option>
                                 <option value="operator">Operator</option>
                                 <option value="admin">Admin</option>
                               </select>

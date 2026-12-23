@@ -15,8 +15,8 @@ import {
   type TranslationTree,
 } from "@/i18n/dictionary";
 
-const LANG_STORAGE_KEY = "safecare_lang";
-const LANG_EVENT_NAME = "safecare-lang-change";
+const LANG_STORAGE_KEY = "HomeFix_lang";
+const LANG_EVENT_NAME = "HomeFix-lang-change";
 
 interface LanguageContextValue {
   lang: AppLanguage;

@@ -21,15 +21,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SafeCare | Telehealth & Specialist Care Booking Platform",
+  title: "HomeFix | Telehealth & Specialist Care Booking Platform",
   description:
-    "Find verified medical specialists across Bangladesh, compare consultation fees, and coordinate telehealth or in-clinic care with SafeCare.",
+    "Find verified medical specialists across Bangladesh, compare consultation fees, and coordinate telehealth or in-clinic care with HomeFix.",
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var t = localStorage.getItem('safecare_theme');
+    var t = localStorage.getItem('HomeFix_theme');
     if (t === 'dark') {
       document.documentElement.classList.add('dark');
       document.documentElement.style.colorScheme = 'dark';

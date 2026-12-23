@@ -26,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, doctorApi, uploadApi } from "@/lib/api";
+import { ApiError, ProviderApi, uploadApi } from "@/lib/api";
 import type { DepartmentSummary, RegistrationRole } from "@/types/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,7 +49,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<RegistrationRole>("patient");
+  const [role, setRole] = useState<RegistrationRole>("Customer");
   const [profileImage, setProfileImage] = useState("");
   const [department, setDepartment] = useState("");
   const [consultationFee, setConsultationFee] = useState("");
@@ -73,7 +73,7 @@ export default function RegisterPage() {
     let active = true;
     const loadDepartments = async () => {
       try {
-        const res = await doctorApi.departments();
+        const res = await ProviderApi.departments();
         if (active) {
           setAvailableDepartments(res.departments);
         }
@@ -149,7 +149,7 @@ export default function RegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleDoctorPhotoUpload = async (
+  const handleProviderPhotoUpload = async (
     event: ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
@@ -179,12 +179,12 @@ export default function RegisterPage() {
       if (errors.profileImage) {
         setErrors((prev) => ({ ...prev, profileImage: undefined }));
       }
-      toast.success("Doctor photo uploaded.");
+      toast.success("Provider photo uploaded.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to upload doctor photo."
+          : "Failed to upload Provider photo."
       );
     } finally {
       setUploadingPhoto(false);
@@ -276,7 +276,7 @@ export default function RegisterPage() {
           ? { experienceYears: parsedExp }
           : {}),
       });
-      toast.success(`Account created! Welcome to SafeCare, ${user.name}.`);
+      toast.success(`Account created! Welcome to HomeFix, ${user.name}.`);
       router.push("/");
     } catch (error) {
       const message =
@@ -294,10 +294,10 @@ export default function RegisterPage() {
       <Card className={`w-full transition-all ${role === "operator" ? "max-w-xl" : "max-w-md"}`}>
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-semibold tracking-tight">
-            Create your SafeCare account
+            Create your HomeFix account
           </CardTitle>
           <CardDescription>
-            Register as a Patient or Doctor/Operator to get started
+            Register as a Customer or Provider/Operator to get started
           </CardDescription>
         </CardHeader>
 
@@ -383,17 +383,17 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={role === "patient"}
+                  aria-checked={role === "Customer"}
                   disabled={submitting}
-                  onClick={() => setRole("patient")}
+                  onClick={() => setRole("Customer")}
                   className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 text-sm font-medium transition-colors ${
-                    role === "patient"
+                    role === "Customer"
                       ? "border-primary bg-primary/5 text-foreground"
                       : "border-border bg-background text-muted-foreground hover:bg-muted/50"
                   }`}
                 >
                   <User className="size-4" />
-                  <span>Patient</span>
+                  <span>Customer</span>
                 </button>
 
                 <button
@@ -409,7 +409,7 @@ export default function RegisterPage() {
                   }`}
                 >
                   <Stethoscope className="size-4" />
-                  <span>Doctor / Operator</span>
+                  <span>Provider / Operator</span>
                 </button>
               </div>
             </div>
@@ -418,16 +418,16 @@ export default function RegisterPage() {
               <div className="space-y-3.5 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800">
                   <Stethoscope className="size-3.5 text-teal-600" />
-                  Doctor Details (optional)
+                  Provider Details (optional)
                 </div>
 
-                {/* Doctor Profile Photo Upload */}
+                {/* Provider Profile Photo Upload */}
                 <div className="flex flex-wrap items-center gap-3 rounded-lg border border-teal-100 bg-white p-3">
                   {profileImage ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={profileImage}
-                      alt="Doctor profile preview"
+                      alt="Provider profile preview"
                       className="size-14 shrink-0 rounded-xl border border-slate-200 object-cover"
                     />
                   ) : (
@@ -437,7 +437,7 @@ export default function RegisterPage() {
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-semibold text-slate-900">
-                      Doctor Profile Photo (optional)
+                      Provider Profile Photo (optional)
                     </p>
                     <p className="text-[11px] text-slate-500">
                       Shown on your specialist profile and admin verification
@@ -445,7 +445,7 @@ export default function RegisterPage() {
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <label
-                        htmlFor="reg-doctor-photo"
+                        htmlFor="reg-Provider-photo"
                         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100/70 ${
                           uploadingPhoto || submitting
                             ? "pointer-events-none opacity-60"
@@ -464,10 +464,10 @@ export default function RegisterPage() {
                             : "Upload Photo"}
                       </label>
                       <input
-                        id="reg-doctor-photo"
+                        id="reg-Provider-photo"
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif"
-                        onChange={(e) => void handleDoctorPhotoUpload(e)}
+                        onChange={(e) => void handleProviderPhotoUpload(e)}
                         disabled={uploadingPhoto || submitting}
                         className="sr-only"
                       />
@@ -664,7 +664,7 @@ export default function RegisterPage() {
                           {licenseFileName || "License document attached"}
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          Visible only to SafeCare admins for credential
+                          Visible only to HomeFix admins for credential
                           verification.
                         </p>
                       </div>
@@ -672,7 +672,7 @@ export default function RegisterPage() {
                   ) : (
                     <p className="text-[11px] text-slate-500">
                       JPG, PNG, WebP or PDF up to 2MB. Shared privately with
-                      SafeCare admins during verification.
+                      HomeFix admins during verification.
                     </p>
                   )}
                 </div>

@@ -152,7 +152,7 @@ export default function AdminTransactionsPage() {
       setRejectReason("");
       toast.success(
         action === "approve"
-          ? `${formatPaymentMethodLabel(tx.method)} payment verified and appointment confirmed.`
+          ? `${formatPaymentMethodLabel(tx.method)} payment verified and Booking confirmed.`
           : `${formatPaymentMethodLabel(tx.method)} payment rejected.`
       );
     } catch (error) {
@@ -325,7 +325,7 @@ export default function AdminTransactionsPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3.5 font-semibold">Date</th>
-                    <th className="px-4 py-3.5 font-semibold">Patient</th>
+                    <th className="px-4 py-3.5 font-semibold">Customer</th>
                     <th className="px-4 py-3.5 font-semibold">Gateway</th>
                     <th className="px-4 py-3.5 font-semibold">
                       TrxID &amp; Sender
@@ -354,7 +354,7 @@ export default function AdminTransactionsPage() {
                             {formatDate(tx.date)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 align-top font-semibold text-slate-900">
-                            {tx.patientName}
+                            {tx.CustomerName}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 align-top">
                             <span

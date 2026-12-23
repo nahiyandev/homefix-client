@@ -177,9 +177,9 @@ export default function AdminSiteSettingsPage() {
           Site Settings
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Configure official SafeCare contact info, mobile banking numbers,
+          Configure official HomeFix contact info, mobile banking numbers,
           social links, and optional advisory/partner details. Leave any field
-          blank to keep it hidden — SafeCare never invents placeholder details.
+          blank to keep it hidden — HomeFix never invents placeholder details.
         </p>
       </div>
 
@@ -424,7 +424,7 @@ export default function AdminSiteSettingsPage() {
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
                       If left empty, the About page displays &ldquo;How We
-                      Verify Doctors&rdquo; instead.
+                      Verify Providers&rdquo; instead.
                     </p>
                   </div>
                   <Button

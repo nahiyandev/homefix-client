@@ -425,7 +425,7 @@ export default function OperatorSlotsPage() {
             </h2>
             <p className="max-w-md text-sm text-slate-600">
               Add your available dates and times using the form above so
-              patients know when you are available.
+              Customers know when you are available.
             </p>
           </CardContent>
         </Card>

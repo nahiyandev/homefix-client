@@ -24,7 +24,7 @@ import { ApiError, aiApi } from "@/lib/api";
 import type {
   AiChatHistoryItem,
   AiStructuredReply,
-  Doctor,
+  Provider,
 } from "@/types/auth";
 
 interface ChatMessage {
@@ -32,7 +32,7 @@ interface ChatMessage {
   role: "user" | "assistant";
   text?: string;
   reply?: AiStructuredReply;
-  specialists?: Doctor[];
+  specialists?: Provider[];
   loadingSpecialists?: boolean;
 }
 
@@ -44,7 +44,7 @@ const QUICK_START_CHIPS = [
 ];
 
 const DISCLAIMER_TEXT =
-  "This assistant gives general health information only. It is not a diagnosis. Please consult a verified doctor.";
+  "This assistant gives general health information only. It is not a diagnosis. Please consult a verified Provider.";
 
 export default function AiHealthAssistantPage() {
   const { user, isLoading: authLoading } = useAuth();
@@ -69,12 +69,12 @@ export default function AiHealthAssistantPage() {
       );
 
       const seen = new Set<string>();
-      const combined: Doctor[] = [];
+      const combined: Provider[] = [];
       for (const res of results) {
-        for (const doctor of res.doctors) {
-          if (!seen.has(doctor.id)) {
-            seen.add(doctor.id);
-            combined.push(doctor);
+        for (const Provider of res.Providers) {
+          if (!seen.has(Provider.id)) {
+            seen.add(Provider.id);
+            combined.push(Provider);
           }
         }
       }
@@ -169,7 +169,7 @@ export default function AiHealthAssistantPage() {
             AI-Guided Specialist Triage
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            SafeCare AI Health Assistant
+            HomeFix AI Health Assistant
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
             Describe your symptoms in plain words to receive structured
@@ -215,7 +215,7 @@ export default function AiHealthAssistantPage() {
                     Sign in to Continue
                   </Button>
                 </Link>
-                <Link href="/doctors">
+                <Link href="/Providers">
                   <Button type="button" variant="outline" size="lg">
                     Browse Specialists Directly
                   </Button>
@@ -288,11 +288,11 @@ export default function AiHealthAssistantPage() {
                           {reply.summary}
                         </p>
 
-                        {/* DB-grounded account details (when user asks about own appointments/payments/earnings) */}
+                        {/* DB-grounded account details (when user asks about own Bookings/payments/earnings) */}
                         {reply.accountDetails && reply.accountDetails.length > 0 ? (
                           <div className="space-y-1.5 rounded-xl border border-teal-200 bg-teal-50/50 p-3.5">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                              Your SafeCare Records
+                              Your HomeFix Records
                             </h3>
                             <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-800">
                               {reply.accountDetails.map((detail, idx) => (
@@ -362,7 +362,7 @@ export default function AiHealthAssistantPage() {
                                 {reply.suggestedSpecialties.map((dept) => (
                                   <Link
                                     key={dept}
-                                    href={`/doctors?department=${encodeURIComponent(dept)}`}
+                                    href={`/Providers?department=${encodeURIComponent(dept)}`}
                                     className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
                                   >
                                     {dept}
@@ -378,10 +378,10 @@ export default function AiHealthAssistantPage() {
                               </div>
                             ) : msg.specialists && msg.specialists.length > 0 ? (
                               <div className="space-y-2.5">
-                                {msg.specialists.map((doctor) => (
+                                {msg.specialists.map((Provider) => (
                                   <SpecialistSuggestionCard
-                                    key={doctor.id}
-                                    doctor={doctor}
+                                    key={Provider.id}
+                                    Provider={Provider}
                                   />
                                 ))}
                               </div>
@@ -391,9 +391,9 @@ export default function AiHealthAssistantPage() {
                                   Browse all verified specialists in these
                                   departments.
                                 </span>
-                                <Link href="/doctors">
+                                <Link href="/Providers">
                                   <Button type="button" size="xs" variant="outline">
-                                    All Doctors
+                                    All Providers
                                   </Button>
                                 </Link>
                               </div>

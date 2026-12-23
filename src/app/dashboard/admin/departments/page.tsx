@@ -261,7 +261,7 @@ export default function AdminDepartmentsPage() {
             </h2>
             <p className="max-w-md text-sm text-slate-600">
               Create your first medical department above so specialists and
-              patients can browse by specialty.
+              Customers can browse by specialty.
             </p>
           </CardContent>
         </Card>
@@ -339,8 +339,8 @@ export default function AdminDepartmentsPage() {
                           </h2>
                           <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
                             <Users className="size-3 text-teal-600" />
-                            {dept.doctorCount}{" "}
-                            {dept.doctorCount === 1 ? "doctor" : "doctors"}
+                            {dept.ProviderCount}{" "}
+                            {dept.ProviderCount === 1 ? "Provider" : "Providers"}
                           </span>
                         </div>
 

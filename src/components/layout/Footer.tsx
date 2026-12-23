@@ -30,7 +30,7 @@ export function Footer() {
   const socialLinks = [
     settings.xUrl
       ? {
-          label: "Follow SafeCare on X",
+          label: "Follow HomeFix on X",
           href: settings.xUrl,
           icon: (
             <svg
@@ -45,7 +45,7 @@ export function Footer() {
       : null,
     settings.facebookUrl
       ? {
-          label: "Follow SafeCare on Facebook",
+          label: "Follow HomeFix on Facebook",
           href: settings.facebookUrl,
           icon: (
             <svg
@@ -60,7 +60,7 @@ export function Footer() {
       : null,
     settings.linkedinUrl
       ? {
-          label: "Follow SafeCare on LinkedIn",
+          label: "Follow HomeFix on LinkedIn",
           href: settings.linkedinUrl,
           icon: (
             <svg
@@ -75,7 +75,7 @@ export function Footer() {
       : null,
     settings.youtubeUrl
       ? {
-          label: "Watch SafeCare on YouTube",
+          label: "Watch HomeFix on YouTube",
           href: settings.youtubeUrl,
           icon: (
             <svg
@@ -102,8 +102,8 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span className="inline-flex size-9 items-center justify-center rounded-xl bg-teal-600 text-white">
                 <Image
-                  src="/safecare-logo-white.png"
-                  alt="SafeCare logo"
+                  src="/HomeFix-logo-white.png"
+                  alt="HomeFix logo"
                   width={22}
                   height={22}
                   className="size-5.5 object-contain"
@@ -114,7 +114,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-slate-400">
-              SafeCare connects patients with verified medical specialists
+              HomeFix connects Customers with verified medical specialists
               across Bangladesh for reliable telehealth and in-clinic
               consultations.
             </p>
@@ -149,7 +149,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/doctors"
+                  href="/Providers"
                   className="transition-colors hover:text-teal-400"
                 >
                   Find Specialists
@@ -160,7 +160,7 @@ export function Footer() {
                   href="/about"
                   className="transition-colors hover:text-teal-400"
                 >
-                  About SafeCare
+                  About HomeFix
                 </Link>
               </li>
               <li>
@@ -189,10 +189,10 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="/doctors"
+                  href="/Providers"
                   className="transition-colors hover:text-teal-400"
                 >
-                  Verified Doctors Directory
+                  Verified Providers Directory
                 </Link>
               </li>
               <li>
@@ -225,11 +225,11 @@ export function Footer() {
 
         <div className="mt-10 space-y-3 border-t border-slate-800 pt-6 text-xs text-slate-400">
           <p className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-slate-300">
-            SafeCare helps you find and book specialists. It does not replace
+            HomeFix helps you find and book specialists. It does not replace
             professional medical advice.
           </p>
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-            <p>© {new Date().getFullYear()} SafeCare. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} HomeFix. All rights reserved.</p>
             <p>Telehealth &amp; Specialist Care Booking Platform</p>
           </div>
         </div>

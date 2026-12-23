@@ -15,7 +15,7 @@ import { notificationApi } from "@/lib/api";
 import type { NotificationItem, NotificationType, UserRole } from "@/types/auth";
 
 const ROLE_BELL_ACCENT: Record<UserRole, string> = {
-  patient: "hover:text-teal-600 focus-visible:ring-teal-500",
+  Customer: "hover:text-teal-600 focus-visible:ring-teal-500",
   operator: "hover:text-sky-600 focus-visible:ring-sky-500",
   admin: "hover:text-amber-600 focus-visible:ring-amber-500",
 };
@@ -32,11 +32,11 @@ const TYPE_ICON_STYLE: Record<
     bg: "bg-emerald-50 text-emerald-600 border-emerald-200",
     icon: CreditCard,
   },
-  doctor_verified: {
+  Provider_verified: {
     bg: "bg-amber-50 text-amber-600 border-amber-200",
     icon: BadgeCheck,
   },
-  appointment_updated: {
+  Booking_updated: {
     bg: "bg-teal-50 text-teal-600 border-teal-200",
     icon: Sparkles,
   },

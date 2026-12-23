@@ -129,7 +129,7 @@
   }
 }
 
-/* Cohesive dark-theme surface, border, and contrast adaptation across all SafeCare pages */
+/* Cohesive dark-theme surface, border, and contrast adaptation across all HomeFix pages */
 html.dark .bg-white {
   background-color: #0f172a;
 }
@@ -381,7 +381,7 @@ html.dark select option {
 }
 
 /* Navbar avatar: vertical slide loop between user initials and real photo */
-@keyframes safecare-slide-initial {
+@keyframes HomeFix-slide-initial {
   0%,
   38% {
     transform: translateY(0%);
@@ -406,7 +406,7 @@ html.dark select option {
   }
 }
 
-@keyframes safecare-slide-photo {
+@keyframes HomeFix-slide-photo {
   0%,
   38% {
     transform: translateY(-105%);
@@ -428,18 +428,18 @@ html.dark select option {
   }
 }
 
-.safecare-avatar-slide-initial {
-  animation: safecare-slide-initial 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.HomeFix-avatar-slide-initial {
+  animation: HomeFix-slide-initial 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform, opacity;
 }
 
-.safecare-avatar-slide-photo {
-  animation: safecare-slide-photo 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.HomeFix-avatar-slide-photo {
+  animation: HomeFix-slide-photo 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform, opacity;
 }
 
 /* Navbar user chip & dropdown: rotating conic-gradient running border */
-@keyframes safecare-border-spin {
+@keyframes HomeFix-border-spin {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
   }
@@ -448,7 +448,7 @@ html.dark select option {
   }
 }
 
-.safecare-running-border {
+.HomeFix-running-border {
   overflow: hidden;
   padding: 2px;
   --beam-base: rgba(13, 148, 136, 0.16);
@@ -464,25 +464,25 @@ html.dark .bg-amber-100 {
   background-color: rgba(245, 158, 11, 0.24);
 }
 
-.safecare-running-border[data-role="patient"] {
+.HomeFix-running-border[data-role="Customer"] {
   --beam-base: rgba(13, 148, 136, 0.16);
   --beam-mid: #14b8a6;
   --beam-bright: #06b6d4;
 }
 
-.safecare-running-border[data-role="operator"] {
+.HomeFix-running-border[data-role="operator"] {
   --beam-base: rgba(2, 132, 199, 0.16);
   --beam-mid: #0ea5e9;
   --beam-bright: #38bdf8;
 }
 
-.safecare-running-border[data-role="admin"] {
+.HomeFix-running-border[data-role="admin"] {
   --beam-base: rgba(217, 119, 6, 0.18);
   --beam-mid: #f59e0b;
   --beam-bright: #fbbf24;
 }
 
-.safecare-running-border::before {
+.HomeFix-running-border::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -497,35 +497,35 @@ html.dark .bg-amber-100 {
     var(--beam-bright) 335deg,
     var(--beam-base) 360deg
   );
-  animation: safecare-border-spin 3.2s linear infinite;
+  animation: HomeFix-border-spin 3.2s linear infinite;
   pointer-events: none;
   z-index: 0;
 }
 
-.safecare-running-border:hover::before {
+.HomeFix-running-border:hover::before {
   animation-duration: 2.2s;
 }
 
 /* Role-based linear gradient backgrounds for Navbar user chip */
-.safecare-chip-surface {
+.HomeFix-chip-surface {
   position: relative;
   z-index: 1;
   transition: filter 180ms ease;
 }
 
-.safecare-chip-surface[data-role="patient"] {
+.HomeFix-chip-surface[data-role="Customer"] {
   background: linear-gradient(120deg, #f0fdfa 0%, #ccfbf1 55%, #99f6e4 100%);
 }
 
-.safecare-chip-surface[data-role="operator"] {
+.HomeFix-chip-surface[data-role="operator"] {
   background: linear-gradient(120deg, #f0f9ff 0%, #e0f2fe 55%, #bae6fd 100%);
 }
 
-.safecare-chip-surface[data-role="admin"] {
+.HomeFix-chip-surface[data-role="admin"] {
   background: linear-gradient(120deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
 }
 
-html.dark .safecare-chip-surface[data-role="patient"] {
+html.dark .HomeFix-chip-surface[data-role="Customer"] {
   background: linear-gradient(
     120deg,
     #0f172a 0%,
@@ -534,7 +534,7 @@ html.dark .safecare-chip-surface[data-role="patient"] {
   );
 }
 
-html.dark .safecare-chip-surface[data-role="operator"] {
+html.dark .HomeFix-chip-surface[data-role="operator"] {
   background: linear-gradient(
     120deg,
     #0f172a 0%,
@@ -543,7 +543,7 @@ html.dark .safecare-chip-surface[data-role="operator"] {
   );
 }
 
-html.dark .safecare-chip-surface[data-role="admin"] {
+html.dark .HomeFix-chip-surface[data-role="admin"] {
   background: linear-gradient(
     120deg,
     #0f172a 0%,
@@ -552,7 +552,7 @@ html.dark .safecare-chip-surface[data-role="admin"] {
   );
 }
 
-@keyframes safecare-caret-blink {
+@keyframes HomeFix-caret-blink {
   0%,
   49% {
     opacity: 1;
@@ -563,24 +563,24 @@ html.dark .safecare-chip-surface[data-role="admin"] {
   }
 }
 
-.safecare-caret {
-  animation: safecare-caret-blink 0.85s step-end infinite;
+.HomeFix-caret {
+  animation: HomeFix-caret-blink 0.85s step-end infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .safecare-avatar-slide-initial {
+  .HomeFix-avatar-slide-initial {
     animation: none;
     opacity: 0;
   }
-  .safecare-avatar-slide-photo {
+  .HomeFix-avatar-slide-photo {
     animation: none;
     transform: translateY(0%);
     opacity: 1;
   }
-  .safecare-running-border::before {
+  .HomeFix-running-border::before {
     animation: none;
   }
-  .safecare-caret {
+  .HomeFix-caret {
     display: none;
   }
 }

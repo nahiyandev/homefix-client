@@ -1,11 +1,11 @@
 import type {
-  AppointmentPaymentStatus,
-  AppointmentStatus,
+  BookingPaymentStatus,
+  BookingStatus,
   AttendanceStatus,
   TransactionStatus,
 } from "@/types/auth";
 
-const APPOINTMENT_STATUS_STYLES: Record<AppointmentStatus, string> = {
+const Booking_STATUS_STYLES: Record<BookingStatus, string> = {
   Pending: "border-amber-200 bg-amber-50 text-amber-800",
   Confirmed: "border-emerald-200 bg-emerald-50 text-emerald-800",
   "In-Progress": "border-indigo-200 bg-indigo-50 text-indigo-800",
@@ -20,7 +20,7 @@ const ATTENDANCE_STATUS_STYLES: Record<AttendanceStatus, string> = {
 };
 
 const PAYMENT_STATUS_STYLES: Record<
-  AppointmentPaymentStatus | TransactionStatus,
+  BookingPaymentStatus | TransactionStatus,
   string
 > = {
   Paid: "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -31,14 +31,14 @@ const PAYMENT_STATUS_STYLES: Record<
   Cancelled: "border-slate-200 bg-slate-100 text-slate-600",
 };
 
-export function AppointmentStatusBadge({
+export function BookingStatusBadge({
   status,
 }: {
-  status: AppointmentStatus;
+  status: BookingStatus;
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${APPOINTMENT_STATUS_STYLES[status]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${Booking_STATUS_STYLES[status]}`}
     >
       {status}
     </span>
@@ -62,7 +62,7 @@ export function AttendanceBadge({
 export function PaymentStatusBadge({
   status,
 }: {
-  status: AppointmentPaymentStatus | TransactionStatus;
+  status: BookingPaymentStatus | TransactionStatus;
 }) {
   return (
     <span

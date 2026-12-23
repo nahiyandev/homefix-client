@@ -83,7 +83,7 @@ function ResetPasswordForm() {
           Set a new password
         </CardTitle>
         <CardDescription>
-          Choose a strong password for your SafeCare account.
+          Choose a strong password for your HomeFix account.
         </CardDescription>
       </CardHeader>
 

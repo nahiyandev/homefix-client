@@ -91,13 +91,13 @@ export function DepartmentsSection({
             </p>
             <p className="max-w-md text-xs text-slate-500">
               Departments appear automatically once verified specialists join
-              SafeCare.
+              HomeFix.
             </p>
             <Link
-              href="/doctors"
+              href="/Providers"
               className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
-              Browse all doctors
+              Browse all Providers
               <ChevronRight className="size-3.5" />
             </Link>
           </div>
@@ -114,7 +114,7 @@ export function DepartmentsSection({
                   transition={{ duration: 0.3, delay: index * 0.04 }}
                 >
                   <Link
-                    href={`/doctors?department=${encodeURIComponent(dept.name)}`}
+                    href={`/Providers?department=${encodeURIComponent(dept.name)}`}
                     className="group flex h-full items-center gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md"
                   >
                     <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 transition-colors group-hover:bg-teal-600 group-hover:text-white">
@@ -134,8 +134,8 @@ export function DepartmentsSection({
                         </p>
                       ) : null}
                       <p className="text-[11px] font-medium text-teal-700">
-                        {dept.doctorCount}{" "}
-                        {dept.doctorCount === 1
+                        {dept.ProviderCount}{" "}
+                        {dept.ProviderCount === 1
                           ? "verified specialist"
                           : "verified specialists"}
                       </p>

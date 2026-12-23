@@ -19,16 +19,16 @@ interface StepItem {
 const STEPS: StepItem[] = [
   {
     number: "01",
-    title: "Find Doctor",
+    title: "Find Provider",
     description:
-      "Search verified specialists by department, city, fee range, and patient rating.",
+      "Search verified specialists by department, city, fee range, and Customer rating.",
     icon: Search,
   },
   {
     number: "02",
     title: "Pick Slot",
     description:
-      "Choose a convenient telehealth or in-clinic appointment window that fits your day.",
+      "Choose a convenient telehealth or in-clinic Booking window that fits your day.",
     icon: CalendarDays,
   },
   {
@@ -64,11 +64,11 @@ export function HowItWorksSection() {
           Simple Care Journey
         </p>
         <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          How SafeCare Works
+          How HomeFix Works
         </h2>
         <div className="mx-auto mt-2.5 h-1 w-14 rounded-full bg-linear-to-r from-teal-600 to-cyan-400" />
         <p className="mt-2.5 text-sm text-slate-600">
-          Four clear steps from finding the right doctor to completing your
+          Four clear steps from finding the right Provider to completing your
           consultation.
         </p>
       </motion.div>

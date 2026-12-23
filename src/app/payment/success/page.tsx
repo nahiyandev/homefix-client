@@ -16,19 +16,19 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
-import type { Appointment } from "@/types/auth";
+import { ApiError, BookingApi, paymentApi } from "@/lib/api";
+import type { Booking } from "@/types/auth";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
-  const appointmentId = searchParams.get("appointmentId") || "";
+  const BookingId = searchParams.get("BookingId") || "";
   const sessionId = searchParams.get("session_id") || "";
   const gatewayParam = (searchParams.get("gateway") || "").trim().toLowerCase();
   const isStripeGateway =
@@ -40,7 +40,7 @@ function PaymentSuccessContent() {
 
   const { user, isLoading: authLoading } = useAuth();
 
-  const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [Booking, setBooking] = useState<Booking | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -48,10 +48,10 @@ function PaymentSuccessContent() {
   const finalizeAttemptedRef = useRef(false);
 
   const handleDownloadInvoice = async () => {
-    if (!appointment) return;
+    if (!Booking) return;
     setDownloading(true);
     try {
-      await paymentApi.downloadInvoice(appointment.id);
+      await paymentApi.downloadInvoice(Booking.id);
       toast.success("Invoice PDF downloaded.");
     } catch (err) {
       toast.error(
@@ -65,22 +65,22 @@ function PaymentSuccessContent() {
   };
 
   const handleRetryVerification = useCallback(async () => {
-    if (!appointmentId || !user) return;
+    if (!BookingId || !user) return;
     setRetrying(true);
     setFetchError(null);
     try {
       if (isStripeGateway) {
         try {
-          await paymentApi.finalize(appointmentId);
+          await paymentApi.finalize(BookingId);
         } catch {
-          // Non-fatal: still re-read current appointment status below
+          // Non-fatal: still re-read current Booking status below
         }
       }
-      const res = await appointmentApi.getById(appointmentId);
-      setAppointment(res.appointment);
+      const res = await BookingApi.getById(BookingId);
+      setBooking(res.Booking);
       if (
-        res.appointment.status === "Confirmed" &&
-        res.appointment.paymentStatus === "Paid"
+        res.Booking.status === "Confirmed" &&
+        res.Booking.paymentStatus === "Paid"
       ) {
         toast.success("Payment verified and booking confirmed!");
       } else {
@@ -90,21 +90,21 @@ function PaymentSuccessContent() {
       setFetchError(
         err instanceof ApiError
           ? err.message
-          : "Could not verify appointment status."
+          : "Could not verify Booking status."
       );
     } finally {
       setRetrying(false);
     }
-  }, [appointmentId, isStripeGateway, user]);
+  }, [BookingId, isStripeGateway, user]);
 
   useEffect(() => {
-    if (authLoading || !appointmentId || !user) return;
+    if (authLoading || !BookingId || !user) return;
 
     let active = true;
     let pollTimer: ReturnType<typeof setTimeout> | null = null;
     finalizeAttemptedRef.current = false;
 
-    const isPaidAndConfirmed = (appt: Appointment) =>
+    const isPaidAndConfirmed = (appt: Booking) =>
       appt.status === "Confirmed" && appt.paymentStatus === "Paid";
 
     const verifyPaymentFlow = async () => {
@@ -113,11 +113,11 @@ function PaymentSuccessContent() {
 
       try {
         // Initial read right on page load
-        const initialRes = await appointmentApi.getById(appointmentId);
+        const initialRes = await BookingApi.getById(BookingId);
         if (!active) return;
-        setAppointment(initialRes.appointment);
+        setBooking(initialRes.Booking);
 
-        if (isPaidAndConfirmed(initialRes.appointment)) {
+        if (isPaidAndConfirmed(initialRes.Booking)) {
           setFetching(false);
           return;
         }
@@ -128,11 +128,11 @@ function PaymentSuccessContent() {
         });
         if (!active) return;
 
-        const midRes = await appointmentApi.getById(appointmentId);
+        const midRes = await BookingApi.getById(BookingId);
         if (!active) return;
-        setAppointment(midRes.appointment);
+        setBooking(midRes.Booking);
 
-        if (isPaidAndConfirmed(midRes.appointment)) {
+        if (isPaidAndConfirmed(midRes.Booking)) {
           setFetching(false);
           return;
         }
@@ -143,11 +143,11 @@ function PaymentSuccessContent() {
         });
         if (!active) return;
 
-        const threeSecRes = await appointmentApi.getById(appointmentId);
+        const threeSecRes = await BookingApi.getById(BookingId);
         if (!active) return;
-        setAppointment(threeSecRes.appointment);
+        setBooking(threeSecRes.Booking);
 
-        if (isPaidAndConfirmed(threeSecRes.appointment)) {
+        if (isPaidAndConfirmed(threeSecRes.Booking)) {
           setFetching(false);
           return;
         }
@@ -156,15 +156,15 @@ function PaymentSuccessContent() {
         if (isStripeGateway && !finalizeAttemptedRef.current) {
           finalizeAttemptedRef.current = true;
           try {
-            await paymentApi.finalize(appointmentId);
+            await paymentApi.finalize(BookingId);
           } catch {
             // If Stripe still reports unpaid (409) or error, re-read status and show fallback UI
           }
           if (!active) return;
 
-          const postFinalizeRes = await appointmentApi.getById(appointmentId);
+          const postFinalizeRes = await BookingApi.getById(BookingId);
           if (!active) return;
-          setAppointment(postFinalizeRes.appointment);
+          setBooking(postFinalizeRes.Booking);
         }
 
         setFetching(false);
@@ -173,7 +173,7 @@ function PaymentSuccessContent() {
           setFetchError(
             err instanceof ApiError
               ? err.message
-              : "Could not verify appointment status."
+              : "Could not verify Booking status."
           );
           setFetching(false);
         }
@@ -186,18 +186,18 @@ function PaymentSuccessContent() {
       active = false;
       if (pollTimer) clearTimeout(pollTimer);
     };
-  }, [appointmentId, authLoading, isStripeGateway, user]);
+  }, [BookingId, authLoading, isStripeGateway, user]);
 
   const isLoading = authLoading || fetching;
-  const error = !authLoading && !appointmentId
-    ? "No appointment reference was provided."
+  const error = !authLoading && !BookingId
+    ? "No Booking reference was provided."
     : !authLoading && !user
-      ? "Please sign in to view your confirmed appointment details."
+      ? "Please sign in to view your confirmed Booking details."
       : fetchError;
 
   const isConfirmedAndPaid =
-    appointment?.status === "Confirmed" &&
-    appointment?.paymentStatus === "Paid";
+    Booking?.status === "Confirmed" &&
+    Booking?.paymentStatus === "Paid";
 
   return (
     <main className="flex flex-1 items-center justify-center bg-slate-50/60 px-4 py-14">
@@ -207,10 +207,10 @@ function PaymentSuccessContent() {
             <div className="flex flex-col items-center gap-3 py-8">
               <Loader2 className="size-8 animate-spin text-teal-600" />
               <p className="text-sm text-slate-600">
-                Verifying your appointment payment status...
+                Verifying your Booking payment status...
               </p>
             </div>
-          ) : error || !appointment ? (
+          ) : error || !Booking ? (
             <div className="space-y-4">
               <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
                 <AlertTriangle className="size-7" />
@@ -219,7 +219,7 @@ function PaymentSuccessContent() {
                 Unable to Verify Payment
               </h1>
               <p className="text-sm text-slate-600">
-                {error || "Appointment details could not be loaded."}
+                {error || "Booking details could not be loaded."}
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 {!user ? (
@@ -227,9 +227,9 @@ function PaymentSuccessContent() {
                     <Button type="button">Sign in</Button>
                   </Link>
                 ) : null}
-                <Link href="/dashboard/patient">
+                <Link href="/dashboard/Customer">
                   <Button type="button" variant="outline">
-                    Go to Patient Dashboard
+                    Go to Customer Dashboard
                   </Button>
                 </Link>
               </div>
@@ -254,19 +254,19 @@ function PaymentSuccessContent() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 font-semibold text-slate-900">
                     <Stethoscope className="size-4 text-teal-600" />
-                    {appointment.doctor?.name || "Verified Specialist"}
+                    {Booking.Provider?.name || "Verified Specialist"}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <AppointmentStatusBadge status={appointment.status} />
-                    <PaymentStatusBadge status={appointment.paymentStatus} />
+                    <BookingStatusBadge status={Booking.status} />
+                    <PaymentStatusBadge status={Booking.paymentStatus} />
                   </div>
                 </div>
 
-                {appointment.doctor?.department ? (
+                {Booking.Provider?.department ? (
                   <p className="text-xs font-medium text-teal-700">
-                    {appointment.doctor.department}
-                    {appointment.doctor.clinic
-                      ? ` · ${appointment.doctor.clinic}`
+                    {Booking.Provider.department}
+                    {Booking.Provider.clinic
+                      ? ` · ${Booking.Provider.clinic}`
                       : ""}
                   </p>
                 ) : null}
@@ -274,26 +274,26 @@ function PaymentSuccessContent() {
                 <div className="grid gap-2 border-t border-teal-100 pt-3 text-xs text-slate-700 sm:grid-cols-2">
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarClock className="size-3.5 text-teal-600" />
-                    {formatDate(appointment.date)}
+                    {formatDate(Booking.date)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="size-3.5 text-teal-600" />
-                    {appointment.slotTime}
+                    {Booking.slotTime}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between border-t border-teal-100 pt-3">
                   <span className="text-xs text-slate-600">Amount Paid</span>
                   <span className="text-base font-bold text-teal-800">
-                    ৳{appointment.consultationFee.toLocaleString()}
+                    ৳{Booking.consultationFee.toLocaleString()}
                   </span>
                 </div>
 
-                {appointment.transactionId ? (
+                {Booking.transactionId ? (
                   <p className="text-[11px] text-slate-500">
                     Transaction ID:{" "}
                     <span className="font-mono text-slate-700">
-                      {appointment.transactionId}
+                      {Booking.transactionId}
                     </span>
                   </p>
                 ) : null}
@@ -320,9 +320,9 @@ function PaymentSuccessContent() {
                     </>
                   )}
                 </Button>
-                <Link href="/dashboard/patient">
+                <Link href="/dashboard/Customer">
                   <Button type="button" size="lg" className="gap-2">
-                    Go to Patient Dashboard
+                    Go to Customer Dashboard
                     <ArrowRight className="size-4" />
                   </Button>
                 </Link>
@@ -337,9 +337,9 @@ function PaymentSuccessContent() {
                 Payment Not Confirmed Yet
               </h1>
               <p className="text-sm text-slate-600">
-                This appointment is currently marked{" "}
-                <strong>{appointment.status}</strong> with payment status{" "}
-                <strong>{appointment.paymentStatus}</strong>.
+                This Booking is currently marked{" "}
+                <strong>{Booking.status}</strong> with payment status{" "}
+                <strong>{Booking.paymentStatus}</strong>.
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <Button
@@ -360,9 +360,9 @@ function PaymentSuccessContent() {
                     </>
                   )}
                 </Button>
-                <Link href="/dashboard/patient/appointments">
+                <Link href="/dashboard/Customer/Bookings">
                   <Button type="button" variant="outline">
-                    Check My Appointments
+                    Check My Bookings
                   </Button>
                 </Link>
               </div>

@@ -22,7 +22,7 @@ export function LogoutConfirmDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Log out of SafeCare?"
+      title="Log out of HomeFix?"
       description={
         displayName
           ? `Log out as ${displayName}? Are you sure you want to log out of your current session?`

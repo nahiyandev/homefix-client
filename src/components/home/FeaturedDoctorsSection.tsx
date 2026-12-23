@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Stethoscope } from "lucide-react";
-import { DoctorCard } from "@/components/doctors/DoctorCard";
+import { ProviderCard } from "@/components/Providers/ProviderCard";
 import { Button } from "@/components/ui/button";
-import type { Doctor } from "@/types/auth";
+import type { Provider } from "@/types/auth";
 
-interface FeaturedDoctorsSectionProps {
-  doctors: Doctor[];
+interface FeaturedProvidersSectionProps {
+  Providers: Provider[];
   isLoading: boolean;
   error: string | null;
 }
 
-export function FeaturedDoctorsSection({
-  doctors,
+export function FeaturedProvidersSection({
+  Providers,
   isLoading,
   error,
-}: FeaturedDoctorsSectionProps) {
+}: FeaturedProvidersSectionProps) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <motion.div
@@ -44,7 +44,7 @@ export function FeaturedDoctorsSection({
           </p>
         </div>
 
-        <Link href="/doctors" className="shrink-0">
+        <Link href="/Providers" className="shrink-0">
           <Button type="button" variant="outline" className="gap-2">
             View All Specialists
             <ArrowRight className="size-4" />
@@ -72,7 +72,7 @@ export function FeaturedDoctorsSection({
         <div className="mt-8 rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center text-sm text-rose-700">
           {error}
         </div>
-      ) : doctors.length === 0 ? (
+      ) : Providers.length === 0 ? (
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center shadow-xs">
           <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
             <Stethoscope className="size-7" />
@@ -81,34 +81,34 @@ export function FeaturedDoctorsSection({
             No specialists are available yet
           </p>
           <p className="max-w-md text-sm text-slate-600">
-            Verified doctors will appear here once they register and are
-            approved on SafeCare.
+            Verified Providers will appear here once they register and are
+            approved on HomeFix.
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
-            <Link href="/doctors">
+            <Link href="/Providers">
               <Button type="button" className="gap-2">
-                Browse All Doctors
+                Browse All Providers
                 <ArrowRight className="size-4" />
               </Button>
             </Link>
             <Link href="/register">
               <Button type="button" variant="outline" className="gap-2">
-                Register as a Doctor
+                Register as a Provider
               </Button>
             </Link>
           </div>
         </div>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {doctors.map((doctor, index) => (
+          {Providers.map((Provider, index) => (
             <motion.div
-              key={doctor.id}
+              key={Provider.id}
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.35, delay: index * 0.05 }}
             >
-              <DoctorCard doctor={doctor} />
+              <ProviderCard Provider={Provider} />
             </motion.div>
           ))}
         </div>

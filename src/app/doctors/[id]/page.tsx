@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
-import { AvailabilityCalendar } from "@/components/doctors/AvailabilityCalendar";
+import { AvailabilityCalendar } from "@/components/Providers/AvailabilityCalendar";
 import {
   formatPaymentMethodLabel,
   GatewaySelector,
@@ -51,16 +51,16 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useWishlist } from "@/context/WishlistContext";
 import {
   ApiError,
-  appointmentApi,
-  doctorApi,
+  BookingApi,
+  ProviderApi,
   getSlotsStreamUrl,
   paymentApi,
 } from "@/lib/api";
 import type {
-  Doctor,
-  DoctorReview,
+  Provider,
+  ProviderReview,
   PaymentGateway,
-  PublicDoctorSlot,
+  PublicProviderSlot,
 } from "@/types/auth";
 
 const getInitials = (name: string): string => {
@@ -71,26 +71,26 @@ const getInitials = (name: string): string => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
-export default function DoctorProfilePage() {
+export default function ProviderProfilePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
   const { isSaved, toggleWishlist, togglingId } = useWishlist();
   const { t } = useLanguage();
-  const doctorId = typeof params?.id === "string" ? params.id : "";
+  const ProviderId = typeof params?.id === "string" ? params.id : "";
 
-  const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [reviews, setReviews] = useState<DoctorReview[]>([]);
-  const [isLoading, setIsLoading] = useState(Boolean(doctorId));
+  const [Provider, setProvider] = useState<Provider | null>(null);
+  const [reviews, setReviews] = useState<ProviderReview[]>([]);
+  const [isLoading, setIsLoading] = useState(Boolean(ProviderId));
   const [error, setError] = useState<string | null>(
-    doctorId ? null : "Specialist not found."
+    ProviderId ? null : "Specialist not found."
   );
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
   // Booking slot state
   const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>("");
-  const [slots, setSlots] = useState<PublicDoctorSlot[]>([]);
+  const [slots, setSlots] = useState<PublicProviderSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [contactPhone, setContactPhone] = useState("");
@@ -109,10 +109,10 @@ export default function DoctorProfilePage() {
 
   const loadSlotsForDate = useCallback(
     async (dateStr: string) => {
-      if (!doctorId || !dateStr) return;
+      if (!ProviderId || !dateStr) return;
       setLoadingSlots(true);
       try {
-        const res = await doctorApi.slots(doctorId, dateStr);
+        const res = await ProviderApi.slots(ProviderId, dateStr);
         setAvailableDates(res.availableDates);
         setSlots(res.slots);
         setSelectedSlotId((prev) =>
@@ -128,29 +128,29 @@ export default function DoctorProfilePage() {
         setLoadingSlots(false);
       }
     },
-    [doctorId]
+    [ProviderId]
   );
 
   useEffect(() => {
-    if (!doctorId) {
+    if (!ProviderId) {
       return;
     }
 
     let active = true;
 
-    const loadDoctorAndDates = async () => {
+    const loadProviderAndDates = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const [doctorRes, slotsRes, reviewsRes] = await Promise.all([
-          doctorApi.getById(doctorId),
-          doctorApi.slots(doctorId),
-          doctorApi.reviews(doctorId),
+        const [ProviderRes, slotsRes, reviewsRes] = await Promise.all([
+          ProviderApi.getById(ProviderId),
+          ProviderApi.slots(ProviderId),
+          ProviderApi.reviews(ProviderId),
         ]);
 
         if (!active) return;
 
-        setDoctor(doctorRes.doctor);
+        setProvider(ProviderRes.Provider);
         setReviews(reviewsRes.reviews);
         setAvailableDates(slotsRes.availableDates);
 
@@ -179,22 +179,22 @@ export default function DoctorProfilePage() {
       }
     };
 
-    void loadDoctorAndDates();
+    void loadProviderAndDates();
 
     return () => {
       active = false;
     };
-  }, [doctorId]);
+  }, [ProviderId]);
 
   // Real-time slot updates via SSE with 30-second fallback polling
   useEffect(() => {
-    if (!doctorId) return;
+    if (!ProviderId) return;
 
     const refreshCurrentSlots = () => {
       setCalendarRefreshSignal((n) => n + 1);
       if (selectedDate) {
-        void doctorApi
-          .slots(doctorId, selectedDate)
+        void ProviderApi
+          .slots(ProviderId, selectedDate)
           .then((res) => {
             setAvailableDates(res.availableDates);
             setSlots(res.slots);
@@ -211,7 +211,7 @@ export default function DoctorProfilePage() {
     let eventSource: EventSource | null = null;
     if (typeof window !== "undefined" && "EventSource" in window) {
       try {
-        eventSource = new EventSource(getSlotsStreamUrl(doctorId));
+        eventSource = new EventSource(getSlotsStreamUrl(ProviderId));
         eventSource.addEventListener("slot_update", () => {
           refreshCurrentSlots();
         });
@@ -228,7 +228,7 @@ export default function DoctorProfilePage() {
         eventSource.close();
       }
     };
-  }, [doctorId, selectedDate]);
+  }, [ProviderId, selectedDate]);
 
   const handleDateChange = (dateStr: string) => {
     setSelectedDate(dateStr);
@@ -254,16 +254,16 @@ export default function DoctorProfilePage() {
       : 2;
 
   const handleBookAndPay = async () => {
-    if (!doctor) return;
+    if (!Provider) return;
 
     if (!user) {
-      toast.info("Please sign in as a patient to book a consultation.");
+      toast.info("Please sign in as a Customer to book a consultation.");
       router.push("/login");
       return;
     }
 
-    if (user.role !== "patient") {
-      toast.error("Only patient accounts can book consultations.");
+    if (user.role !== "Customer") {
+      toast.error("Only Customer accounts can book consultations.");
       return;
     }
 
@@ -313,8 +313,8 @@ export default function DoctorProfilePage() {
     setFormErrors({});
     setSubmittingBooking(true);
     try {
-      const booking = await appointmentApi.create({
-        doctorId: doctor.id,
+      const booking = await BookingApi.create({
+        ProviderId: Provider.id,
         date: selectedDate,
         slotId: selectedSlot.id,
         contactPhone: cleanedPhone,
@@ -327,21 +327,21 @@ export default function DoctorProfilePage() {
       if (mfsSelected) {
         try {
           await paymentApi.initiateMfs({
-            appointmentId: booking.appointment.id,
+            BookingId: booking.Booking.id,
             gateway,
             trxId: cleanedTrxId,
             senderNumber: cleanedSender,
           });
           toast.success(
-            `${formatPaymentMethodLabel(gateway)} payment confirmed! Your appointment is now Confirmed.`
+            `${formatPaymentMethodLabel(gateway)} payment confirmed! Your Booking is now Confirmed.`
           );
-          router.push("/dashboard/patient/appointments");
+          router.push("/dashboard/Customer/Bookings");
           return;
         } catch (mfsError) {
           toast.error(
             mfsError instanceof ApiError
               ? mfsError.message
-              : "Slot reserved, but payment confirmation failed. Please retry from My Appointments."
+              : "Slot reserved, but payment confirmation failed. Please retry from My Bookings."
           );
           await loadSlotsForDate(selectedDate);
           setSubmittingBooking(false);
@@ -353,7 +353,7 @@ export default function DoctorProfilePage() {
 
       try {
         const payment = await paymentApi.initiate(
-          booking.appointment.id,
+          booking.Booking.id,
           gateway
         );
         window.location.assign(payment.gatewayUrl);
@@ -361,7 +361,7 @@ export default function DoctorProfilePage() {
         const payMsg =
           payError instanceof ApiError
             ? payError.message
-            : "Could not start payment session. You can retry from My Appointments.";
+            : "Could not start payment session. You can retry from My Bookings.";
         toast.error(payMsg);
         await loadSlotsForDate(selectedDate);
         setSubmittingBooking(false);
@@ -382,7 +382,7 @@ export default function DoctorProfilePage() {
   };
 
   const hasPhoto = Boolean(
-    doctor?.profileImage && doctor.profileImage !== failedImageSrc
+    Provider?.profileImage && Provider.profileImage !== failedImageSrc
   );
 
   const bookingSteps = [
@@ -395,7 +395,7 @@ export default function DoctorProfilePage() {
     <main className="flex-1 bg-slate-50/60 py-8 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
         <Link
-          href="/doctors"
+          href="/Providers"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 transition-colors hover:text-teal-800"
         >
           <ArrowLeft className="size-4" />
@@ -412,7 +412,7 @@ export default function DoctorProfilePage() {
               <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
             </div>
           </div>
-        ) : error || !doctor ? (
+        ) : error || !Provider ? (
           <Card className="rounded-2xl border-slate-200 bg-white">
             <CardContent className="flex flex-col items-center gap-3 p-12 text-center">
               <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
@@ -424,9 +424,9 @@ export default function DoctorProfilePage() {
               <p className="max-w-md text-sm text-slate-600">
                 This profile may not exist or is awaiting verification.
               </p>
-              <Link href="/doctors" className="mt-2">
+              <Link href="/Providers" className="mt-2">
                 <Button type="button" className="gap-1.5">
-                  Browse All Doctors
+                  Browse All Providers
                   <ArrowRight className="size-4" />
                 </Button>
               </Link>
@@ -434,29 +434,29 @@ export default function DoctorProfilePage() {
           </Card>
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-12">
-            {/* LEFT COLUMN: Large Portrait Profile + Optional Info + Patient Reviews */}
+            {/* LEFT COLUMN: Large Portrait Profile + Optional Info + Customer Reviews */}
             <div className="space-y-6 lg:col-span-7">
               <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white py-0 shadow-xs">
                 <div className="bg-linear-to-br from-teal-50/80 via-white to-white p-6 sm:p-7">
                   <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                     {/* 4:3 Portrait Photo */}
                     <div className="relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-2xl border border-teal-100 bg-linear-to-br from-teal-50 via-white to-teal-100/70 shadow-sm sm:w-56">
-                      {hasPhoto && doctor.profileImage ? (
+                      {hasPhoto && Provider.profileImage ? (
                         <Image
-                          src={doctor.profileImage}
-                          alt={doctor.name}
+                          src={Provider.profileImage}
+                          alt={Provider.name}
                           fill
                           unoptimized
                           sizes="(max-width: 640px) 100vw, 224px"
                           onError={() =>
-                            setFailedImageSrc(doctor.profileImage ?? null)
+                            setFailedImageSrc(Provider.profileImage ?? null)
                           }
                           className="object-cover object-[center_20%]"
                         />
                       ) : (
                         <div className="flex size-full flex-col items-center justify-center gap-2">
                           <span className="inline-flex size-20 items-center justify-center rounded-full border-2 border-teal-200 bg-white text-2xl font-bold text-teal-700 shadow-xs">
-                            {getInitials(doctor.name)}
+                            {getInitials(Provider.name)}
                           </span>
                           <Stethoscope className="size-4 text-teal-600/60" />
                         </div>
@@ -469,56 +469,56 @@ export default function DoctorProfilePage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                              {doctor.name}
+                              {Provider.name}
                             </h1>
-                            {doctor.isVerified ? (
+                            {Provider.isVerified ? (
                               <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
                                 <BadgeCheck className="size-3.5 text-teal-600" />
                                 Verified
                               </span>
                             ) : null}
                           </div>
-                          {doctor.department ? (
+                          {Provider.department ? (
                             <p className="mt-1 text-sm font-semibold text-teal-700">
-                              {doctor.department}
+                              {Provider.department}
                             </p>
                           ) : null}
                         </div>
 
-                        {user?.role === "patient" ? (
+                        {user?.role === "Customer" ? (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={togglingId === doctor.id}
-                            onClick={() => void toggleWishlist(doctor)}
+                            disabled={togglingId === Provider.id}
+                            onClick={() => void toggleWishlist(Provider)}
                             className={`gap-1.5 rounded-xl ${
-                              isSaved(doctor.id)
+                              isSaved(Provider.id)
                                 ? "border-rose-200 bg-rose-50 text-rose-600"
                                 : ""
                             }`}
                           >
                             <Heart
                               className={`size-4 ${
-                                isSaved(doctor.id)
+                                isSaved(Provider.id)
                                   ? "fill-rose-500 text-rose-500"
                                   : ""
                               }`}
                             />
-                            {isSaved(doctor.id) ? "Saved" : "Save"}
+                            {isSaved(Provider.id) ? "Saved" : "Save"}
                           </Button>
                         ) : null}
                       </div>
 
                       {/* Real Rating */}
                       <div className="flex flex-wrap items-center gap-3 text-sm">
-                        {doctor.reviewCount > 0 &&
-                        doctor.averageRating !== null ? (
+                        {Provider.reviewCount > 0 &&
+                        Provider.averageRating !== null ? (
                           <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
                             <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                            {doctor.averageRating.toFixed(1)} (
-                            {doctor.reviewCount}{" "}
-                            {doctor.reviewCount === 1 ? "review" : "reviews"})
+                            {Provider.averageRating.toFixed(1)} (
+                            {Provider.reviewCount}{" "}
+                            {Provider.reviewCount === 1 ? "review" : "reviews"})
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">
@@ -528,27 +528,27 @@ export default function DoctorProfilePage() {
                         )}
 
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-800">
-                          {typeof doctor.consultationFee === "number"
-                            ? `৳${doctor.consultationFee.toLocaleString()} / visit`
+                          {typeof Provider.consultationFee === "number"
+                            ? `৳${Provider.consultationFee.toLocaleString()} / visit`
                             : "Contact clinic"}
                         </span>
                       </div>
 
-                      {/* Real Optional Credentials (shown only when set by doctor) */}
-                      {doctor.licenseNumber ||
-                      typeof doctor.experienceYears === "number" ? (
+                      {/* Real Optional Credentials (shown only when set by Provider) */}
+                      {Provider.licenseNumber ||
+                      typeof Provider.experienceYears === "number" ? (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                          {doctor.licenseNumber ? (
+                          {Provider.licenseNumber ? (
                             <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                               <FileBadge className="size-3.5 text-teal-600" />
-                              BMDC: {doctor.licenseNumber}
+                              BMDC: {Provider.licenseNumber}
                             </span>
                           ) : null}
-                          {typeof doctor.experienceYears === "number" ? (
+                          {typeof Provider.experienceYears === "number" ? (
                             <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                               <BriefcaseMedical className="size-3.5 text-teal-600" />
-                              {doctor.experienceYears}{" "}
-                              {doctor.experienceYears === 1
+                              {Provider.experienceYears}{" "}
+                              {Provider.experienceYears === 1
                                 ? "year"
                                 : "years"}{" "}
                               experience
@@ -560,12 +560,12 @@ export default function DoctorProfilePage() {
                   </div>
                 </div>
 
-                {/* Practice Clinic / Location & Bio — strictly shown only when doctor set them */}
-                {doctor.clinic || doctor.location || doctor.bio ? (
+                {/* Practice Clinic / Location & Bio — strictly shown only when Provider set them */}
+                {Provider.clinic || Provider.location || Provider.bio ? (
                   <CardContent className="space-y-6 border-t border-slate-100 p-6 sm:p-7">
-                    {doctor.clinic || doctor.location ? (
+                    {Provider.clinic || Provider.location ? (
                       <div className="grid gap-4 sm:grid-cols-2">
-                        {doctor.clinic ? (
+                        {Provider.clinic ? (
                           <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                             <Building2 className="mt-0.5 size-5 shrink-0 text-teal-600" />
                             <div>
@@ -573,13 +573,13 @@ export default function DoctorProfilePage() {
                                 Primary Clinic
                               </p>
                               <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                                {doctor.clinic}
+                                {Provider.clinic}
                               </p>
                             </div>
                           </div>
                         ) : null}
 
-                        {doctor.location ? (
+                        {Provider.location ? (
                           <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                             <MapPin className="mt-0.5 size-5 shrink-0 text-teal-600" />
                             <div>
@@ -587,7 +587,7 @@ export default function DoctorProfilePage() {
                                 Location
                               </p>
                               <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                                {doctor.location}
+                                {Provider.location}
                               </p>
                             </div>
                           </div>
@@ -595,13 +595,13 @@ export default function DoctorProfilePage() {
                       </div>
                     ) : null}
 
-                    {doctor.bio ? (
+                    {Provider.bio ? (
                       <div className="space-y-2">
                         <h2 className="text-base font-bold text-slate-900">
-                          About {doctor.name}
+                          About {Provider.name}
                         </h2>
                         <p className="text-sm leading-relaxed text-slate-600">
-                          {doctor.bio}
+                          {Provider.bio}
                         </p>
                       </div>
                     ) : null}
@@ -609,9 +609,9 @@ export default function DoctorProfilePage() {
                 ) : null}
               </Card>
 
-              {/* Patient Reviews Card */}
+              {/* Customer Reviews Card */}
               <Card
-                id="patient-reviews"
+                id="Customer-reviews"
                 className="rounded-2xl border-slate-200 bg-white shadow-xs"
               >
                 <CardHeader className="border-b border-slate-100 pb-4">
@@ -619,18 +619,18 @@ export default function DoctorProfilePage() {
                     <div>
                       <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
                         <MessageSquareText className="size-4.5 text-teal-600" />
-                        Patient Reviews
+                        Customer Reviews
                       </CardTitle>
                       <CardDescription>
-                        Verified feedback from patients after completed
+                        Verified feedback from Customers after completed
                         consultations.
                       </CardDescription>
                     </div>
-                    {doctor.reviewCount > 0 && doctor.averageRating !== null ? (
+                    {Provider.reviewCount > 0 && Provider.averageRating !== null ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
                         <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                        {doctor.averageRating.toFixed(1)} ({doctor.reviewCount}{" "}
-                        {doctor.reviewCount === 1 ? "review" : "reviews"})
+                        {Provider.averageRating.toFixed(1)} ({Provider.reviewCount}{" "}
+                        {Provider.reviewCount === 1 ? "review" : "reviews"})
                       </span>
                     ) : null}
                   </div>
@@ -644,8 +644,8 @@ export default function DoctorProfilePage() {
                         No ratings yet
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        No written reviews yet for {doctor.name}. Verified
-                        patient reviews appear here after completed visits.
+                        No written reviews yet for {Provider.name}. Verified
+                        Customer reviews appear here after completed visits.
                       </p>
                     </div>
                   ) : (
@@ -658,7 +658,7 @@ export default function DoctorProfilePage() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                               <p className="text-sm font-semibold text-slate-900">
-                                {review.patientName}
+                                {review.CustomerName}
                               </p>
                               <p className="text-xs text-slate-500">
                                 {formatDate(review.createdAt)}
@@ -755,17 +755,17 @@ export default function DoctorProfilePage() {
                         No upcoming slots published yet
                       </p>
                       <p className="text-xs text-slate-500">
-                        {doctor.name} hasn&apos;t opened consultation slots yet.
+                        {Provider.name} hasn&apos;t opened consultation slots yet.
                         Check back soon or browse other available specialists.
                       </p>
-                      <Link href="/doctors" className="mt-2">
+                      <Link href="/Providers" className="mt-2">
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
                           className="gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-50"
                         >
-                          Browse All Doctors
+                          Browse All Providers
                           <ArrowRight className="size-3.5" />
                         </Button>
                       </Link>
@@ -779,7 +779,7 @@ export default function DoctorProfilePage() {
                         </Label>
 
                         <AvailabilityCalendar
-                          doctorId={doctor.id}
+                          ProviderId={Provider.id}
                           selectedDate={selectedDate}
                           onSelectDate={handleDateChange}
                           refreshSignal={calendarRefreshSignal}
@@ -883,7 +883,7 @@ export default function DoctorProfilePage() {
                         )}
                       </div>
 
-                      {/* Step 2: Patient Contact Phone (Required), Reason (Required), Medical History (Optional) */}
+                      {/* Step 2: Customer Contact Phone (Required), Reason (Required), Medical History (Optional) */}
                       <div className="space-y-3.5 border-t border-slate-100 pt-4">
                         <div className="space-y-1.5">
                           <Label
@@ -976,7 +976,7 @@ export default function DoctorProfilePage() {
                           />
                           <p className="text-[11px] text-slate-500">
                             Allergies, current medications, or chronic
-                            conditions (visible to your doctor).
+                            conditions (visible to your Provider).
                           </p>
                         </div>
                       </div>

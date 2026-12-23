@@ -72,7 +72,7 @@ export default function AdminContactsPage() {
             Contact Messages
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Messages submitted by visitors and patients through the Contact
+            Messages submitted by visitors and Customers through the Contact
             page.
           </p>
         </div>
@@ -102,7 +102,7 @@ export default function AdminContactsPage() {
               No contact messages yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Messages submitted from the Contact SafeCare form will appear here
+              Messages submitted from the Contact HomeFix form will appear here
               automatically.
             </p>
           </CardContent>

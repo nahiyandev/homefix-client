@@ -23,36 +23,36 @@ import {
   Stethoscope,
   UserCheck,
 } from "lucide-react";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/context/LanguageContext";
 import { aiApi, ApiError } from "@/lib/api";
 import type {
   AiStructuredReply,
-  Doctor,
+  Provider,
   PublicAnalytics,
 } from "@/types/auth";
 
-type HeroCardTab = "doctors" | "triage" | "metrics";
+type HeroCardTab = "Providers" | "triage" | "metrics";
 
 interface HeroSectionProps {
-  liveDoctors: Doctor[];
-  availableDoctorsNow: number;
+  liveProviders: Provider[];
+  availableProvidersNow: number;
   stats: PublicAnalytics | null;
   isLoading: boolean;
 }
 
 export function HeroSection({
-  liveDoctors,
-  availableDoctorsNow,
+  liveProviders,
+  availableProvidersNow,
   stats,
   isLoading,
 }: HeroSectionProps) {
   const router = useRouter();
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<HeroCardTab>("doctors");
+  const [activeTab, setActiveTab] = useState<HeroCardTab>("Providers");
   const [carouselIndex, setCarouselIndex] = useState(0);
 
   // Quick AI Triage state
@@ -64,30 +64,30 @@ export function HeroSection({
   );
 
   const safeCarouselIndex =
-    liveDoctors.length > 0 ? carouselIndex % liveDoctors.length : 0;
-  const activeLiveDoctor =
-    liveDoctors.length > 0 ? liveDoctors[safeCarouselIndex] : null;
+    liveProviders.length > 0 ? carouselIndex % liveProviders.length : 0;
+  const activeLiveProvider =
+    liveProviders.length > 0 ? liveProviders[safeCarouselIndex] : null;
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed) {
-      router.push(`/doctors?search=${encodeURIComponent(trimmed)}`);
+      router.push(`/Providers?search=${encodeURIComponent(trimmed)}`);
       return;
     }
-    router.push("/doctors");
+    router.push("/Providers");
   };
 
-  const handlePrevDoctor = () => {
-    if (liveDoctors.length <= 1) return;
+  const handlePrevProvider = () => {
+    if (liveProviders.length <= 1) return;
     setCarouselIndex((prev) =>
-      prev === 0 ? liveDoctors.length - 1 : prev - 1
+      prev === 0 ? liveProviders.length - 1 : prev - 1
     );
   };
 
-  const handleNextDoctor = () => {
-    if (liveDoctors.length <= 1) return;
-    setCarouselIndex((prev) => (prev + 1) % liveDoctors.length);
+  const handleNextProvider = () => {
+    if (liveProviders.length <= 1) return;
+    setCarouselIndex((prev) => (prev + 1) % liveProviders.length);
   };
 
   const handleQuickTriage = async (event: FormEvent<HTMLFormElement>) => {
@@ -116,8 +116,8 @@ export function HeroSection({
 
   const statItems = [
     {
-      label: "Verified Doctors",
-      value: isLoading ? "..." : String(stats?.verifiedDoctors ?? 0),
+      label: "Verified Providers",
+      value: isLoading ? "..." : String(stats?.verifiedProviders ?? 0),
       icon: UserCheck,
     },
     {
@@ -126,16 +126,16 @@ export function HeroSection({
       icon: Building2,
     },
     {
-      label: "Completed Appointments",
-      value: isLoading ? "..." : String(stats?.completedAppointments ?? 0),
+      label: "Completed Bookings",
+      value: isLoading ? "..." : String(stats?.completedBookings ?? 0),
       icon: CalendarCheck,
     },
   ];
 
   const trustMetrics = [
     {
-      label: "Verified Doctors",
-      value: isLoading ? "..." : String(stats?.verifiedDoctors ?? 0),
+      label: "Verified Providers",
+      value: isLoading ? "..." : String(stats?.verifiedProviders ?? 0),
       icon: UserCheck,
     },
     {
@@ -145,7 +145,7 @@ export function HeroSection({
     },
     {
       label: "Completed Visits",
-      value: isLoading ? "..." : String(stats?.completedAppointments ?? 0),
+      value: isLoading ? "..." : String(stats?.completedBookings ?? 0),
       icon: CalendarCheck,
     },
     {
@@ -162,7 +162,7 @@ export function HeroSection({
   ];
 
   const tabs: Array<{ id: HeroCardTab; label: string }> = [
-    { id: "doctors", label: "Live Doctors" },
+    { id: "Providers", label: "Live Providers" },
     { id: "triage", label: "Quick AI Triage" },
     { id: "metrics", label: "Trust Metrics" },
   ];
@@ -210,7 +210,7 @@ export function HeroSection({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="..."
-                    aria-label="Search specialists by specialty, doctor name, or city"
+                    aria-label="Search specialists by specialty, Provider name, or city"
                     className="h-11 border-0 bg-transparent pl-10 text-sm shadow-none focus-visible:ring-0"
                   />
                 </div>
@@ -221,7 +221,7 @@ export function HeroSection({
               </form>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link href="/doctors">
+                <Link href="/Providers">
                   <Button type="button" size="lg" className="h-11 gap-2 px-6">
                     Find a Specialist
                     <ArrowRight className="size-4" />
@@ -234,7 +234,7 @@ export function HeroSection({
                     size="lg"
                     className="h-11 px-6"
                   >
-                    Learn About SafeCare
+                    Learn About HomeFix
                   </Button>
                 </Link>
               </div>
@@ -297,9 +297,9 @@ export function HeroSection({
                 {/* Tab Panel Body */}
                 <div className="min-h-60 p-5">
                   <AnimatePresence mode="wait">
-                    {activeTab === "doctors" ? (
+                    {activeTab === "Providers" ? (
                       <motion.div
-                        key="tab-doctors"
+                        key="tab-Providers"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
@@ -309,44 +309,44 @@ export function HeroSection({
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                              availableDoctorsNow > 0
+                              availableProvidersNow > 0
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                 : "border-slate-200 bg-slate-50 text-slate-600"
                             }`}
                           >
                             <span
                               className={`size-1.5 rounded-full ${
-                                availableDoctorsNow > 0
+                                availableProvidersNow > 0
                                   ? "animate-pulse bg-emerald-500"
                                   : "bg-slate-400"
                               }`}
                             />
                             {isLoading
                               ? "Checking availability..."
-                              : `${availableDoctorsNow} ${
-                                  availableDoctorsNow === 1
-                                    ? "doctor"
-                                    : "doctors"
+                              : `${availableProvidersNow} ${
+                                  availableProvidersNow === 1
+                                    ? "Provider"
+                                    : "Providers"
                                 } available today`}
                           </span>
 
-                          {liveDoctors.length > 1 ? (
+                          {liveProviders.length > 1 ? (
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] font-medium text-slate-500">
-                                {safeCarouselIndex + 1} / {liveDoctors.length}
+                                {safeCarouselIndex + 1} / {liveProviders.length}
                               </span>
                               <button
                                 type="button"
-                                aria-label="Previous available doctor"
-                                onClick={handlePrevDoctor}
+                                aria-label="Previous available Provider"
+                                onClick={handlePrevProvider}
                                 className="inline-flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-teal-300 hover:text-teal-700"
                               >
                                 <ChevronLeft className="size-4" />
                               </button>
                               <button
                                 type="button"
-                                aria-label="Next available doctor"
-                                onClick={handleNextDoctor}
+                                aria-label="Next available Provider"
+                                onClick={handleNextProvider}
                                 className="inline-flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-teal-300 hover:text-teal-700"
                               >
                                 <ChevronRight className="size-4" />
@@ -366,14 +366,14 @@ export function HeroSection({
                             </div>
                             <div className="h-10 w-full animate-pulse rounded-xl bg-slate-100" />
                           </div>
-                        ) : activeLiveDoctor ? (
+                        ) : activeLiveProvider ? (
                           <div className="space-y-4">
                             <div className="rounded-2xl border border-teal-100 bg-linear-to-br from-teal-50/50 via-white to-teal-50/30 p-4">
                               <div className="flex items-start gap-3.5">
                                 <div className="relative shrink-0">
-                                  <DoctorAvatar
-                                    name={activeLiveDoctor.name}
-                                    src={activeLiveDoctor.profileImage}
+                                  <ProviderAvatar
+                                    name={activeLiveProvider.name}
+                                    src={activeLiveProvider.profileImage}
                                     size="md"
                                   />
                                   <span
@@ -385,37 +385,37 @@ export function HeroSection({
                                 <div className="min-w-0 flex-1 space-y-1">
                                   <div className="flex items-center gap-1.5">
                                     <p className="truncate text-base font-bold text-slate-900">
-                                      {activeLiveDoctor.name}
+                                      {activeLiveProvider.name}
                                     </p>
-                                    {activeLiveDoctor.isVerified ? (
+                                    {activeLiveProvider.isVerified ? (
                                       <BadgeCheck className="size-4 shrink-0 text-teal-600" />
                                     ) : null}
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
-                                    {activeLiveDoctor.department ? (
+                                    {activeLiveProvider.department ? (
                                       <span className="font-semibold text-teal-700">
-                                        {activeLiveDoctor.department}
+                                        {activeLiveProvider.department}
                                       </span>
                                     ) : null}
-                                    {activeLiveDoctor.location ? (
+                                    {activeLiveProvider.location ? (
                                       <span className="inline-flex items-center gap-0.5 text-slate-500">
                                         <MapPin className="size-3 text-teal-600" />
-                                        {activeLiveDoctor.location}
+                                        {activeLiveProvider.location}
                                       </span>
                                     ) : null}
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                                    {activeLiveDoctor.reviewCount > 0 &&
-                                    activeLiveDoctor.averageRating !== null ? (
+                                    {activeLiveProvider.reviewCount > 0 &&
+                                    activeLiveProvider.averageRating !== null ? (
                                       <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
                                         <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                                        {activeLiveDoctor.averageRating.toFixed(
+                                        {activeLiveProvider.averageRating.toFixed(
                                           1
                                         )}
                                         <span className="font-normal text-slate-500">
-                                          ({activeLiveDoctor.reviewCount})
+                                          ({activeLiveProvider.reviewCount})
                                         </span>
                                       </span>
                                     ) : (
@@ -424,10 +424,10 @@ export function HeroSection({
                                       </span>
                                     )}
 
-                                    {activeLiveDoctor.nextSlotTimeToday ? (
+                                    {activeLiveProvider.nextSlotTimeToday ? (
                                       <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
                                         <Clock className="size-3" />
-                                        {activeLiveDoctor.nextSlotTimeToday}
+                                        {activeLiveProvider.nextSlotTimeToday}
                                       </span>
                                     ) : null}
                                   </div>
@@ -440,15 +440,15 @@ export function HeroSection({
                                     Fee / Visit
                                   </p>
                                   <p className="text-base font-bold text-teal-700">
-                                    {typeof activeLiveDoctor.consultationFee ===
+                                    {typeof activeLiveProvider.consultationFee ===
                                     "number"
-                                      ? `৳${activeLiveDoctor.consultationFee.toLocaleString()}`
+                                      ? `৳${activeLiveProvider.consultationFee.toLocaleString()}`
                                       : "Contact clinic"}
                                   </p>
                                 </div>
 
                                 <Link
-                                  href={`/doctors/${activeLiveDoctor.id}#book-slot`}
+                                  href={`/Providers/${activeLiveProvider.id}#book-slot`}
                                 >
                                   <Button
                                     type="button"
@@ -469,20 +469,20 @@ export function HeroSection({
                                 <Stethoscope className="size-5" />
                               </span>
                               <p className="text-sm font-semibold text-slate-900">
-                                No doctors available right now
+                                No Providers available right now
                               </p>
                               <p className="text-xs leading-relaxed text-slate-500">
                                 No open slots remain for today. Browse verified
                                 specialists to book an upcoming date.
                               </p>
                             </div>
-                            <Link href="/doctors" className="block">
+                            <Link href="/Providers" className="block">
                               <Button
                                 type="button"
                                 variant="outline"
                                 className="w-full gap-2 rounded-xl border-teal-200 text-teal-700 hover:bg-teal-50"
                               >
-                                Browse All Doctors
+                                Browse All Providers
                                 <ArrowRight className="size-4" />
                               </Button>
                             </Link>
@@ -563,7 +563,7 @@ export function HeroSection({
                                   .map((dept) => (
                                     <Link
                                       key={dept}
-                                      href={`/doctors?department=${encodeURIComponent(dept)}`}
+                                      href={`/Providers?department=${encodeURIComponent(dept)}`}
                                       className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-800 transition-colors hover:bg-teal-600 hover:text-white"
                                     >
                                       {dept}
@@ -577,7 +577,7 @@ export function HeroSection({
                           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-xs leading-relaxed text-slate-500">
                             Enter symptoms like fever, skin rash, or chest
                             tightness to get instant department recommendations
-                            powered by SafeCare AI.
+                            powered by HomeFix AI.
                           </p>
                         )}
 
@@ -626,8 +626,8 @@ export function HeroSection({
                         </div>
 
                         <p className="text-[11px] text-slate-500">
-                          All counts are live from verified SafeCare specialists,
-                          completed appointments, and patient reviews.
+                          All counts are live from verified HomeFix specialists,
+                          completed Bookings, and Customer reviews.
                         </p>
                       </motion.div>
                     )}
@@ -642,7 +642,7 @@ export function HeroSection({
                         Are you a licensed specialist?
                       </p>
                       <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                        Manage daily slots, patient queues &amp; digital
+                        Manage daily slots, Customer queues &amp; digital
                         prescriptions.
                       </p>
                     </div>

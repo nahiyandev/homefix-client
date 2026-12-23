@@ -11,7 +11,7 @@ interface NavbarUserAvatarProps {
 }
 
 const ROLE_INITIAL_STYLES: Record<UserRole, string> = {
-  patient: "bg-teal-100 text-teal-800 border-teal-200",
+  Customer: "bg-teal-100 text-teal-800 border-teal-200",
   operator: "bg-sky-100 text-sky-800 border-sky-200",
   admin: "bg-amber-100 text-amber-800 border-amber-200",
 };
@@ -49,11 +49,11 @@ export function NavbarUserAvatar({ name, src, role }: NavbarUserAvatarProps) {
     >
       <span
         aria-hidden="true"
-        className="safecare-avatar-slide-initial absolute inset-0 flex items-center justify-center text-xs font-semibold"
+        className="HomeFix-avatar-slide-initial absolute inset-0 flex items-center justify-center text-xs font-semibold"
       >
         {initials}
       </span>
-      <span className="safecare-avatar-slide-photo absolute inset-0">
+      <span className="HomeFix-avatar-slide-photo absolute inset-0">
         <Image
           src={trimmedSrc}
           alt={name}

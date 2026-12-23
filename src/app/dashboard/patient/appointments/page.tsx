@@ -27,12 +27,12 @@ import {
 import { toast } from "sonner";
 import { HoldCountdownBadge } from "@/components/dashboard/HoldCountdownBadge";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   AttendanceBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import {
   formatPaymentMethodLabel,
   GatewaySelector,
@@ -47,14 +47,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi, paymentApi, reviewApi } from "@/lib/api";
+import { ApiError, BookingApi, paymentApi, reviewApi } from "@/lib/api";
 import type {
-  Appointment,
-  AppointmentStatus,
+  Booking,
+  BookingStatus,
   PaymentGateway,
 } from "@/types/auth";
 
-const STATUS_TABS: Array<{ key: "all" | AppointmentStatus; label: string }> = [
+const STATUS_TABS: Array<{ key: "all" | BookingStatus; label: string }> = [
   { key: "all", label: "All" },
   { key: "Pending", label: "Pending" },
   { key: "Confirmed", label: "Confirmed" },
@@ -63,10 +63,10 @@ const STATUS_TABS: Array<{ key: "all" | AppointmentStatus; label: string }> = [
   { key: "Cancelled", label: "Cancelled" },
 ];
 
-export default function PatientAppointmentsPage() {
+export default function CustomerBookingsPage() {
   const { user } = useAuth();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [activeVideoAppt, setActiveVideoAppt] = useState<Appointment | null>(
+  const [Bookings, setBookings] = useState<Booking[]>([]);
+  const [activeVideoAppt, setActiveVideoAppt] = useState<Booking | null>(
     null
   );
   const [page, setPage] = useState(1);
@@ -77,7 +77,7 @@ export default function PatientAppointmentsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | AppointmentStatus>(
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>(
     "all"
   );
 
@@ -103,12 +103,12 @@ export default function PatientAppointmentsPage() {
   useEffect(() => {
     let active = true;
 
-    const loadAppointments = async () => {
+    const loadBookings = async () => {
       setIsLoading(true);
       try {
-        const res = await appointmentApi.mine({ page, pageSize });
+        const res = await BookingApi.mine({ page, pageSize });
         if (active) {
-          setAppointments(res.data);
+          setBookings(res.data);
           setTotalItems(res.pagination.totalItems);
           setTotalPages(res.pagination.totalPages);
           setHasNext(res.pagination.hasNext);
@@ -118,7 +118,7 @@ export default function PatientAppointmentsPage() {
           const message =
             error instanceof ApiError
               ? error.message
-              : "Failed to load your appointments.";
+              : "Failed to load your Bookings.";
           toast.error(message);
         }
       } finally {
@@ -128,25 +128,25 @@ export default function PatientAppointmentsPage() {
       }
     };
 
-    void loadAppointments();
+    void loadBookings();
 
     return () => {
       active = false;
     };
   }, [page, pageSize]);
 
-  const filteredAppointments = useMemo(() => {
+  const filteredBookings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return appointments.filter((appt) => {
+    return Bookings.filter((appt) => {
       if (statusFilter !== "all" && appt.status !== statusFilter) {
         return false;
       }
       if (!q) return true;
       const haystack = [
-        appt.doctor?.name ?? "",
-        appt.doctor?.department ?? "",
-        appt.doctor?.clinic ?? "",
-        appt.doctor?.location ?? "",
+        appt.Provider?.name ?? "",
+        appt.Provider?.department ?? "",
+        appt.Provider?.clinic ?? "",
+        appt.Provider?.location ?? "",
         appt.status,
         appt.paymentStatus,
         appt.consultationMode ?? "",
@@ -156,26 +156,26 @@ export default function PatientAppointmentsPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [appointments, searchQuery, statusFilter]);
+  }, [Bookings, searchQuery, statusFilter]);
 
-  const handleCancel = async (appointmentId: string) => {
-    setCancellingId(appointmentId);
+  const handleCancel = async (BookingId: string) => {
+    setCancellingId(BookingId);
     try {
-      const res = await appointmentApi.cancel(appointmentId);
-      setAppointments((prev) =>
+      const res = await BookingApi.cancel(BookingId);
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? res.appointment : item
+          item.id === BookingId ? res.Booking : item
         )
       );
-      if (payPickerId === appointmentId) {
+      if (payPickerId === BookingId) {
         setPayPickerId(null);
       }
-      toast.success("Appointment cancelled successfully.");
+      toast.success("Booking cancelled successfully.");
     } catch (error) {
       const message =
         error instanceof ApiError
           ? error.message
-          : "Unable to cancel this appointment.";
+          : "Unable to cancel this Booking.";
       toast.error(message);
     } finally {
       setCancellingId(null);
@@ -183,7 +183,7 @@ export default function PatientAppointmentsPage() {
   };
 
   const handlePayNow = async (
-    appointmentId: string,
+    BookingId: string,
     gateway: PaymentGateway
   ) => {
     if (isMfsGateway(gateway)) {
@@ -200,25 +200,25 @@ export default function PatientAppointmentsPage() {
         return;
       }
 
-      setPayingId(appointmentId);
+      setPayingId(BookingId);
       try {
         const res = await paymentApi.initiateMfs({
-          appointmentId,
+          BookingId,
           gateway,
           trxId: cleanedTrx,
           senderNumber: cleanedSender,
         });
-        setAppointments((prev) =>
+        setBookings((prev) =>
           prev.map((item) =>
-            item.id === appointmentId
+            item.id === BookingId
               ? {
                   ...item,
                   status:
-                    res.appointment?.status ??
+                    res.Booking?.status ??
                     (item.status === "Pending" ? "Confirmed" : item.status),
-                  paymentStatus: res.appointment?.paymentStatus ?? "Paid",
+                  paymentStatus: res.Booking?.paymentStatus ?? "Paid",
                   transactionId:
-                    res.appointment?.transactionId ?? res.transaction.transactionId,
+                    res.Booking?.transactionId ?? res.transaction.transactionId,
                   holdExpiresAt: undefined,
                   latestMfsPayment: {
                     id: res.transaction.id,
@@ -236,7 +236,7 @@ export default function PatientAppointmentsPage() {
         setMfsTrxId("");
         setMfsSenderNumber("");
         toast.success(
-          `${formatPaymentMethodLabel(gateway)} payment confirmed! Your appointment is now Confirmed.`
+          `${formatPaymentMethodLabel(gateway)} payment confirmed! Your Booking is now Confirmed.`
         );
       } catch (error) {
         toast.error(
@@ -250,9 +250,9 @@ export default function PatientAppointmentsPage() {
       return;
     }
 
-    setPayingId(appointmentId);
+    setPayingId(BookingId);
     try {
-      const payment = await paymentApi.initiate(appointmentId, gateway);
+      const payment = await paymentApi.initiate(BookingId, gateway);
       window.location.assign(payment.gatewayUrl);
     } catch (error) {
       toast.error(
@@ -264,10 +264,10 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const handleDownloadInvoice = async (appointmentId: string) => {
-    setDownloadingInvoiceId(appointmentId);
+  const handleDownloadInvoice = async (BookingId: string) => {
+    setDownloadingInvoiceId(BookingId);
     try {
-      await paymentApi.downloadInvoice(appointmentId);
+      await paymentApi.downloadInvoice(BookingId);
       toast.success("Invoice PDF downloaded.");
     } catch (error) {
       toast.error(
@@ -280,10 +280,10 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const handleDownloadNotes = async (appointmentId: string) => {
-    setDownloadingNotesId(appointmentId);
+  const handleDownloadNotes = async (BookingId: string) => {
+    setDownloadingNotesId(BookingId);
     try {
-      await appointmentApi.downloadNotesPdf(appointmentId);
+      await BookingApi.downloadNotesPdf(BookingId);
       toast.success("Consultation notes PDF downloaded.");
     } catch (error) {
       toast.error(
@@ -296,14 +296,14 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const openReviewForm = (appointmentId: string) => {
+  const openReviewForm = (BookingId: string) => {
     setPayPickerId(null);
-    setReviewingId((prev) => (prev === appointmentId ? null : appointmentId));
+    setReviewingId((prev) => (prev === BookingId ? null : BookingId));
     setReviewRating(5);
     setReviewFeedback("");
   };
 
-  const handleSubmitReview = async (appointmentId: string) => {
+  const handleSubmitReview = async (BookingId: string) => {
     if (reviewFeedback.trim().length < 3) {
       toast.error("Please write a short feedback note before submitting.");
       return;
@@ -312,14 +312,14 @@ export default function PatientAppointmentsPage() {
     setSubmittingReview(true);
     try {
       await reviewApi.create({
-        appointmentId,
+        BookingId,
         rating: reviewRating,
         feedback: reviewFeedback.trim(),
       });
 
-      setAppointments((prev) =>
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? { ...item, hasReviewed: true } : item
+          item.id === BookingId ? { ...item, hasReviewed: true } : item
         )
       );
       setReviewingId(null);
@@ -337,15 +337,15 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const renderPayDrawer = (appointment: Appointment) => {
-    const isPaying = payingId === appointment.id;
+  const renderPayDrawer = (Booking: Booking) => {
+    const isPaying = payingId === Booking.id;
     const isMfs = isMfsGateway(selectedGateway);
     return (
       <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label className="text-xs font-semibold text-slate-900">
             Choose payment method for ৳
-            {appointment.consultationFee.toLocaleString()}
+            {Booking.consultationFee.toLocaleString()}
           </Label>
           <button
             type="button"
@@ -367,7 +367,7 @@ export default function PatientAppointmentsPage() {
         {isMfs ? (
           <MfsPaymentFields
             gateway={selectedGateway}
-            amount={appointment.consultationFee}
+            amount={Booking.consultationFee}
             receivingNumber={
               selectedGateway === "bkash"
                 ? paymentSettings.bkashNumber || ""
@@ -380,7 +380,7 @@ export default function PatientAppointmentsPage() {
             onTrxIdChange={setMfsTrxId}
             onSenderNumberChange={setMfsSenderNumber}
             disabled={isPaying}
-            idPrefix={`appt-mfs-${appointment.id}`}
+            idPrefix={`appt-mfs-${Booking.id}`}
           />
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -397,7 +397,7 @@ export default function PatientAppointmentsPage() {
             type="button"
             size="sm"
             disabled={isPaying}
-            onClick={() => void handlePayNow(appointment.id, selectedGateway)}
+            onClick={() => void handlePayNow(Booking.id, selectedGateway)}
             className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
           >
             {isPaying ? (
@@ -417,13 +417,13 @@ export default function PatientAppointmentsPage() {
     );
   };
 
-  const renderReviewDrawer = (appointment: Appointment) => {
+  const renderReviewDrawer = (Booking: Booking) => {
     return (
       <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label className="text-xs font-semibold text-slate-900">
             Rate your consultation with{" "}
-            {appointment.doctor?.name || "this specialist"}
+            {Booking.Provider?.name || "this specialist"}
           </Label>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((starValue) => (
@@ -474,7 +474,7 @@ export default function PatientAppointmentsPage() {
             type="button"
             size="sm"
             disabled={submittingReview}
-            onClick={() => void handleSubmitReview(appointment.id)}
+            onClick={() => void handleSubmitReview(Booking.id)}
             className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
           >
             {submittingReview ? (
@@ -491,34 +491,34 @@ export default function PatientAppointmentsPage() {
     );
   };
 
-  const renderActionButtons = (appointment: Appointment) => {
-    const isCancelling = cancellingId === appointment.id;
-    const isPaying = payingId === appointment.id;
-    const isDownloading = downloadingInvoiceId === appointment.id;
-    const isDownloadingNotes = downloadingNotesId === appointment.id;
+  const renderActionButtons = (Booking: Booking) => {
+    const isCancelling = cancellingId === Booking.id;
+    const isPaying = payingId === Booking.id;
+    const isDownloading = downloadingInvoiceId === Booking.id;
+    const isDownloadingNotes = downloadingNotesId === Booking.id;
     const isOnlineActive =
-      (appointment.status === "Confirmed" ||
-        appointment.status === "In-Progress") &&
-      appointment.consultationMode === "Online";
-    const canJoin = isOnlineActive && Boolean(appointment.meetingLink);
+      (Booking.status === "Confirmed" ||
+        Booking.status === "In-Progress") &&
+      Booking.consultationMode === "Online";
+    const canJoin = isOnlineActive && Boolean(Booking.meetingLink);
     const isMfsPending =
-      appointment.paymentStatus !== "Paid" &&
-      appointment.latestMfsPayment?.mfsStatus === "pending";
+      Booking.paymentStatus !== "Paid" &&
+      Booking.latestMfsPayment?.mfsStatus === "pending";
     const isMfsRejected =
-      appointment.paymentStatus !== "Paid" &&
-      appointment.latestMfsPayment?.mfsStatus === "rejected";
+      Booking.paymentStatus !== "Paid" &&
+      Booking.latestMfsPayment?.mfsStatus === "rejected";
     const canPay =
-      (appointment.status === "Pending" ||
-        appointment.status === "Confirmed") &&
-      appointment.paymentStatus !== "Paid" &&
+      (Booking.status === "Pending" ||
+        Booking.status === "Confirmed") &&
+      Booking.paymentStatus !== "Paid" &&
       !isMfsPending;
-    const canDownloadInvoice = appointment.paymentStatus === "Paid";
-    const canDownloadNotes = appointment.status === "Completed";
+    const canDownloadInvoice = Booking.paymentStatus === "Paid";
+    const canDownloadNotes = Booking.status === "Completed";
     const canLeaveReview =
-      appointment.status === "Completed" && !appointment.hasReviewed;
-    const canCancel = appointment.status === "Pending";
-    const isReviewOpen = reviewingId === appointment.id;
-    const isPayOpen = payPickerId === appointment.id;
+      Booking.status === "Completed" && !Booking.hasReviewed;
+    const canCancel = Booking.status === "Pending";
+    const isReviewOpen = reviewingId === Booking.id;
+    const isPayOpen = payPickerId === Booking.id;
 
     if (
       !canJoin &&
@@ -533,20 +533,20 @@ export default function PatientAppointmentsPage() {
 
     return (
       <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
-        {appointment.status === "In-Progress" &&
-        appointment.consultationMode === "Online" ? (
+        {Booking.status === "In-Progress" &&
+        Booking.consultationMode === "Online" ? (
           <Button
             type="button"
             size="sm"
-            onClick={() => setActiveVideoAppt(appointment)}
+            onClick={() => setActiveVideoAppt(Booking)}
             className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             <Video className="size-3.5" />
             Join Video Consultation
           </Button>
-        ) : canJoin && appointment.meetingLink ? (
+        ) : canJoin && Booking.meetingLink ? (
           <a
-            href={appointment.meetingLink}
+            href={Booking.meetingLink}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -573,7 +573,7 @@ export default function PatientAppointmentsPage() {
               setMfsTrxId("");
               setMfsSenderNumber("");
               setPayPickerId((prev) =>
-                prev === appointment.id ? null : appointment.id
+                prev === Booking.id ? null : Booking.id
               );
             }}
             className="h-8 gap-1 rounded-lg bg-teal-600 px-2.5 text-xs text-white hover:bg-teal-700"
@@ -597,7 +597,7 @@ export default function PatientAppointmentsPage() {
             size="sm"
             variant="outline"
             disabled={isDownloading}
-            onClick={() => void handleDownloadInvoice(appointment.id)}
+            onClick={() => void handleDownloadInvoice(Booking.id)}
             className="h-8 gap-1 rounded-lg px-2.5 text-xs"
           >
             {isDownloading ? (
@@ -615,7 +615,7 @@ export default function PatientAppointmentsPage() {
             size="sm"
             variant="outline"
             disabled={isDownloadingNotes}
-            onClick={() => void handleDownloadNotes(appointment.id)}
+            onClick={() => void handleDownloadNotes(Booking.id)}
             className="h-8 gap-1 rounded-lg border-teal-200 px-2.5 text-xs text-teal-800 hover:bg-teal-50"
           >
             {isDownloadingNotes ? (
@@ -632,7 +632,7 @@ export default function PatientAppointmentsPage() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => openReviewForm(appointment.id)}
+            onClick={() => openReviewForm(Booking.id)}
             className="h-8 gap-1 rounded-lg border-amber-200 px-2.5 text-xs text-amber-800 hover:bg-amber-50"
           >
             <Star className="size-3.5 fill-amber-400 text-amber-400" />
@@ -646,7 +646,7 @@ export default function PatientAppointmentsPage() {
             size="sm"
             variant="outline"
             disabled={isCancelling || isPaying}
-            onClick={() => void handleCancel(appointment.id)}
+            onClick={() => void handleCancel(Booking.id)}
             className="h-8 gap-1 rounded-lg border-rose-200 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
           >
             {isCancelling ? (
@@ -671,10 +671,10 @@ export default function PatientAppointmentsPage() {
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-teal-200 bg-linear-to-r from-teal-50 via-white to-teal-50/60 p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1">
           <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-teal-700 uppercase">
-            Patient Schedule
+            Customer Schedule
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            My Appointments
+            My Bookings
           </h1>
           <p className="text-sm text-slate-600">
             Track scheduled visits, complete payments, download invoices, and
@@ -682,7 +682,7 @@ export default function PatientAppointmentsPage() {
           </p>
         </div>
 
-        <Link href="/doctors" className="shrink-0">
+        <Link href="/Providers" className="shrink-0">
           <Button
             type="button"
             className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
@@ -700,7 +700,7 @@ export default function PatientAppointmentsPage() {
           <Input
             type="text"
             placeholder="..."
-            aria-label="Search appointments by specialist name or status"
+            aria-label="Search Bookings by specialist name or status"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-9 pl-9 pr-8"
@@ -757,20 +757,20 @@ export default function PatientAppointmentsPage() {
             ))}
           </div>
         </div>
-      ) : appointments.length === 0 ? (
+      ) : Bookings.length === 0 ? (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
               <Stethoscope className="size-7" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
-              No appointments yet
+              No Bookings yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              You have no appointments yet — browse verified specialists to book
+              You have no Bookings yet — browse verified specialists to book
               your first consultation.
             </p>
-            <Link href="/doctors" className="mt-2">
+            <Link href="/Providers" className="mt-2">
               <Button
                 type="button"
                 className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
@@ -781,12 +781,12 @@ export default function PatientAppointmentsPage() {
             </Link>
           </CardContent>
         </Card>
-      ) : filteredAppointments.length === 0 ? (
+      ) : filteredBookings.length === 0 ? (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <Search className="size-8 text-slate-400" />
             <h2 className="text-base font-semibold text-slate-900">
-              No matching appointments on this page
+              No matching Bookings on this page
             </h2>
             <p className="max-w-md text-xs text-slate-500">
               Try clearing your search text or selecting a different status tab.
@@ -823,7 +823,7 @@ export default function PatientAppointmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredAppointments.map((appt) => {
+                  {filteredBookings.map((appt) => {
                     const isPayOpen =
                       payPickerId === appt.id &&
                       appt.paymentStatus !== "Paid" &&
@@ -844,37 +844,37 @@ export default function PatientAppointmentsPage() {
                           {/* Specialist */}
                           <td className="px-5 py-4 align-top">
                             <div className="flex items-start gap-3">
-                              <DoctorAvatar
-                                name={appt.doctor?.name || "Specialist"}
-                                src={appt.doctor?.profileImage}
+                              <ProviderAvatar
+                                name={appt.Provider?.name || "Specialist"}
+                                src={appt.Provider?.profileImage}
                                 size="sm"
                               />
                               <div className="min-w-0 space-y-0.5">
-                                {appt.doctor?.id ? (
+                                {appt.Provider?.id ? (
                                   <Link
-                                    href={`/doctors/${appt.doctor.id}`}
+                                    href={`/Providers/${appt.Provider.id}`}
                                     className="block truncate font-semibold text-slate-900 transition-colors hover:text-teal-700"
                                   >
-                                    {appt.doctor.name}
+                                    {appt.Provider.name}
                                   </Link>
                                 ) : (
                                   <p className="truncate font-semibold text-slate-900">
-                                    {appt.doctor?.name || "Assigned Specialist"}
+                                    {appt.Provider?.name || "Assigned Specialist"}
                                   </p>
                                 )}
-                                {appt.doctor?.department ? (
+                                {appt.Provider?.department ? (
                                   <p className="text-xs font-medium text-teal-700">
-                                    {appt.doctor.department}
+                                    {appt.Provider.department}
                                   </p>
                                 ) : null}
-                                {appt.doctor?.clinic ||
-                                appt.doctor?.location ? (
+                                {appt.Provider?.clinic ||
+                                appt.Provider?.location ? (
                                   <p className="flex items-center gap-1 text-[11px] text-slate-500">
                                     <Building2 className="size-3 shrink-0 text-slate-400" />
                                     <span className="truncate">
                                       {[
-                                        appt.doctor?.clinic,
-                                        appt.doctor?.location,
+                                        appt.Provider?.clinic,
+                                        appt.Provider?.location,
                                       ]
                                         .filter(Boolean)
                                         .join(" · ")}
@@ -927,7 +927,7 @@ export default function PatientAppointmentsPage() {
                                 <p className="inline-flex items-center gap-1 text-[11px] text-slate-600">
                                   <Building2 className="size-3 shrink-0 text-emerald-600" />
                                   Clinic:{" "}
-                                  {[appt.doctor?.clinic, appt.doctor?.location]
+                                  {[appt.Provider?.clinic, appt.Provider?.location]
                                     .filter(Boolean)
                                     .join(", ") || "..."}
                                 </p>
@@ -935,7 +935,7 @@ export default function PatientAppointmentsPage() {
 
                               {isOnlineConfirmed && !appt.meetingLink ? (
                                 <p className="text-[11px] font-medium text-sky-700">
-                                  Meeting link will be shared by the doctor
+                                  Meeting link will be shared by the Provider
                                 </p>
                               ) : null}
                             </div>
@@ -983,7 +983,7 @@ export default function PatientAppointmentsPage() {
                           {/* Status */}
                           <td className="px-4 py-4 align-top">
                             <div className="flex flex-col items-start gap-1">
-                              <AppointmentStatusBadge status={appt.status} />
+                              <BookingStatusBadge status={appt.status} />
                               {appt.attendance &&
                               appt.attendance !== "Not Marked" ? (
                                 <AttendanceBadge attendance={appt.attendance} />
@@ -1023,7 +1023,7 @@ export default function PatientAppointmentsPage() {
 
           {/* Part D — Mobile / Tablet Responsive Cards */}
           <div className="space-y-3 lg:hidden">
-            {filteredAppointments.map((appt) => {
+            {filteredBookings.map((appt) => {
               const isPayOpen =
                 payPickerId === appt.id &&
                 appt.paymentStatus !== "Paid" &&
@@ -1045,23 +1045,23 @@ export default function PatientAppointmentsPage() {
                   <CardContent className="space-y-3.5 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
-                        <DoctorAvatar
-                          name={appt.doctor?.name || "Specialist"}
-                          src={appt.doctor?.profileImage}
+                        <ProviderAvatar
+                          name={appt.Provider?.name || "Specialist"}
+                          src={appt.Provider?.profileImage}
                           size="md"
                         />
                         <div className="min-w-0 space-y-0.5">
                           <p className="truncate text-sm font-bold text-slate-900">
-                            {appt.doctor?.name || "Assigned Specialist"}
+                            {appt.Provider?.name || "Assigned Specialist"}
                           </p>
-                          {appt.doctor?.department ? (
+                          {appt.Provider?.department ? (
                             <p className="text-xs font-medium text-teal-700">
-                              {appt.doctor.department}
+                              {appt.Provider.department}
                             </p>
                           ) : null}
-                          {appt.doctor?.clinic || appt.doctor?.location ? (
+                          {appt.Provider?.clinic || appt.Provider?.location ? (
                             <p className="truncate text-[11px] text-slate-500">
-                              {[appt.doctor?.clinic, appt.doctor?.location]
+                              {[appt.Provider?.clinic, appt.Provider?.location]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </p>
@@ -1104,7 +1104,7 @@ export default function PatientAppointmentsPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <AppointmentStatusBadge status={appt.status} />
+                      <BookingStatusBadge status={appt.status} />
                       {appt.attendance && appt.attendance !== "Not Marked" ? (
                         <AttendanceBadge attendance={appt.attendance} />
                       ) : null}
@@ -1143,7 +1143,7 @@ export default function PatientAppointmentsPage() {
                     {isOnlineConfirmed && !appt.meetingLink ? (
                       <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
                         <Video className="size-3.5" />
-                        Meeting link will be shared by the doctor
+                        Meeting link will be shared by the Provider
                       </p>
                     ) : null}
 
@@ -1165,7 +1165,7 @@ export default function PatientAppointmentsPage() {
                 &ndash;
                 <strong className="text-slate-900">{endItem}</strong> of{" "}
                 <strong className="text-slate-900">{totalItems}</strong>{" "}
-                appointments
+                Bookings
               </span>
 
               <div className="flex items-center gap-1.5">
@@ -1224,11 +1224,11 @@ export default function PatientAppointmentsPage() {
         meetingLink={
           activeVideoAppt?.meetingLink ||
           (activeVideoAppt
-            ? `https://meet.jit.si/SafeCare-${activeVideoAppt.id}`
+            ? `https://meet.jit.si/HomeFix-${activeVideoAppt.id}`
             : "")
         }
         participantName={user?.name}
-        title={`Video Consultation — ${activeVideoAppt?.doctor?.name || "Specialist"}`}
+        title={`Video Consultation — ${activeVideoAppt?.Provider?.name || "Specialist"}`}
         onClose={() => setActiveVideoAppt(null)}
       />
     </div>

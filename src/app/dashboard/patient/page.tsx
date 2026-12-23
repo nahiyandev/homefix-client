@@ -23,12 +23,12 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeletons";
 import { HoldCountdownBadge } from "@/components/dashboard/HoldCountdownBadge";
 import { MiniBarChart } from "@/components/dashboard/MiniBarChart";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 import { WelcomeBanner } from "@/components/dashboard/WelcomeBanner";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import {
   formatPaymentMethodLabel,
   GatewaySelector,
@@ -43,14 +43,14 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import {
   ApiError,
-  appointmentApi,
+  BookingApi,
   paymentApi,
   wishlistApi,
 } from "@/lib/api";
 import type {
-  Appointment,
+  Booking,
   DailyMetricPoint,
-  Doctor,
+  Provider,
   PaymentGateway,
   Transaction,
 } from "@/types/auth";
@@ -89,8 +89,8 @@ const getCountdownLabel = (dateIso: string, slotTime: string): string => {
   return `${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? "" : "s"} ago`;
 };
 
-const buildPatientDailySeries30d = (
-  appointments: Appointment[],
+const buildCustomerDailySeries30d = (
+  Bookings: Booking[],
   transactions: Transaction[]
 ): DailyMetricPoint[] => {
   const now = new Date();
@@ -104,7 +104,7 @@ const buildPatientDailySeries30d = (
   const apptMap = new Map<string, number>();
   const spendMap = new Map<string, number>();
 
-  for (const appt of appointments) {
+  for (const appt of Bookings) {
     const key = (appt.createdAt || appt.date || "").slice(0, 10);
     if (key) apptMap.set(key, (apptMap.get(key) ?? 0) + 1);
   }
@@ -122,18 +122,18 @@ const buildPatientDailySeries30d = (
       .slice(0, 10);
     series.push({
       date: dayKey,
-      appointments: apptMap.get(dayKey) ?? 0,
+      Bookings: apptMap.get(dayKey) ?? 0,
       revenue: spendMap.get(dayKey) ?? 0,
     });
   }
   return series;
 };
 
-export default function PatientOverviewPage() {
+export default function CustomerOverviewPage() {
   const { user } = useAuth();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [Bookings, setBookings] = useState<Booking[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [wishlist, setWishlist] = useState<Doctor[]>([]);
+  const [wishlist, setWishlist] = useState<Provider[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payPickerId, setPayPickerId] = useState<string | null>(null);
@@ -149,16 +149,16 @@ export default function PatientOverviewPage() {
     const loadDashboard = async () => {
       setIsLoading(true);
       try {
-        const [appointmentsRes, paymentsRes, wishlistRes] = await Promise.all([
-          appointmentApi.mine({ page: 1, pageSize: 50 }),
+        const [BookingsRes, paymentsRes, wishlistRes] = await Promise.all([
+          BookingApi.mine({ page: 1, pageSize: 50 }),
           paymentApi.mine(),
-          wishlistApi.list().catch(() => ({ status: "ok" as const, doctors: [] })),
+          wishlistApi.list().catch(() => ({ status: "ok" as const, Providers: [] })),
         ]);
 
         if (active) {
-          setAppointments(appointmentsRes.data);
+          setBookings(BookingsRes.data);
           setTransactions(paymentsRes.transactions);
-          setWishlist(wishlistRes.doctors);
+          setWishlist(wishlistRes.Providers);
         }
       } catch (error) {
         if (active) {
@@ -183,14 +183,14 @@ export default function PatientOverviewPage() {
   }, []);
 
   const stats = useMemo(() => {
-    const upcoming = appointments.filter(
+    const upcoming = Bookings.filter(
       (a) =>
         a.status === "Pending" ||
         a.status === "Confirmed" ||
         a.status === "In-Progress"
     );
-    const completed = appointments.filter((a) => a.status === "Completed");
-    const cancelledCount = appointments.filter(
+    const completed = Bookings.filter((a) => a.status === "Completed");
+    const cancelledCount = Bookings.filter(
       (a) => a.status === "Cancelled"
     ).length;
     const totalSpent = transactions
@@ -204,16 +204,16 @@ export default function PatientOverviewPage() {
       return parseTimeToMinutes(a.slotTime) - parseTimeToMinutes(b.slotTime);
     });
 
-    const nextAppointment = sortedUpcoming[0] ?? null;
+    const nextBooking = sortedUpcoming[0] ?? null;
 
-    const lastCompletedWithDoctor =
+    const lastCompletedWithProvider =
       [...completed]
-        .filter((a) => Boolean(a.doctor?.id))
+        .filter((a) => Boolean(a.Provider?.id))
         .sort(
           (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
         )[0] ?? null;
 
-    const totalCount = appointments.length;
+    const totalCount = Bookings.length;
     const completionPct =
       totalCount > 0 ? Math.round((completed.length / totalCount) * 100) : 0;
 
@@ -225,18 +225,18 @@ export default function PatientOverviewPage() {
       cancelledCount,
       totalSpent,
       completionPct,
-      nextAppointment,
-      lastCompletedWithDoctor,
+      nextBooking,
+      lastCompletedWithProvider,
     };
-  }, [appointments, transactions]);
+  }, [Bookings, transactions]);
 
   const dailySeries = useMemo(
-    () => buildPatientDailySeries30d(appointments, transactions),
-    [appointments, transactions]
+    () => buildCustomerDailySeries30d(Bookings, transactions),
+    [Bookings, transactions]
   );
 
   const handlePayNow = async (
-    appointmentId: string,
+    BookingId: string,
     gateway: PaymentGateway
   ) => {
     if (isMfsGateway(gateway)) {
@@ -253,25 +253,25 @@ export default function PatientOverviewPage() {
         return;
       }
 
-      setPayingId(appointmentId);
+      setPayingId(BookingId);
       try {
         const res = await paymentApi.initiateMfs({
-          appointmentId,
+          BookingId,
           gateway,
           trxId: cleanedTrx,
           senderNumber: cleanedSender,
         });
-        setAppointments((prev) =>
+        setBookings((prev) =>
           prev.map((item) =>
-            item.id === appointmentId
+            item.id === BookingId
               ? {
                   ...item,
                   status:
-                    res.appointment?.status ??
+                    res.Booking?.status ??
                     (item.status === "Pending" ? "Confirmed" : item.status),
-                  paymentStatus: res.appointment?.paymentStatus ?? "Paid",
+                  paymentStatus: res.Booking?.paymentStatus ?? "Paid",
                   transactionId:
-                    res.appointment?.transactionId ?? res.transaction.transactionId,
+                    res.Booking?.transactionId ?? res.transaction.transactionId,
                   holdExpiresAt: undefined,
                   latestMfsPayment: {
                     id: res.transaction.id,
@@ -290,7 +290,7 @@ export default function PatientOverviewPage() {
         setMfsTrxId("");
         setMfsSenderNumber("");
         toast.success(
-          `${formatPaymentMethodLabel(gateway)} payment confirmed! Your appointment is now Confirmed.`
+          `${formatPaymentMethodLabel(gateway)} payment confirmed! Your Booking is now Confirmed.`
         );
       } catch (error) {
         toast.error(
@@ -304,9 +304,9 @@ export default function PatientOverviewPage() {
       return;
     }
 
-    setPayingId(appointmentId);
+    setPayingId(BookingId);
     try {
-      const res = await paymentApi.initiate(appointmentId, gateway);
+      const res = await paymentApi.initiate(BookingId, gateway);
       const url = res.gatewayUrl || res.GatewayPageURL;
       if (url) {
         window.location.assign(url);
@@ -353,61 +353,61 @@ export default function PatientOverviewPage() {
 
   const quickActions = [
     {
-      label: "Find a Doctor",
+      label: "Find a Provider",
       desc: "Browse verified specialists",
-      href: "/doctors",
+      href: "/Providers",
       icon: Stethoscope,
     },
     {
-      label: "My Appointments",
+      label: "My Bookings",
       desc: "Manage bookings & reviews",
-      href: "/dashboard/patient/appointments",
+      href: "/dashboard/Customer/Bookings",
       icon: CalendarCheck,
     },
     {
       label: "Payment History",
       desc: "Invoices & receipts",
-      href: "/dashboard/patient/payments",
+      href: "/dashboard/Customer/payments",
       icon: CreditCard,
     },
     {
       label: "Wishlist",
       desc: `${wishlist.length} saved specialist${wishlist.length === 1 ? "" : "s"}`,
-      href: "/dashboard/patient/wishlist",
+      href: "/dashboard/Customer/wishlist",
       icon: Heart,
     },
   ];
 
   const recentPayments = transactions.slice(0, 4);
-  const nextAppt = stats.nextAppointment;
-  const bookAgainDoctor = stats.lastCompletedWithDoctor?.doctor ?? null;
+  const nextAppt = stats.nextBooking;
+  const bookAgainProvider = stats.lastCompletedWithProvider?.Provider ?? null;
 
   return (
     <div className="space-y-6">
       <WelcomeBanner
-        role="patient"
-        portalLabel="Patient Portal"
-        userName={user?.name || "Patient"}
-        subtitle="Your health, in one place — track upcoming visits, saved doctors, and invoices."
+        role="Customer"
+        portalLabel="Customer Portal"
+        userName={user?.name || "Customer"}
+        subtitle="Your health, in one place — track upcoming visits, saved Providers, and invoices."
         actions={
-          <Link href="/doctors">
+          <Link href="/Providers">
             <Button
               type="button"
               className="gap-2 bg-teal-600 text-white hover:bg-teal-700"
             >
               <Stethoscope className="size-4" />
-              Find a Doctor
+              Find a Provider
             </Button>
           </Link>
         }
       />
 
-      {/* Part A.1 — Prominent Next Appointment Hero Card */}
+      {/* Part A.1 — Prominent Next Booking Hero Card */}
       <section className="overflow-hidden rounded-2xl border border-teal-200 bg-linear-to-br from-teal-50 via-white to-teal-100/70 p-5 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-teal-700 uppercase">
             <CalendarClock className="size-4" />
-            Next Upcoming Appointment
+            Next Upcoming Booking
           </span>
           {nextAppt ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-white px-3 py-1 text-xs font-semibold text-teal-800 shadow-2xs">
@@ -421,17 +421,17 @@ export default function PatientOverviewPage() {
           <div className="mt-4 space-y-4">
             <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <DoctorAvatar
-                  name={nextAppt.doctor?.name || "Specialist"}
-                  src={nextAppt.doctor?.profileImage}
+                <ProviderAvatar
+                  name={nextAppt.Provider?.name || "Specialist"}
+                  src={nextAppt.Provider?.profileImage}
                   size="lg"
                 />
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-bold text-slate-900">
-                      {nextAppt.doctor?.name || "Assigned Specialist"}
+                      {nextAppt.Provider?.name || "Assigned Specialist"}
                     </h2>
-                    <AppointmentStatusBadge status={nextAppt.status} />
+                    <BookingStatusBadge status={nextAppt.status} />
                     {nextAppt.paymentStatus !== "Paid" &&
                     nextAppt.latestMfsPayment?.mfsStatus === "pending" ? (
                       <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
@@ -463,15 +463,15 @@ export default function PatientOverviewPage() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-                    {nextAppt.doctor?.department ? (
+                    {nextAppt.Provider?.department ? (
                       <span className="font-medium text-teal-700">
-                        {nextAppt.doctor.department}
+                        {nextAppt.Provider.department}
                       </span>
                     ) : null}
-                    {nextAppt.doctor?.clinic ? (
+                    {nextAppt.Provider?.clinic ? (
                       <span className="inline-flex items-center gap-1">
                         <Building2 className="size-3.5 text-teal-600" />
-                        {nextAppt.doctor.clinic}
+                        {nextAppt.Provider.clinic}
                       </span>
                     ) : null}
                   </div>
@@ -538,7 +538,7 @@ export default function PatientOverviewPage() {
                   </Button>
                 ) : null}
 
-                <Link href="/dashboard/patient/appointments">
+                <Link href="/dashboard/Customer/Bookings">
                   <Button
                     type="button"
                     variant="outline"
@@ -557,7 +557,7 @@ export default function PatientOverviewPage() {
             !nextAppt.meetingLink ? (
               <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sky-800">
                 <Video className="size-4 shrink-0 text-sky-600" />
-                Meeting link will be shared by the doctor
+                Meeting link will be shared by the Provider
               </div>
             ) : null}
 
@@ -643,7 +643,7 @@ export default function PatientOverviewPage() {
               </span>
               <div>
                 <p className="text-sm font-semibold text-slate-900">
-                  No upcoming appointments scheduled
+                  No upcoming Bookings scheduled
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
                   Explore verified specialists across departments and book an
@@ -651,12 +651,12 @@ export default function PatientOverviewPage() {
                 </p>
               </div>
             </div>
-            <Link href="/doctors">
+            <Link href="/Providers">
               <Button
                 type="button"
                 className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
               >
-                Find a Doctor
+                Find a Provider
                 <ArrowRight className="size-4" />
               </Button>
             </Link>
@@ -691,7 +691,7 @@ export default function PatientOverviewPage() {
         })}
       </div>
 
-      {/* Part F.3 — Patient Completion Progress Bar */}
+      {/* Part F.3 — Customer Completion Progress Bar */}
       <section className="rounded-2xl border border-teal-200 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -699,7 +699,7 @@ export default function PatientOverviewPage() {
               Care Completion Progress
             </h2>
             <p className="text-xs text-slate-500">
-              {stats.completedCount} of {stats.totalCount} total appointments
+              {stats.completedCount} of {stats.totalCount} total Bookings
               completed
             </p>
           </div>
@@ -715,16 +715,16 @@ export default function PatientOverviewPage() {
         </div>
       </section>
 
-      {/* Part C.2 — Upcoming Appointments List (with Pay Now + Join Google Meet) */}
+      {/* Part C.2 — Upcoming Bookings List (with Pay Now + Join Google Meet) */}
       {stats.upcomingList.length > 0 ? (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <CalendarClock className="size-4 text-teal-600" />
-              Upcoming Appointments ({stats.upcomingList.length})
+              Upcoming Bookings ({stats.upcomingList.length})
             </CardTitle>
             <Link
-              href="/dashboard/patient/appointments"
+              href="/dashboard/Customer/Bookings"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               Manage all
@@ -748,17 +748,17 @@ export default function PatientOverviewPage() {
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="flex items-start gap-3">
-                      <DoctorAvatar
-                        name={appt.doctor?.name || "Specialist"}
-                        src={appt.doctor?.profileImage}
+                      <ProviderAvatar
+                        name={appt.Provider?.name || "Specialist"}
+                        src={appt.Provider?.profileImage}
                         size="sm"
                       />
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold text-slate-900">
-                            {appt.doctor?.name || "Specialist"}
+                            {appt.Provider?.name || "Specialist"}
                           </p>
-                          <AppointmentStatusBadge status={appt.status} />
+                          <BookingStatusBadge status={appt.status} />
                           <PaymentStatusBadge status={appt.paymentStatus} />
                           {appt.status === "Pending" &&
                           appt.paymentStatus !== "Paid" ? (
@@ -825,7 +825,7 @@ export default function PatientOverviewPage() {
                   {isOnlineConfirmed && !appt.meetingLink ? (
                     <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
                       <Video className="size-3.5" />
-                      Meeting link will be shared by the doctor
+                      Meeting link will be shared by the Provider
                     </p>
                   ) : null}
 
@@ -937,7 +937,7 @@ export default function PatientOverviewPage() {
             subtitle="Based on your recorded bookings and completed payments"
             data={dailySeries}
             tone="teal"
-            defaultMetric="appointments"
+            defaultMetric="Bookings"
             defaultRange={7}
             emptyMessage="No bookings or payments recorded in this period yet."
           />
@@ -952,26 +952,26 @@ export default function PatientOverviewPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {bookAgainDoctor ? (
+            {bookAgainProvider ? (
               <div className="space-y-4 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
                 <div className="flex items-center gap-3">
-                  <DoctorAvatar
-                    name={bookAgainDoctor.name}
-                    src={bookAgainDoctor.profileImage}
+                  <ProviderAvatar
+                    name={bookAgainProvider.name}
+                    src={bookAgainProvider.profileImage}
                     size="md"
                   />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {bookAgainDoctor.name}
+                      {bookAgainProvider.name}
                     </p>
-                    {bookAgainDoctor.department ? (
+                    {bookAgainProvider.department ? (
                       <p className="truncate text-xs font-medium text-teal-700">
-                        {bookAgainDoctor.department}
+                        {bookAgainProvider.department}
                       </p>
                     ) : null}
                     <p className="mt-0.5 text-xs text-slate-500">
                       Last visit:{" "}
-                      {formatDate(stats.lastCompletedWithDoctor?.date || "")}
+                      {formatDate(stats.lastCompletedWithProvider?.date || "")}
                     </p>
                   </div>
                 </div>
@@ -979,12 +979,12 @@ export default function PatientOverviewPage() {
                   <span className="text-sm font-bold text-teal-800">
                     ৳
                     {(
-                      bookAgainDoctor.consultationFee ??
-                      stats.lastCompletedWithDoctor?.consultationFee ??
+                      bookAgainProvider.consultationFee ??
+                      stats.lastCompletedWithProvider?.consultationFee ??
                       0
                     ).toLocaleString()}
                   </span>
-                  <Link href={`/doctors/${bookAgainDoctor.id}`}>
+                  <Link href={`/Providers/${bookAgainProvider.id}`}>
                     <Button
                       type="button"
                       size="sm"
@@ -1012,16 +1012,16 @@ export default function PatientOverviewPage() {
         </Card>
       </div>
 
-      {/* Part A.3 — Favourite Doctors + Recent Payments */}
+      {/* Part A.3 — Favourite Providers + Recent Payments */}
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <Heart className="size-4 text-teal-600" />
-              Favourite Doctors
+              Favourite Providers
             </CardTitle>
             <Link
-              href="/dashboard/patient/wishlist"
+              href="/dashboard/Customer/wishlist"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               View wishlist
@@ -1033,13 +1033,13 @@ export default function PatientOverviewPage() {
               <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
                 <Heart className="size-7 text-slate-400" />
                 <p className="text-sm font-medium text-slate-700">
-                  No favourite doctors saved yet
+                  No favourite Providers saved yet
                 </p>
                 <p className="text-xs text-slate-500">
                   Tap the heart icon on any specialist profile to keep them
                   handy here.
                 </p>
-                <Link href="/doctors">
+                <Link href="/Providers">
                   <Button
                     type="button"
                     size="sm"
@@ -1055,10 +1055,10 @@ export default function PatientOverviewPage() {
                 {wishlist.slice(0, 4).map((doc) => (
                   <Link
                     key={doc.id}
-                    href={`/doctors/${doc.id}`}
+                    href={`/Providers/${doc.id}`}
                     className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50/40 hover:shadow-xs"
                   >
-                    <DoctorAvatar
+                    <ProviderAvatar
                       name={doc.name}
                       src={doc.profileImage}
                       size="sm"
@@ -1089,7 +1089,7 @@ export default function PatientOverviewPage() {
               Recent Payments
             </CardTitle>
             <Link
-              href="/dashboard/patient/payments"
+              href="/dashboard/Customer/payments"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               History

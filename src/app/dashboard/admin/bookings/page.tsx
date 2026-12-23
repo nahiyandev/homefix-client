@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
@@ -20,19 +20,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { adminApi, ApiError, doctorApi } from "@/lib/api";
-import type { AdminAppointment, Doctor } from "@/types/auth";
+import { adminApi, ApiError, ProviderApi } from "@/lib/api";
+import type { AdminBooking, Provider } from "@/types/auth";
 
 const PAGE_SIZE = 10;
 
 export default function AdminBookingsPage() {
-  const [appointments, setAppointments] = useState<AdminAppointment[]>([]);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [Bookings, setBookings] = useState<AdminBooking[]>([]);
+  const [Providers, setProviders] = useState<Provider[]>([]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
-  const [doctorFilter, setDoctorFilter] = useState("all");
+  const [ProviderFilter, setProviderFilter] = useState("all");
   const [page, setPage] = useState(1);
 
   const [totalItems, setTotalItems] = useState(0);
@@ -44,13 +44,13 @@ export default function AdminBookingsPage() {
   const handleExportCsv = async () => {
     setExportingCsv(true);
     try {
-      await adminApi.exportCsv("appointments");
-      toast.success("Appointments CSV exported.");
+      await adminApi.exportCsv("Bookings");
+      toast.success("Bookings CSV exported.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to export appointments CSV."
+          : "Failed to export Bookings CSV."
       );
     } finally {
       setExportingCsv(false);
@@ -59,17 +59,17 @@ export default function AdminBookingsPage() {
 
   useEffect(() => {
     let active = true;
-    const loadDoctors = async () => {
+    const loadProviders = async () => {
       try {
-        const res = await doctorApi.list({ page: 1, pageSize: 50 });
+        const res = await ProviderApi.list({ page: 1, pageSize: 50 });
         if (active) {
-          setDoctors(res.data);
+          setProviders(res.data);
         }
       } catch {
-        // Doctor filter remains optional if list fails
+        // Provider filter remains optional if list fails
       }
     };
-    void loadDoctors();
+    void loadProviders();
     return () => {
       active = false;
     };
@@ -82,16 +82,16 @@ export default function AdminBookingsPage() {
       const loadBookings = async () => {
         setIsLoading(true);
         try {
-          const res = await adminApi.appointments({
+          const res = await adminApi.Bookings({
             status: statusFilter,
             date: dateFilter || undefined,
-            doctor: doctorFilter,
+            Provider: ProviderFilter,
             search,
             page,
             pageSize: PAGE_SIZE,
           });
           if (active) {
-            setAppointments(res.data);
+            setBookings(res.data);
             setTotalItems(res.pagination.totalItems);
             setTotalPages(res.pagination.totalPages);
             setHasNext(res.pagination.hasNext);
@@ -118,20 +118,20 @@ export default function AdminBookingsPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [dateFilter, doctorFilter, page, search, statusFilter]);
+  }, [dateFilter, ProviderFilter, page, search, statusFilter]);
 
   const hasFilters = Boolean(
     search.trim() ||
       statusFilter !== "all" ||
       dateFilter ||
-      doctorFilter !== "all"
+      ProviderFilter !== "all"
   );
 
   const handleReset = () => {
     setSearch("");
     setStatusFilter("all");
     setDateFilter("");
-    setDoctorFilter("all");
+    setProviderFilter("all");
     setPage(1);
   };
 
@@ -146,7 +146,7 @@ export default function AdminBookingsPage() {
             All Bookings
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Monitor every consultation booked across SafeCare with status,
+            Monitor every consultation booked across HomeFix with status,
             schedule, and payment details.
           </p>
         </div>
@@ -179,7 +179,7 @@ export default function AdminBookingsPage() {
         <CardContent className="space-y-4 pt-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
-              <Label htmlFor="booking-search">Search Patient or Doctor</Label>
+              <Label htmlFor="booking-search">Search Customer or Provider</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                 <Input
@@ -217,18 +217,18 @@ export default function AdminBookingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="booking-doctor">Specialist</Label>
+              <Label htmlFor="booking-Provider">Specialist</Label>
               <select
-                id="booking-doctor"
-                value={doctorFilter}
+                id="booking-Provider"
+                value={ProviderFilter}
                 onChange={(e) => {
-                  setDoctorFilter(e.target.value);
+                  setProviderFilter(e.target.value);
                   setPage(1);
                 }}
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="all">All Specialists</option>
-                {doctors.map((doc) => (
+                {Providers.map((doc) => (
                   <option key={doc.id} value={doc.id}>
                     {doc.name}
                   </option>
@@ -279,7 +279,7 @@ export default function AdminBookingsPage() {
             ))}
           </CardContent>
         </Card>
-      ) : appointments.length === 0 ? (
+      ) : Bookings.length === 0 ? (
         <Card className="border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-2.5 px-6 py-14 text-center">
             <CalendarCheck className="size-9 text-teal-600" />
@@ -288,7 +288,7 @@ export default function AdminBookingsPage() {
             </h2>
             <p className="text-sm text-slate-500">
               {hasFilters
-                ? "No appointments match your active filters."
+                ? "No Bookings match your active filters."
                 : "Booked consultations will appear here automatically."}
             </p>
           </CardContent>
@@ -300,7 +300,7 @@ export default function AdminBookingsPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-5 py-3.5 font-semibold">Patient</th>
+                    <th className="px-5 py-3.5 font-semibold">Customer</th>
                     <th className="px-5 py-3.5 font-semibold">Specialist</th>
                     <th className="px-5 py-3.5 font-semibold">Date</th>
                     <th className="px-5 py-3.5 font-semibold">Slot</th>
@@ -310,25 +310,25 @@ export default function AdminBookingsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {appointments.map((item) => (
+                  {Bookings.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-slate-900">
-                          {item.patient?.name || "Unknown Patient"}
+                          {item.Customer?.name || "Unknown Customer"}
                         </p>
-                        {item.patient?.email ? (
+                        {item.Customer?.email ? (
                           <p className="text-xs text-slate-500">
-                            {item.patient.email}
+                            {item.Customer.email}
                           </p>
                         ) : null}
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-slate-900">
-                          {item.doctor?.name || "Unknown Specialist"}
+                          {item.Provider?.name || "Unknown Specialist"}
                         </p>
-                        {item.doctor?.department ? (
+                        {item.Provider?.department ? (
                           <p className="text-xs text-teal-700">
-                            {item.doctor.department}
+                            {item.Provider.department}
                           </p>
                         ) : null}
                       </td>
@@ -345,7 +345,7 @@ export default function AdminBookingsPage() {
                         <PaymentStatusBadge status={item.paymentStatus} />
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5">
-                        <AppointmentStatusBadge status={item.status} />
+                        <BookingStatusBadge status={item.status} />
                       </td>
                     </tr>
                   ))}

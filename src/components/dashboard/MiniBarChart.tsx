@@ -10,7 +10,7 @@ interface MiniBarChartProps {
   subtitle?: string;
   data: DailyMetricPoint[];
   tone: ChartTone;
-  defaultMetric?: "revenue" | "appointments";
+  defaultMetric?: "revenue" | "Bookings";
   allowMetricSwitch?: boolean;
   defaultRange?: 7 | 30;
   emptyMessage?: string;
@@ -66,14 +66,14 @@ export function MiniBarChart({
   emptyMessage = "No recorded activity in this time window.",
 }: MiniBarChartProps) {
   const [range, setRange] = useState<7 | 30>(defaultRange);
-  const [metric, setMetric] = useState<"revenue" | "appointments">(
+  const [metric, setMetric] = useState<"revenue" | "Bookings">(
     defaultMetric
   );
 
   const palette = TONE_CLASSES[tone];
   const sliced = data.slice(-range);
   const values = sliced.map((point) =>
-    metric === "revenue" ? point.revenue : point.appointments
+    metric === "revenue" ? point.revenue : point.Bookings
   );
   const total = values.reduce((sum, val) => sum + val, 0);
   const maxValue = Math.max(...values, 0);
@@ -115,9 +115,9 @@ export function MiniBarChart({
               </button>
               <button
                 type="button"
-                onClick={() => setMetric("appointments")}
+                onClick={() => setMetric("Bookings")}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  metric === "appointments"
+                  metric === "Bookings"
                     ? palette.activeTab
                     : "text-slate-600 hover:text-slate-900"
                 }`}
@@ -158,7 +158,7 @@ export function MiniBarChart({
         <div>
           <p className="text-xs font-medium text-slate-500">
             Last {range} days{" "}
-            {metric === "revenue" ? "revenue" : "appointments"}
+            {metric === "revenue" ? "revenue" : "Bookings"}
           </p>
           <p className="mt-0.5 text-2xl font-bold text-slate-900">
             {formatMetricValue(total)}
@@ -184,7 +184,7 @@ export function MiniBarChart({
           >
             {sliced.map((point) => {
               const value =
-                metric === "revenue" ? point.revenue : point.appointments;
+                metric === "revenue" ? point.revenue : point.Bookings;
               const pct =
                 maxValue > 0 && value > 0
                   ? Math.max(8, Math.round((value / maxValue) * 100))

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
@@ -19,34 +19,34 @@ import { GatewaySelector } from "@/components/payments/GatewaySelector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi, paymentApi } from "@/lib/api";
-import type { Appointment, PaymentGateway } from "@/types/auth";
+import { ApiError, BookingApi, paymentApi } from "@/lib/api";
+import type { Booking, PaymentGateway } from "@/types/auth";
 
 function PaymentFailContent() {
   const searchParams = useSearchParams();
-  const appointmentId = searchParams.get("appointmentId") || "";
+  const BookingId = searchParams.get("BookingId") || "";
   const { user, isLoading: authLoading } = useAuth();
 
-  const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [Booking, setBooking] = useState<Booking | null>(null);
   const [fetching, setFetching] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [gateway, setGateway] = useState<PaymentGateway>("stripe");
 
   useEffect(() => {
-    if (authLoading || !appointmentId || !user) {
+    if (authLoading || !BookingId || !user) {
       return;
     }
 
     let active = true;
-    const loadAppointment = async () => {
+    const loadBooking = async () => {
       setFetching(true);
       try {
-        const res = await appointmentApi.getById(appointmentId);
+        const res = await BookingApi.getById(BookingId);
         if (active) {
-          setAppointment(res.appointment);
+          setBooking(res.Booking);
         }
       } catch {
-        // Keep clean failure screen even if appointment lookup fails
+        // Keep clean failure screen even if Booking lookup fails
       } finally {
         if (active) {
           setFetching(false);
@@ -54,19 +54,19 @@ function PaymentFailContent() {
       }
     };
 
-    void loadAppointment();
+    void loadBooking();
     return () => {
       active = false;
     };
-  }, [appointmentId, authLoading, user]);
+  }, [BookingId, authLoading, user]);
 
   const isLoading = authLoading || fetching;
 
   const handleRetryPayment = async () => {
-    if (!appointment) return;
+    if (!Booking) return;
     setRetrying(true);
     try {
-      const res = await paymentApi.initiate(appointment.id, gateway);
+      const res = await paymentApi.initiate(Booking.id, gateway);
       window.location.assign(res.gatewayUrl);
     } catch (error) {
       toast.error(
@@ -78,9 +78,9 @@ function PaymentFailContent() {
     }
   };
 
-  const doctorUrl = appointment?.doctor?.id
-    ? `/doctors/${appointment.doctor.id}#book-slot`
-    : "/doctors";
+  const ProviderUrl = Booking?.Provider?.id
+    ? `/Providers/${Booking.Provider.id}#book-slot`
+    : "/Providers";
 
   return (
     <main className="flex flex-1 items-center justify-center bg-slate-50/60 px-4 py-14">
@@ -95,35 +95,35 @@ function PaymentFailContent() {
               Payment Failed
             </h1>
             <p className="text-sm text-slate-600">
-              Your payment did not go through, so your appointment is{" "}
+              Your payment did not go through, so your Booking is{" "}
               <strong>not confirmed</strong>. No charge was completed.
             </p>
           </div>
 
           {isLoading ? (
             <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          ) : appointment ? (
+          ) : Booking ? (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-900">
-                  {appointment.doctor?.name || "Specialist"}
+                  {Booking.Provider?.name || "Specialist"}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <AppointmentStatusBadge status={appointment.status} />
-                  <PaymentStatusBadge status={appointment.paymentStatus} />
+                  <BookingStatusBadge status={Booking.status} />
+                  <PaymentStatusBadge status={Booking.paymentStatus} />
                 </div>
               </div>
               <p className="inline-flex items-center gap-1.5 text-xs text-slate-600">
                 <CalendarClock className="size-3.5 text-teal-600" />
-                {formatDate(appointment.date)} at {appointment.slotTime} &middot;
-                ৳{appointment.consultationFee.toLocaleString()}
+                {formatDate(Booking.date)} at {Booking.slotTime} &middot;
+                ৳{Booking.consultationFee.toLocaleString()}
               </p>
             </div>
           ) : null}
 
-          {appointment &&
-          appointment.status === "Pending" &&
-          appointment.paymentStatus !== "Paid" ? (
+          {Booking &&
+          Booking.status === "Pending" &&
+          Booking.paymentStatus !== "Paid" ? (
             <GatewaySelector
               value={gateway}
               onChange={setGateway}
@@ -133,9 +133,9 @@ function PaymentFailContent() {
           ) : null}
 
           <div className="flex flex-wrap justify-center gap-3 pt-1">
-            {appointment &&
-            appointment.status === "Pending" &&
-            appointment.paymentStatus !== "Paid" ? (
+            {Booking &&
+            Booking.status === "Pending" &&
+            Booking.paymentStatus !== "Paid" ? (
               <Button
                 type="button"
                 size="lg"
@@ -157,7 +157,7 @@ function PaymentFailContent() {
               </Button>
             ) : null}
 
-            <Link href={doctorUrl}>
+            <Link href={ProviderUrl}>
               <Button type="button" variant="outline" size="lg">
                 Pick Another Slot
               </Button>

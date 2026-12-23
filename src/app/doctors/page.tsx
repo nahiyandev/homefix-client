@@ -11,12 +11,12 @@ import {
   SlidersHorizontal,
   Stethoscope,
 } from "lucide-react";
-import { DoctorCard } from "@/components/doctors/DoctorCard";
+import { ProviderCard } from "@/components/Providers/ProviderCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ApiError, doctorApi } from "@/lib/api";
-import type { DepartmentSummary, Doctor } from "@/types/auth";
+import { ApiError, ProviderApi } from "@/lib/api";
+import type { DepartmentSummary, Provider } from "@/types/auth";
 
 const PAGE_LIMIT = 6;
 
@@ -89,7 +89,7 @@ const buildFilterQueryString = (params: {
   return query.toString();
 };
 
-function DoctorsDirectoryContent() {
+function ProvidersDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -109,7 +109,7 @@ function DoctorsDirectoryContent() {
     parsePageParam(searchParams.get("page"))
   );
 
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [Providers, setProviders] = useState<Provider[]>([]);
   const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -121,7 +121,7 @@ function DoctorsDirectoryContent() {
     let active = true;
     const loadDepartments = async () => {
       try {
-        const res = await doctorApi.departments();
+        const res = await ProviderApi.departments();
         if (active) {
           setDepartments(res.departments);
         }
@@ -166,7 +166,7 @@ function DoctorsDirectoryContent() {
     }
 
     const timer = setTimeout(() => {
-      router.replace(nextQs ? `/doctors?${nextQs}` : "/doctors", {
+      router.replace(nextQs ? `/Providers?${nextQs}` : "/Providers", {
         scroll: false,
       });
     }, 180);
@@ -174,12 +174,12 @@ function DoctorsDirectoryContent() {
     return () => clearTimeout(timer);
   }, [department, location, maxFee, minFee, page, paramsKey, router, search, sort]);
 
-  const fetchDoctors = useCallback(async () => {
+  const fetchProviders = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await doctorApi.list({
+      const data = await ProviderApi.list({
         search,
         department,
         location,
@@ -196,7 +196,7 @@ function DoctorsDirectoryContent() {
         return;
       }
 
-      setDoctors(data.data);
+      setProviders(data.data);
       setTotal(data.pagination.totalItems);
       setTotalPages(data.pagination.totalPages);
       setHasNext(data.pagination.hasNext);
@@ -213,11 +213,11 @@ function DoctorsDirectoryContent() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void fetchDoctors();
+      void fetchProviders();
     }, 180);
 
     return () => clearTimeout(timer);
-  }, [fetchDoctors]);
+  }, [fetchProviders]);
 
   const hasActiveFilters = Boolean(
     search.trim() ||
@@ -236,7 +236,7 @@ function DoctorsDirectoryContent() {
     setMaxFee("");
     setSort("rating-desc");
     setPage(1);
-    router.replace("/doctors");
+    router.replace("/Providers");
   };
 
   const startItem = total === 0 ? 0 : (page - 1) * PAGE_LIMIT + 1;
@@ -253,7 +253,7 @@ function DoctorsDirectoryContent() {
             Find Verified Medical Specialists
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Filter verified doctors by department, consultation fee range, and
+            Filter verified Providers by department, consultation fee range, and
             city to find the right care for your needs.
           </p>
         </div>
@@ -283,13 +283,13 @@ function DoctorsDirectoryContent() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <div className="space-y-1.5 lg:col-span-2">
-              <Label htmlFor="doctor-search">Search</Label>
+              <Label htmlFor="Provider-search">Search</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                 <Input
-                  id="doctor-search"
+                  id="Provider-search"
                   type="text"
-                  placeholder="Doctor name or department..."
+                  placeholder="Provider name or department..."
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -301,9 +301,9 @@ function DoctorsDirectoryContent() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="doctor-department">Department</Label>
+              <Label htmlFor="Provider-department">Department</Label>
               <select
-                id="doctor-department"
+                id="Provider-department"
                 value={department}
                 onChange={(e) => {
                   setDepartment(e.target.value);
@@ -314,16 +314,16 @@ function DoctorsDirectoryContent() {
                 <option value="all">All Departments</option>
                 {departments.map((dept) => (
                   <option key={dept.name} value={dept.name}>
-                    {dept.name} ({dept.doctorCount})
+                    {dept.name} ({dept.ProviderCount})
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="doctor-location">Location</Label>
+              <Label htmlFor="Provider-location">Location</Label>
               <Input
-                id="doctor-location"
+                id="Provider-location"
                 type="text"
                 placeholder="e.g. Dhaka"
                 value={location}
@@ -336,9 +336,9 @@ function DoctorsDirectoryContent() {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
-                <Label htmlFor="doctor-min-fee">Min Fee (৳)</Label>
+                <Label htmlFor="Provider-min-fee">Min Fee (৳)</Label>
                 <Input
-                  id="doctor-min-fee"
+                  id="Provider-min-fee"
                   type="number"
                   min={0}
                   placeholder="500"
@@ -350,9 +350,9 @@ function DoctorsDirectoryContent() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="doctor-max-fee">Max Fee (৳)</Label>
+                <Label htmlFor="Provider-max-fee">Max Fee (৳)</Label>
                 <Input
-                  id="doctor-max-fee"
+                  id="Provider-max-fee"
                   type="number"
                   min={0}
                   placeholder="1500"
@@ -366,9 +366,9 @@ function DoctorsDirectoryContent() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="doctor-sort">Sort By</Label>
+              <Label htmlFor="Provider-sort">Sort By</Label>
               <select
-                id="doctor-sort"
+                id="Provider-sort"
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value as SortOption);
@@ -422,7 +422,7 @@ function DoctorsDirectoryContent() {
           <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-700">
             {error}
           </div>
-        ) : doctors.length === 0 ? (
+        ) : Providers.length === 0 ? (
           <div className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
             <span className="inline-flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-600">
               <Stethoscope className="size-6" />
@@ -435,7 +435,7 @@ function DoctorsDirectoryContent() {
             <p className="max-w-md text-sm text-slate-600">
               {hasActiveFilters
                 ? "Try broadening your fee range, clearing the city filter, or browsing all medical departments."
-                : "Verified doctors will appear here once they register and are approved on SafeCare."}
+                : "Verified Providers will appear here once they register and are approved on HomeFix."}
             </p>
             {hasActiveFilters ? (
               <Button
@@ -449,7 +449,7 @@ function DoctorsDirectoryContent() {
             ) : (
               <Link href="/register" className="mt-2">
                 <Button type="button" variant="outline">
-                  Register as a Doctor
+                  Register as a Provider
                 </Button>
               </Link>
             )}
@@ -457,8 +457,8 @@ function DoctorsDirectoryContent() {
         ) : (
           <>
             <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {doctors.map((doctor) => (
-                <DoctorCard key={doctor.id} doctor={doctor} />
+              {Providers.map((Provider) => (
+                <ProviderCard key={Provider.id} Provider={Provider} />
               ))}
             </div>
 
@@ -519,7 +519,7 @@ function DoctorsDirectoryContent() {
   );
 }
 
-export default function DoctorsPage() {
+export default function ProvidersPage() {
   return (
     <Suspense
       fallback={
@@ -528,7 +528,7 @@ export default function DoctorsPage() {
         </main>
       }
     >
-      <DoctorsDirectoryContent />
+      <ProvidersDirectoryContent />
     </Suspense>
   );
 }

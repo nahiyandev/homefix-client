@@ -34,21 +34,21 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   AttendanceBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { JitsiVideoModal } from "@/components/video/JitsiVideoModal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, appointmentApi, operatorApi, recordApi } from "@/lib/api";
+import { ApiError, BookingApi, operatorApi, recordApi } from "@/lib/api";
 import type {
-  DoctorAppointment,
+  ProviderBooking,
   MedicalRecord,
   MedicineItem,
 } from "@/types/auth";
@@ -68,9 +68,9 @@ const createEmptyMedicine = (): MedicineItem => ({
   duration: "",
 });
 
-export default function OperatorPatientsPage() {
+export default function OperatorCustomersPage() {
   const { user } = useAuth();
-  const [appointments, setAppointments] = useState<DoctorAppointment[]>([]);
+  const [Bookings, setBookings] = useState<ProviderBooking[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -90,8 +90,8 @@ export default function OperatorPatientsPage() {
   // Expanded row detail state
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeVideoAppt, setActiveVideoAppt] =
-    useState<DoctorAppointment | null>(null);
-  const [patientRecordsMap, setPatientRecordsMap] = useState<
+    useState<ProviderBooking | null>(null);
+  const [CustomerRecordsMap, setCustomerRecordsMap] = useState<
     Record<string, MedicalRecord[]>
   >({});
   const [loadingRecordsFor, setLoadingRecordsFor] = useState<string | null>(
@@ -106,7 +106,7 @@ export default function OperatorPatientsPage() {
   const [meetLinkDraft, setMeetLinkDraft] = useState("");
 
   // Prescription composer state
-  const [activeRxAppointmentId, setActiveRxAppointmentId] = useState<
+  const [activeRxBookingId, setActiveRxBookingId] = useState<
     string | null
   >(null);
   const [medicines, setMedicines] = useState<MedicineItem[]>([
@@ -118,16 +118,16 @@ export default function OperatorPatientsPage() {
   useEffect(() => {
     let active = true;
 
-    const loadAppointments = async () => {
+    const loadBookings = async () => {
       setIsLoading(true);
       try {
-        const res = await operatorApi.appointments({
+        const res = await operatorApi.Bookings({
           status: statusFilter,
           page,
           pageSize,
         });
         if (active) {
-          setAppointments(res.data);
+          setBookings(res.data);
           setTotalItems(res.pagination.totalItems);
           setTotalPages(res.pagination.totalPages);
           setHasNext(res.pagination.hasNext);
@@ -137,7 +137,7 @@ export default function OperatorPatientsPage() {
           toast.error(
             error instanceof ApiError
               ? error.message
-              : "Failed to load appointments."
+              : "Failed to load Bookings."
           );
         }
       } finally {
@@ -147,20 +147,20 @@ export default function OperatorPatientsPage() {
       }
     };
 
-    void loadAppointments();
+    void loadBookings();
 
     return () => {
       active = false;
     };
   }, [page, pageSize, statusFilter]);
 
-  const filteredAppointments = useMemo(() => {
+  const filteredBookings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return appointments;
-    return appointments.filter((appt) => {
+    if (!q) return Bookings;
+    return Bookings.filter((appt) => {
       const haystack = [
-        appt.patient?.name ?? "",
-        appt.contactPhone ?? appt.patient?.phone ?? "",
+        appt.Customer?.name ?? "",
+        appt.contactPhone ?? appt.Customer?.phone ?? "",
         appt.status,
         appt.paymentStatus,
         appt.consultationMode ?? "",
@@ -171,33 +171,33 @@ export default function OperatorPatientsPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [appointments, searchQuery]);
+  }, [Bookings, searchQuery]);
 
   const handleStatusUpdate = async (
-    appointmentId: string,
+    BookingId: string,
     nextStatus: "Confirmed" | "In-Progress" | "Completed" | "Cancelled",
     meetingLink?: string
   ) => {
-    setUpdatingId(appointmentId);
+    setUpdatingId(BookingId);
     try {
-      const res = await operatorApi.updateAppointmentStatus(
-        appointmentId,
+      const res = await operatorApi.updateBookingStatus(
+        BookingId,
         nextStatus,
         meetingLink
       );
-      setAppointments((prev) =>
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? res.appointment : item
+          item.id === BookingId ? res.Booking : item
         )
       );
       setMeetEditorId(null);
       setMeetLinkDraft("");
-      toast.success(`Appointment marked as ${nextStatus}.`);
+      toast.success(`Booking marked as ${nextStatus}.`);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to update appointment status."
+          : "Failed to update Booking status."
       );
     } finally {
       setUpdatingId(null);
@@ -205,18 +205,18 @@ export default function OperatorPatientsPage() {
   };
 
   const handleMarkAttendance = async (
-    appointmentId: string,
+    BookingId: string,
     attendance: "Present" | "Absent"
   ) => {
-    setMarkingAttendanceId(appointmentId);
+    setMarkingAttendanceId(BookingId);
     try {
-      const res = await operatorApi.updateAppointmentAttendance(
-        appointmentId,
+      const res = await operatorApi.updateBookingAttendance(
+        BookingId,
         attendance
       );
-      setAppointments((prev) =>
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? res.appointment : item
+          item.id === BookingId ? res.Booking : item
         )
       );
       toast.success(`Attendance marked as ${attendance}.`);
@@ -231,10 +231,10 @@ export default function OperatorPatientsPage() {
     }
   };
 
-  const handleDownloadNotes = async (appointmentId: string) => {
-    setDownloadingNotesId(appointmentId);
+  const handleDownloadNotes = async (BookingId: string) => {
+    setDownloadingNotesId(BookingId);
     try {
-      await appointmentApi.downloadNotesPdf(appointmentId);
+      await BookingApi.downloadNotesPdf(BookingId);
       toast.success("Consultation notes PDF downloaded.");
     } catch (error) {
       toast.error(
@@ -247,30 +247,30 @@ export default function OperatorPatientsPage() {
     }
   };
 
-  const toggleExpandRow = (appt: DoctorAppointment) => {
+  const toggleExpandRow = (appt: ProviderBooking) => {
     const nextId = expandedId === appt.id ? null : appt.id;
     setExpandedId(nextId);
-    const patientId = appt.patient?.id;
-    if (nextId && patientId && !(patientId in patientRecordsMap)) {
-      setLoadingRecordsFor(patientId);
+    const CustomerId = appt.Customer?.id;
+    if (nextId && CustomerId && !(CustomerId in CustomerRecordsMap)) {
+      setLoadingRecordsFor(CustomerId);
       void recordApi
-        .forPatient(patientId)
+        .forCustomer(CustomerId)
         .then((res) => {
-          setPatientRecordsMap((prev) => ({
+          setCustomerRecordsMap((prev) => ({
             ...prev,
-            [patientId]: res.records || [],
+            [CustomerId]: res.records || [],
           }));
         })
         .catch(() => {
-          setPatientRecordsMap((prev) => ({ ...prev, [patientId]: [] }));
+          setCustomerRecordsMap((prev) => ({ ...prev, [CustomerId]: [] }));
         })
         .finally(() => {
-          setLoadingRecordsFor((curr) => (curr === patientId ? null : curr));
+          setLoadingRecordsFor((curr) => (curr === CustomerId ? null : curr));
         });
     }
   };
 
-  const handleSaveMeetLink = async (appointmentId: string) => {
+  const handleSaveMeetLink = async (BookingId: string) => {
     const trimmed = meetLinkDraft.trim();
     if (trimmed && !trimmed.startsWith("https://")) {
       toast.error(
@@ -281,29 +281,29 @@ export default function OperatorPatientsPage() {
 
     if (meetEditorMode === "confirm") {
       await handleStatusUpdate(
-        appointmentId,
+        BookingId,
         "Confirmed",
         trimmed || undefined
       );
       return;
     }
 
-    setUpdatingId(appointmentId);
+    setUpdatingId(BookingId);
     try {
-      const res = await operatorApi.updateAppointmentMeetingLink(
-        appointmentId,
+      const res = await operatorApi.updateBookingMeetingLink(
+        BookingId,
         trimmed
       );
-      setAppointments((prev) =>
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? res.appointment : item
+          item.id === BookingId ? res.Booking : item
         )
       );
       setMeetEditorId(null);
       setMeetLinkDraft("");
       toast.success(
         trimmed
-          ? "Google Meet link shared with patient."
+          ? "Google Meet link shared with Customer."
           : "Meeting link cleared."
       );
     } catch (error) {
@@ -317,9 +317,9 @@ export default function OperatorPatientsPage() {
     }
   };
 
-  const openPrescriptionForm = (appointmentId: string) => {
+  const openPrescriptionForm = (BookingId: string) => {
     setMeetEditorId(null);
-    setActiveRxAppointmentId(appointmentId);
+    setActiveRxBookingId(BookingId);
     setMedicines([createEmptyMedicine()]);
     setAdvice("");
   };
@@ -336,7 +336,7 @@ export default function OperatorPatientsPage() {
 
   const handleSavePrescription = async (
     event: FormEvent<HTMLFormElement>,
-    appointmentId: string
+    BookingId: string
   ) => {
     event.preventDefault();
 
@@ -356,20 +356,20 @@ export default function OperatorPatientsPage() {
 
     setSavingRx(true);
     try {
-      const res = await operatorApi.createPrescription(appointmentId, {
+      const res = await operatorApi.createPrescription(BookingId, {
         medicines: cleaned,
         ...(advice.trim() ? { advice: advice.trim() } : {}),
       });
 
-      setAppointments((prev) =>
+      setBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId
+          item.id === BookingId
             ? { ...item, prescription: res.prescription }
             : item
         )
       );
-      setActiveRxAppointmentId(null);
-      setExpandedId(appointmentId);
+      setActiveRxBookingId(null);
+      setExpandedId(BookingId);
       toast.success("Digital prescription saved.");
     } catch (error) {
       toast.error(
@@ -382,7 +382,7 @@ export default function OperatorPatientsPage() {
     }
   };
 
-  const renderMeetEditor = (appt: DoctorAppointment) => {
+  const renderMeetEditor = (appt: ProviderBooking) => {
     const isBusy = updatingId === appt.id;
     return (
       <div className="space-y-2.5 rounded-xl border border-sky-200 bg-sky-50/70 p-4">
@@ -392,7 +392,7 @@ export default function OperatorPatientsPage() {
         >
           <Video className="size-3.5 text-sky-600" />
           {meetEditorMode === "confirm"
-            ? "Paste Google Meet Link & Confirm Online Appointment"
+            ? "Paste Google Meet Link & Confirm Online Booking"
             : "Google Meet Link for Online Consultation"}
         </Label>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -437,13 +437,13 @@ export default function OperatorPatientsPage() {
         <p className="text-[11px] text-slate-500">
           Paste your HTTPS Google Meet URL (e.g.
           https://meet.google.com/abc-defg-hij). Shared directly with the
-          patient.
+          Customer.
         </p>
       </div>
     );
   };
 
-  const renderPrescriptionComposer = (appt: DoctorAppointment) => {
+  const renderPrescriptionComposer = (appt: ProviderBooking) => {
     return (
       <form
         onSubmit={(e) => void handleSavePrescription(e, appt.id)}
@@ -451,7 +451,7 @@ export default function OperatorPatientsPage() {
       >
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold text-slate-900">
-            Write Digital Prescription — {appt.patient?.name || "Patient"}
+            Write Digital Prescription — {appt.Customer?.name || "Customer"}
           </h4>
           <Button
             type="button"
@@ -553,7 +553,7 @@ export default function OperatorPatientsPage() {
             variant="ghost"
             size="sm"
             disabled={savingRx}
-            onClick={() => setActiveRxAppointmentId(null)}
+            onClick={() => setActiveRxBookingId(null)}
           >
             Cancel
           </Button>
@@ -577,10 +577,10 @@ export default function OperatorPatientsPage() {
     );
   };
 
-  const renderExpandedDetails = (appt: DoctorAppointment) => {
-    const patientId = appt.patient?.id;
-    const records = patientId ? patientRecordsMap[patientId] || [] : [];
-    const isLoadingRecs = Boolean(patientId && loadingRecordsFor === patientId);
+  const renderExpandedDetails = (appt: ProviderBooking) => {
+    const CustomerId = appt.Customer?.id;
+    const records = CustomerId ? CustomerRecordsMap[CustomerId] || [] : [];
+    const isLoadingRecs = Boolean(CustomerId && loadingRecordsFor === CustomerId);
     const isOffline =
       appt.consultationMode !== undefined && appt.consultationMode !== "Online";
     const hasDetails = Boolean(
@@ -597,7 +597,7 @@ export default function OperatorPatientsPage() {
       return (
         <p className="text-xs text-slate-500">
           No additional visit notes, medical history, or prescription recorded
-          for this appointment yet.
+          for this Booking yet.
         </p>
       );
     }
@@ -716,16 +716,16 @@ export default function OperatorPatientsPage() {
           </div>
         ) : null}
 
-        {/* Patient Uploaded Medical Records */}
+        {/* Customer Uploaded Medical Records */}
         {isLoadingRecs ? (
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500">
             <Loader2 className="size-3.5 animate-spin text-sky-600" />
-            Loading patient medical records...
+            Loading Customer medical records...
           </div>
         ) : records.length > 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-3.5">
             <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-              Patient Medical Records ({records.length})
+              Customer Medical Records ({records.length})
             </p>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
               {records.map((rec) => (
@@ -761,7 +761,7 @@ export default function OperatorPatientsPage() {
     );
   };
 
-  const renderAttendanceControls = (appt: DoctorAppointment) => {
+  const renderAttendanceControls = (appt: ProviderBooking) => {
     const isMarking = markingAttendanceId === appt.id;
     const current = appt.attendance || "Not Marked";
 
@@ -803,10 +803,10 @@ export default function OperatorPatientsPage() {
     );
   };
 
-  const renderActions = (appt: DoctorAppointment) => {
+  const renderActions = (appt: ProviderBooking) => {
     const isBusy = updatingId === appt.id;
     const isDownloadingNotes = downloadingNotesId === appt.id;
-    const isComposingRx = activeRxAppointmentId === appt.id;
+    const isComposingRx = activeRxBookingId === appt.id;
     const isOnlineActive =
       (appt.status === "Confirmed" || appt.status === "In-Progress") &&
       appt.consultationMode === "Online";
@@ -852,7 +852,7 @@ export default function OperatorPatientsPage() {
             variant={appt.meetingLink ? "outline" : "default"}
             disabled={isBusy}
             onClick={() => {
-              setActiveRxAppointmentId(null);
+              setActiveRxBookingId(null);
               if (meetEditorId === appt.id) {
                 setMeetEditorId(null);
               } else {
@@ -879,7 +879,7 @@ export default function OperatorPatientsPage() {
               size="sm"
               disabled={isBusy}
               onClick={() => {
-                setActiveRxAppointmentId(null);
+                setActiveRxBookingId(null);
                 if (appt.consultationMode === "Online") {
                   setMeetEditorId(appt.id);
                   setMeetEditorMode("confirm");
@@ -953,7 +953,7 @@ export default function OperatorPatientsPage() {
             variant={isComposingRx ? "secondary" : "default"}
             onClick={() =>
               isComposingRx
-                ? setActiveRxAppointmentId(null)
+                ? setActiveRxBookingId(null)
                 : openPrescriptionForm(appt.id)
             }
             className={`h-8 gap-1 rounded-lg px-2.5 text-xs ${
@@ -1012,14 +1012,14 @@ export default function OperatorPatientsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner (Doctor Sky Theme) */}
+      {/* Header Banner (Provider Sky Theme) */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sky-200 bg-linear-to-r from-sky-50 via-white to-sky-50/60 p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1">
           <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-sky-700 uppercase">
-            Doctor Schedule
+            Provider Schedule
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            My Appointments
+            My Bookings
           </h1>
           <p className="text-sm text-slate-600">
             Confirm incoming visits, mark consultations completed, and write
@@ -1045,7 +1045,7 @@ export default function OperatorPatientsPage() {
           <Input
             type="text"
             placeholder="..."
-            aria-label="Search appointments by patient name or status"
+            aria-label="Search Bookings by Customer name or status"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-9 pl-9 pr-8"
@@ -1105,28 +1105,28 @@ export default function OperatorPatientsPage() {
             ))}
           </div>
         </div>
-      ) : appointments.length === 0 ? (
+      ) : Bookings.length === 0 ? (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
               <Users className="size-7" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
-              No appointments found
+              No Bookings found
             </h2>
             <p className="max-w-md text-sm text-slate-600">
               {statusFilter === "all"
-                ? "Incoming patient appointments will appear here once patients book your slots."
-                : `There are no ${statusFilter} appointments right now.`}
+                ? "Incoming Customer Bookings will appear here once Customers book your slots."
+                : `There are no ${statusFilter} Bookings right now.`}
             </p>
           </CardContent>
         </Card>
-      ) : filteredAppointments.length === 0 ? (
+      ) : filteredBookings.length === 0 ? (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <Search className="size-8 text-slate-400" />
             <h2 className="text-base font-semibold text-slate-900">
-              No matching appointments on this page
+              No matching Bookings on this page
             </h2>
             <Button
               type="button"
@@ -1146,7 +1146,7 @@ export default function OperatorPatientsPage() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                    <th className="px-5 py-3.5">Patient</th>
+                    <th className="px-5 py-3.5">Customer</th>
                     <th className="px-4 py-3.5">Schedule &amp; Mode</th>
                     <th className="px-4 py-3.5">Fee</th>
                     <th className="px-4 py-3.5">Payment</th>
@@ -1155,14 +1155,14 @@ export default function OperatorPatientsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredAppointments.map((appt) => {
+                  {filteredBookings.map((appt) => {
                     const isExpanded = expandedId === appt.id;
                     const isEditingMeet =
                       meetEditorId === appt.id &&
                       appt.consultationMode === "Online";
-                    const isComposingRx = activeRxAppointmentId === appt.id;
+                    const isComposingRx = activeRxBookingId === appt.id;
                     const phoneDisplay =
-                      appt.contactPhone || appt.patient?.phone;
+                      appt.contactPhone || appt.Customer?.phone;
 
                     return (
                       <Fragment key={appt.id}>
@@ -1172,18 +1172,18 @@ export default function OperatorPatientsPage() {
                             isExpanded ? "bg-sky-50/60" : ""
                           }`}
                         >
-                          {/* Patient */}
+                          {/* Customer */}
                           <td className="px-5 py-4 align-top">
                             <div className="flex items-start gap-3">
-                              <DoctorAvatar
-                                name={appt.patient?.name || "Patient"}
-                                src={appt.patient?.profileImage}
+                              <ProviderAvatar
+                                name={appt.Customer?.name || "Customer"}
+                                src={appt.Customer?.profileImage}
                                 size="sm"
                               />
                               <div className="min-w-0 space-y-0.5">
                                 <div className="flex items-center gap-1.5">
                                   <p className="truncate font-semibold text-slate-900">
-                                    {appt.patient?.name || "Patient"}
+                                    {appt.Customer?.name || "Customer"}
                                   </p>
                                   {isExpanded ? (
                                     <ChevronUp className="size-3.5 shrink-0 text-sky-600" />
@@ -1259,7 +1259,7 @@ export default function OperatorPatientsPage() {
                           {/* Status & Attendance */}
                           <td className="px-4 py-4 align-top">
                             <div className="flex flex-col items-start gap-1.5">
-                              <AppointmentStatusBadge status={appt.status} />
+                              <BookingStatusBadge status={appt.status} />
                               {renderAttendanceControls(appt)}
                               {appt.prescription ? (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
@@ -1298,13 +1298,13 @@ export default function OperatorPatientsPage() {
 
           {/* Part E — Mobile / Tablet Responsive Cards */}
           <div className="space-y-3 lg:hidden">
-            {filteredAppointments.map((appt) => {
+            {filteredBookings.map((appt) => {
               const isExpanded = expandedId === appt.id;
               const isEditingMeet =
                 meetEditorId === appt.id &&
                 appt.consultationMode === "Online";
-              const isComposingRx = activeRxAppointmentId === appt.id;
-              const phoneDisplay = appt.contactPhone || appt.patient?.phone;
+              const isComposingRx = activeRxBookingId === appt.id;
+              const phoneDisplay = appt.contactPhone || appt.Customer?.phone;
 
               return (
                 <Card
@@ -1314,14 +1314,14 @@ export default function OperatorPatientsPage() {
                   <CardContent className="space-y-3.5 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
-                        <DoctorAvatar
-                          name={appt.patient?.name || "Patient"}
-                          src={appt.patient?.profileImage}
+                        <ProviderAvatar
+                          name={appt.Customer?.name || "Customer"}
+                          src={appt.Customer?.profileImage}
                           size="md"
                         />
                         <div className="min-w-0 space-y-0.5">
                           <p className="truncate text-sm font-bold text-slate-900">
-                            {appt.patient?.name || "Patient"}
+                            {appt.Customer?.name || "Customer"}
                           </p>
                           {phoneDisplay ? (
                             <p className="flex items-center gap-1 text-xs text-slate-500">
@@ -1367,7 +1367,7 @@ export default function OperatorPatientsPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <AppointmentStatusBadge status={appt.status} />
+                        <BookingStatusBadge status={appt.status} />
                         <PaymentStatusBadge status={appt.paymentStatus} />
                       </div>
                       <button
@@ -1412,18 +1412,18 @@ export default function OperatorPatientsPage() {
                 &ndash;
                 <strong className="text-slate-900">{endItem}</strong> of{" "}
                 <strong className="text-slate-900">{totalItems}</strong>{" "}
-                appointments
+                Bookings
               </span>
 
               <div className="flex items-center gap-1.5">
                 <label
-                  htmlFor="doctor-appt-page-size"
+                  htmlFor="Provider-appt-page-size"
                   className="text-slate-500"
                 >
                   Per page:
                 </label>
                 <select
-                  id="doctor-appt-page-size"
+                  id="Provider-appt-page-size"
                   value={pageSize}
                   onChange={(e) => {
                     const nextSize = Number(e.target.value) === 20 ? 20 : 10;
@@ -1474,11 +1474,11 @@ export default function OperatorPatientsPage() {
         meetingLink={
           activeVideoAppt?.meetingLink ||
           (activeVideoAppt
-            ? `https://meet.jit.si/SafeCare-${activeVideoAppt.id}`
+            ? `https://meet.jit.si/HomeFix-${activeVideoAppt.id}`
             : "")
         }
         participantName={user?.name}
-        title={`Video Consultation — ${activeVideoAppt?.patient?.name || "Patient"}`}
+        title={`Video Consultation — ${activeVideoAppt?.Customer?.name || "Customer"}`}
         onClose={() => setActiveVideoAppt(null)}
       />
     </div>

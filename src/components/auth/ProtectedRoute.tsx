@@ -16,9 +16,9 @@ export const getRoleDashboardPath = (role: UserRole): string => {
       return "/dashboard/operator";
     case "admin":
       return "/dashboard/admin";
-    case "patient":
+    case "Customer":
     default:
-      return "/dashboard/patient";
+      return "/dashboard/Customer";
   }
 };
 

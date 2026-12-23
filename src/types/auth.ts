@@ -1,5 +1,5 @@
-export type UserRole = "patient" | "operator" | "admin";
-export type RegistrationRole = "patient" | "operator";
+export type UserRole = "Customer" | "operator" | "admin";
+export type RegistrationRole = "Customer" | "operator";
 
 export interface AuthUser {
   id: string;
@@ -22,7 +22,7 @@ export interface AuthUser {
   createdAt: string;
 }
 
-export interface Doctor {
+export interface Provider {
   id: string;
   name: string;
   profileImage?: string;
@@ -43,16 +43,16 @@ export interface Doctor {
 }
 
 export interface PlatformStats {
-  verifiedDoctors: number;
+  verifiedProviders: number;
   departmentsCount: number;
-  completedAppointments?: number;
+  completedBookings?: number;
   totalReviews: number;
 }
 
 export interface PublicAnalytics {
-  verifiedDoctors: number;
+  verifiedProviders: number;
   departmentsCount: number;
-  completedAppointments: number;
+  completedBookings: number;
   totalReviews: number;
   averageRating?: number | null;
 }
@@ -66,7 +66,7 @@ export interface DepartmentSummary {
   id: string;
   name: string;
   description?: string;
-  doctorCount: number;
+  ProviderCount: number;
   createdAt?: string;
 }
 
@@ -105,20 +105,20 @@ export interface PaginatedResponse<T> {
   pagination: PaginationMeta;
 }
 
-export type DoctorsResponse = PaginatedResponse<Doctor>;
+export type ProvidersResponse = PaginatedResponse<Provider>;
 
-export interface FeaturedDoctorsResponse {
+export interface FeaturedProvidersResponse {
   status: "ok";
-  doctors: Doctor[];
+  Providers: Provider[];
   stats?: PlatformStats;
-  availableDoctorsNow?: number;
-  liveDoctor?: Doctor | null;
-  liveDoctors?: Doctor[];
+  availableProvidersNow?: number;
+  liveProvider?: Provider | null;
+  liveProviders?: Provider[];
 }
 
-export interface SingleDoctorResponse {
+export interface SingleProviderResponse {
   status: "ok";
-  doctor: Doctor;
+  Provider: Provider;
 }
 
 export interface AvatarUploadResponse {
@@ -165,7 +165,7 @@ export interface ProfileUpdatePayload {
   experienceYears?: number | "";
 }
 
-export interface DoctorQueryParams {
+export interface ProviderQueryParams {
   search?: string;
   department?: string;
   minFee?: string;
@@ -176,7 +176,7 @@ export interface DoctorQueryParams {
   pageSize?: number;
 }
 
-export type AppointmentStatus =
+export type BookingStatus =
   | "Pending"
   | "Confirmed"
   | "In-Progress"
@@ -185,13 +185,13 @@ export type AppointmentStatus =
 
 export type AttendanceStatus = "Not Marked" | "Present" | "Absent";
 
-export type AppointmentPaymentStatus =
+export type BookingPaymentStatus =
   | "Paid"
   | "Unpaid"
   | "Failed"
   | "Cancelled";
 
-export interface AppointmentDoctorSummary {
+export interface BookingProviderSummary {
   id: string;
   name: string;
   department?: string;
@@ -215,10 +215,10 @@ export interface LatestMfsPayment {
   createdAt: string;
 }
 
-export interface Appointment {
+export interface Booking {
   id: string;
-  patient: string;
-  doctor: AppointmentDoctorSummary | null;
+  Customer: string;
+  Provider: BookingProviderSummary | null;
   slot?: string;
   date: string;
   slotTime: string;
@@ -227,9 +227,9 @@ export interface Appointment {
   reason?: string;
   medicalHistory?: string;
   meetingLink?: string;
-  status: AppointmentStatus;
+  status: BookingStatus;
   attendance?: AttendanceStatus;
-  paymentStatus: AppointmentPaymentStatus;
+  paymentStatus: BookingPaymentStatus;
   transactionId?: string;
   consultationFee: number;
   holdExpiresAt?: string;
@@ -238,9 +238,9 @@ export interface Appointment {
   createdAt: string;
 }
 
-export interface PublicDoctorSlot {
+export interface PublicProviderSlot {
   id: string;
-  doctor: string;
+  Provider: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -250,14 +250,14 @@ export interface PublicDoctorSlot {
   booked: boolean;
 }
 
-export interface DoctorPublicSlotsResponse {
+export interface ProviderPublicSlotsResponse {
   status: "ok";
   availableDates: string[];
-  slots: PublicDoctorSlot[];
+  slots: PublicProviderSlot[];
 }
 
-export interface CreateAppointmentPayload {
-  doctorId: string;
+export interface CreateBookingPayload {
+  ProviderId: string;
   date: string;
   slotId: string;
   contactPhone: string;
@@ -265,16 +265,16 @@ export interface CreateAppointmentPayload {
   medicalHistory?: string;
 }
 
-export interface CreateAppointmentResponse {
+export interface CreateBookingResponse {
   status: "ok";
-  appointment: Appointment;
+  Booking: Booking;
   consultationFee: number;
 }
 
 export type PaymentGateway = "sslcommerz" | "stripe" | "bkash" | "nagad" | "rocket";
 
 export interface InitiateMfsPaymentPayload {
-  appointmentId: string;
+  BookingId: string;
   gateway: MfsGateway;
   trxId: string;
   senderNumber: string;
@@ -293,11 +293,11 @@ export interface InitiatePaymentResponse {
   transactionId: string;
 }
 
-export type AppointmentsResponse = PaginatedResponse<Appointment>;
+export type BookingsResponse = PaginatedResponse<Booking>;
 
-export interface SingleAppointmentResponse {
+export interface SingleBookingResponse {
   status: "ok";
-  appointment: Appointment;
+  Booking: Booking;
 }
 
 export type TransactionStatus =
@@ -309,7 +309,7 @@ export type TransactionStatus =
 
 export interface Transaction {
   id: string;
-  appointment?: string;
+  Booking?: string;
   amount: number;
   method: string;
   gateway?: PaymentGateway;
@@ -399,7 +399,7 @@ export type SlotMode = "Online" | "Offline" | "In-Person";
 
 export interface Slot {
   id: string;
-  doctor: string;
+  Provider: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -435,9 +435,9 @@ export interface MedicineItem {
 
 export interface Prescription {
   id: string;
-  appointment: string;
-  doctor: string;
-  patient: string;
+  Booking: string;
+  Provider: string;
+  Customer: string;
   medicines: MedicineItem[];
   advice?: string;
   createdAt: string;
@@ -448,17 +448,17 @@ export interface PrescriptionResponse {
   prescription: Prescription;
 }
 
-export interface AppointmentPatientSummary {
+export interface BookingCustomerSummary {
   id: string;
   name: string;
   phone?: string;
   profileImage?: string;
 }
 
-export interface DoctorAppointment {
+export interface ProviderBooking {
   id: string;
-  doctor: string;
-  patient: AppointmentPatientSummary | null;
+  Provider: string;
+  Customer: BookingCustomerSummary | null;
   date: string;
   slotTime: string;
   consultationMode?: SlotMode;
@@ -466,9 +466,9 @@ export interface DoctorAppointment {
   reason?: string;
   medicalHistory?: string;
   meetingLink?: string;
-  status: AppointmentStatus;
+  status: BookingStatus;
   attendance?: AttendanceStatus;
-  paymentStatus: AppointmentPaymentStatus;
+  paymentStatus: BookingPaymentStatus;
   transactionId?: string;
   consultationFee: number;
   holdExpiresAt?: string;
@@ -476,22 +476,22 @@ export interface DoctorAppointment {
   createdAt: string;
 }
 
-export type DoctorAppointmentsResponse = PaginatedResponse<DoctorAppointment>;
+export type ProviderBookingsResponse = PaginatedResponse<ProviderBooking>;
 
-export interface SingleDoctorAppointmentResponse {
+export interface SingleProviderBookingResponse {
   status: "ok";
-  appointment: DoctorAppointment;
+  Booking: ProviderBooking;
 }
 
 export interface DailyMetricPoint {
   date: string;
-  appointments: number;
+  Bookings: number;
   revenue: number;
 }
 
-export interface DoctorRecentReview {
+export interface ProviderRecentReview {
   id: string;
-  patientName: string;
+  CustomerName: string;
   rating: number;
   feedback: string;
   createdAt: string;
@@ -504,7 +504,7 @@ export interface OperatorDailyRevenue {
 }
 
 export interface OperatorAnalytics {
-  totalAppointments: number;
+  totalBookings: number;
   pendingCount?: number;
   confirmedCount: number;
   inProgressCount?: number;
@@ -519,9 +519,9 @@ export interface OperatorAnalytics {
   averageRating: number | null;
   reviewCount: number;
   totalReviews?: number;
-  totalPatients: number;
+  totalCustomers: number;
   dailySeries30d?: DailyMetricPoint[];
-  recentReviews?: DoctorRecentReview[];
+  recentReviews?: ProviderRecentReview[];
   dailyBreakdown: OperatorDailyRevenue[];
 }
 
@@ -535,25 +535,25 @@ export interface SpecialtyMetric {
   count: number;
 }
 
-export interface SpecialtyDoctorCount {
+export interface SpecialtyProviderCount {
   department: string;
-  doctorCount: number;
+  ProviderCount: number;
 }
 
 export interface AdminAnalytics {
   totalUsers: number;
   usersByRole: Record<UserRole, number>;
-  totalDoctors?: number;
-  totalVerifiedDoctors: number;
+  totalProviders?: number;
+  totalVerifiedProviders: number;
   pendingVerifications: number;
-  unpaidAppointments?: number;
-  totalAppointments: number;
-  activeAppointments: number;
+  unpaidBookings?: number;
+  totalBookings: number;
+  activeBookings: number;
   totalRevenue: number;
   totalPaidRevenue?: number;
   completedRevenue?: number;
   topSpecialties: SpecialtyMetric[];
-  specialtiesByDoctorCount?: SpecialtyDoctorCount[];
+  specialtiesByProviderCount?: SpecialtyProviderCount[];
   dailySeries30d?: DailyMetricPoint[];
 }
 
@@ -562,7 +562,7 @@ export interface AdminAnalyticsResponse {
   analytics: AdminAnalytics;
 }
 
-export interface PendingDoctor {
+export interface PendingProvider {
   id: string;
   name: string;
   email: string;
@@ -578,14 +578,14 @@ export interface PendingDoctor {
   createdAt: string;
 }
 
-export type PendingDoctorsResponse = PaginatedResponse<PendingDoctor>;
+export type PendingProvidersResponse = PaginatedResponse<PendingProvider>;
 
 export type AdminUsersResponse = PaginatedResponse<AuthUser>;
 
 export interface AdminTransaction {
   id: string;
-  appointment?: string;
-  patientName: string;
+  Booking?: string;
+  CustomerName: string;
   amount: number;
   method: string;
   gateway?: PaymentGateway;
@@ -602,14 +602,14 @@ export interface AdminTransaction {
 
 export type AdminTransactionsResponse = PaginatedResponse<AdminTransaction>;
 
-export interface AdminAppointment {
+export interface AdminBooking {
   id: string;
-  patient: {
+  Customer: {
     id: string;
     name: string;
     email?: string;
   } | null;
-  doctor: {
+  Provider: {
     id: string;
     name: string;
     department?: string;
@@ -618,13 +618,13 @@ export interface AdminAppointment {
   date: string;
   slotTime: string;
   consultationFee: number;
-  paymentStatus: AppointmentPaymentStatus;
-  status: AppointmentStatus;
+  paymentStatus: BookingPaymentStatus;
+  status: BookingStatus;
   transactionId?: string;
   createdAt: string;
 }
 
-export type AdminAppointmentsResponse = PaginatedResponse<AdminAppointment>;
+export type AdminBookingsResponse = PaginatedResponse<AdminBooking>;
 
 export interface AiChatHistoryItem {
   role: "user" | "assistant";
@@ -651,34 +651,34 @@ export interface AiChatResponse {
 export interface AiSpecialistsResponse {
   status: "ok";
   specialty: string;
-  doctors: Doctor[];
+  Providers: Provider[];
 }
 
 export interface WishlistResponse {
   status: "ok";
-  doctors: Doctor[];
+  Providers: Provider[];
 }
 
-export interface DoctorReview {
+export interface ProviderReview {
   id: string;
-  appointment: string;
-  patientName: string;
+  Booking: string;
+  CustomerName: string;
   rating: number;
   feedback: string;
   createdAt: string;
 }
 
-export interface DoctorReviewsResponse {
+export interface ProviderReviewsResponse {
   status: "ok";
   averageRating: number | null;
   reviewCount: number;
-  reviews: DoctorReview[];
+  reviews: ProviderReview[];
 }
 
 export interface PublicReview {
   id: string;
-  patientName: string;
-  doctorName: string;
+  CustomerName: string;
+  ProviderName: string;
   department: string;
   rating: number;
   feedback: string;
@@ -693,7 +693,7 @@ export interface PublicReviewsResponse {
 }
 
 export interface CreateReviewPayload {
-  appointmentId: string;
+  BookingId: string;
   rating: number;
   feedback: string;
 }
@@ -702,14 +702,14 @@ export interface CreateReviewResponse {
   status: "ok";
   review: {
     id: string;
-    appointment: string;
-    doctor: string;
-    patientName: string;
+    Booking: string;
+    Provider: string;
+    CustomerName: string;
     rating: number;
     feedback: string;
     createdAt: string;
   };
-  doctorRating: {
+  ProviderRating: {
     averageRating: number | null;
     reviewCount: number;
   };
@@ -741,8 +741,8 @@ export type AdminContactsResponse = PaginatedResponse<ContactMessage>;
 export type NotificationType =
   | "booking_created"
   | "payment_received"
-  | "doctor_verified"
-  | "appointment_updated";
+  | "Provider_verified"
+  | "Booking_updated";
 
 export interface NotificationItem {
   id: string;
@@ -764,7 +764,7 @@ export type RecordCategory = "Report" | "Prescription" | "Test Result" | "Other"
 
 export interface MedicalRecord {
   id: string;
-  patient: string;
+  Customer: string;
   title: string;
   category: RecordCategory;
   fileUrl: string;
@@ -791,13 +791,13 @@ export interface AvailabilityDaySummary {
   total: number;
 }
 
-export interface DoctorAvailabilityResponse {
+export interface ProviderAvailabilityResponse {
   status: "ok";
   month: string;
   days: Record<string, AvailabilityDaySummary>;
 }
 
-export interface DoctorPerformanceRow {
+export interface ProviderPerformanceRow {
   id: string;
   name: string;
   email: string;
@@ -805,26 +805,26 @@ export interface DoctorPerformanceRow {
   clinic?: string;
   profileImage?: string;
   isVerified: boolean;
-  totalAppointments: number;
+  totalBookings: number;
   completedCount: number;
-  totalPatients: number;
+  totalCustomers: number;
   totalRevenue: number;
   averageRating: number | null;
   reviewCount: number;
 }
 
-export interface AdminDoctorPerformanceResponse {
+export interface AdminProviderPerformanceResponse {
   status: "ok";
-  doctors: DoctorPerformanceRow[];
+  Providers: ProviderPerformanceRow[];
 }
 
 export type ReviewModerationStatus = "pending" | "approved" | "rejected";
 
 export interface AdminReviewItem {
   id: string;
-  appointment: string;
-  patientName: string;
-  doctorName: string;
+  Booking: string;
+  CustomerName: string;
+  ProviderName: string;
   department: string;
   rating: number;
   feedback: string;

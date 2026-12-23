@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { DepartmentsSection } from "@/components/home/DepartmentsSection";
-import { FeaturedDoctorsSection } from "@/components/home/FeaturedDoctorsSection";
+import { FeaturedProvidersSection } from "@/components/home/FeaturedProvidersSection";
 import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { TrustAndFeedbackSection } from "@/components/home/TrustAndFeedbackSection";
-import { analyticsApi, ApiError, doctorApi, reviewApi } from "@/lib/api";
+import { analyticsApi, ApiError, ProviderApi, reviewApi } from "@/lib/api";
 import type {
   DepartmentSummary,
-  Doctor,
+  Provider,
   PublicAnalytics,
   PublicReview,
 } from "@/types/auth";
 
 export default function HomePage() {
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [liveDoctors, setLiveDoctors] = useState<Doctor[]>([]);
-  const [availableDoctorsNow, setAvailableDoctorsNow] = useState(0);
+  const [Providers, setProviders] = useState<Provider[]>([]);
+  const [liveProviders, setLiveProviders] = useState<Provider[]>([]);
+  const [availableProvidersNow, setAvailableProvidersNow] = useState(0);
   const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
   const [stats, setStats] = useState<PublicAnalytics | null>(null);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
@@ -31,22 +31,22 @@ export default function HomePage() {
       try {
         const [featuredRes, departmentsRes, analyticsRes, reviewsRes] =
           await Promise.all([
-            doctorApi.featured(),
-            doctorApi.departments(),
+            ProviderApi.featured(),
+            ProviderApi.departments(),
             analyticsApi.public(),
             reviewApi.publicList(),
           ]);
 
         if (active) {
-          setDoctors(featuredRes.doctors);
-          setLiveDoctors(
-            featuredRes.liveDoctors && featuredRes.liveDoctors.length > 0
-              ? featuredRes.liveDoctors
-              : featuredRes.liveDoctor
-                ? [featuredRes.liveDoctor]
+          setProviders(featuredRes.Providers);
+          setLiveProviders(
+            featuredRes.liveProviders && featuredRes.liveProviders.length > 0
+              ? featuredRes.liveProviders
+              : featuredRes.liveProvider
+                ? [featuredRes.liveProvider]
                 : []
           );
-          setAvailableDoctorsNow(featuredRes.availableDoctorsNow ?? 0);
+          setAvailableProvidersNow(featuredRes.availableProvidersNow ?? 0);
           setDepartments(departmentsRes.departments);
           setStats(analyticsRes.analytics);
           setReviews(reviewsRes.reviews);
@@ -76,13 +76,13 @@ export default function HomePage() {
   return (
     <main className="flex-1">
       <HeroSection
-        liveDoctors={liveDoctors}
-        availableDoctorsNow={availableDoctorsNow}
+        liveProviders={liveProviders}
+        availableProvidersNow={availableProvidersNow}
         stats={stats}
         isLoading={isLoading}
       />
-      <FeaturedDoctorsSection
-        doctors={doctors}
+      <FeaturedProvidersSection
+        Providers={Providers}
         isLoading={isLoading}
         error={error}
       />

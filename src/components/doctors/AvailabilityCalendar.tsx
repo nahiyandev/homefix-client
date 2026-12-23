@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { doctorApi } from "@/lib/api";
+import { ProviderApi } from "@/lib/api";
 import type { AvailabilityDaySummary } from "@/types/auth";
 
 interface AvailabilityCalendarProps {
-  doctorId: string;
+  ProviderId: string;
   selectedDate: string;
   onSelectDate: (dateStr: string) => void;
   refreshSignal?: number;
@@ -19,7 +19,7 @@ const formatMonthKey = (year: number, monthIndex: number): string =>
   `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
 
 export function AvailabilityCalendar({
-  doctorId,
+  ProviderId,
   selectedDate,
   onSelectDate,
   refreshSignal = 0,
@@ -48,7 +48,7 @@ export function AvailabilityCalendar({
     const loadMonth = async () => {
       setLoading(true);
       try {
-        const res = await doctorApi.availability(doctorId, monthKey);
+        const res = await ProviderApi.availability(ProviderId, monthKey);
         if (active) {
           setDaysMap(res.days || {});
         }
@@ -66,7 +66,7 @@ export function AvailabilityCalendar({
     return () => {
       active = false;
     };
-  }, [doctorId, monthKey, refreshSignal]);
+  }, [ProviderId, monthKey, refreshSignal]);
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(Date.UTC(viewYear, viewMonth, 1));

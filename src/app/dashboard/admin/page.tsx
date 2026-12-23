@@ -25,7 +25,7 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeletons";
 import { MiniBarChart } from "@/components/dashboard/MiniBarChart";
 import { formatDate } from "@/components/dashboard/StatusBadge";
 import { WelcomeBanner } from "@/components/dashboard/WelcomeBanner";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,10 +33,10 @@ import { useAuth } from "@/context/AuthContext";
 import { ApiError, adminApi } from "@/lib/api";
 import type {
   AdminAnalytics,
-  AdminAppointment,
+  AdminBooking,
   AdminTransaction,
   AuthUser,
-  PendingDoctor,
+  PendingProvider,
 } from "@/types/auth";
 
 interface ActivityEntry {
@@ -62,15 +62,15 @@ const formatDateTimeShort = (iso: string): string => {
 export default function AdminOverviewPage() {
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
-  const [pendingDoctors, setPendingDoctors] = useState<PendingDoctor[]>([]);
+  const [pendingProviders, setPendingProviders] = useState<PendingProvider[]>([]);
   const [recentUsers, setRecentUsers] = useState<AuthUser[]>([]);
-  const [recentBookings, setRecentBookings] = useState<AdminAppointment[]>([]);
+  const [recentBookings, setRecentBookings] = useState<AdminBooking[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<
     AdminTransaction[]
   >([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [busyDoctorId, setBusyDoctorId] = useState<string | null>(null);
+  const [busyProviderId, setBusyProviderId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -83,15 +83,15 @@ export default function AdminOverviewPage() {
         const [analyticsRes, pendingRes, usersRes, bookingsRes, txRes] =
           await Promise.all([
             adminApi.analytics(),
-            adminApi.pendingDoctors({ page: 1, pageSize: 6 }),
+            adminApi.pendingProviders({ page: 1, pageSize: 6 }),
             adminApi.users({ page: 1, pageSize: 5 }),
-            adminApi.appointments({ page: 1, pageSize: 5 }),
+            adminApi.Bookings({ page: 1, pageSize: 5 }),
             adminApi.transactions({ page: 1, pageSize: 5 }),
           ]);
 
         if (active) {
           setAnalytics(analyticsRes.analytics);
-          setPendingDoctors(pendingRes.data);
+          setPendingProviders(pendingRes.data);
           setRecentUsers(usersRes.data);
           setRecentBookings(bookingsRes.data);
           setRecentTransactions(txRes.data);
@@ -119,27 +119,27 @@ export default function AdminOverviewPage() {
   }, []);
 
   const handleVerifyAction = async (
-    doctor: PendingDoctor,
+    Provider: PendingProvider,
     verified: boolean,
     reason?: string
   ) => {
-    setBusyDoctorId(doctor.id);
+    setBusyProviderId(Provider.id);
     try {
-      await adminApi.verifyDoctor(doctor.id, {
+      await adminApi.verifyProvider(Provider.id, {
         verified,
         ...(reason?.trim() ? { reason: reason.trim() } : {}),
       });
 
       const analyticsRes = await adminApi.analytics();
       setAnalytics(analyticsRes.analytics);
-      setPendingDoctors((prev) => prev.filter((item) => item.id !== doctor.id));
+      setPendingProviders((prev) => prev.filter((item) => item.id !== Provider.id));
       setRejectingId(null);
       setRejectReason("");
 
       toast.success(
         verified
-          ? `${doctor.name} has been verified.`
-          : `${doctor.name}'s verification was rejected.`
+          ? `${Provider.name} has been verified.`
+          : `${Provider.name}'s verification was rejected.`
       );
     } catch (error) {
       toast.error(
@@ -148,7 +148,7 @@ export default function AdminOverviewPage() {
           : "Failed to update verification status."
       );
     } finally {
-      setBusyDoctorId(null);
+      setBusyProviderId(null);
     }
   };
 
@@ -157,7 +157,7 @@ export default function AdminOverviewPage() {
       ...recentUsers.map((u) => ({
         id: `user-${u.id}`,
         kind: "user" as const,
-        title: `New ${u.role === "operator" ? "doctor" : u.role} registered`,
+        title: `New ${u.role === "operator" ? "Provider" : u.role} registered`,
         detail: `${u.name} (${u.email})`,
         timestamp: u.createdAt,
         href: "/dashboard/admin/users",
@@ -165,8 +165,8 @@ export default function AdminOverviewPage() {
       ...recentBookings.map((b) => ({
         id: `booking-${b.id}`,
         kind: "booking" as const,
-        title: `Appointment ${b.status.toLowerCase()}`,
-        detail: `${b.patient?.name || "Patient"} with ${b.doctor?.name || "Specialist"} · ৳${b.consultationFee.toLocaleString()}`,
+        title: `Booking ${b.status.toLowerCase()}`,
+        detail: `${b.Customer?.name || "Customer"} with ${b.Provider?.name || "Specialist"} · ৳${b.consultationFee.toLocaleString()}`,
         timestamp: b.createdAt,
         href: "/dashboard/admin/bookings",
       })),
@@ -174,7 +174,7 @@ export default function AdminOverviewPage() {
         id: `tx-${tx.id}`,
         kind: "payment" as const,
         title: `Payment ${tx.status.toLowerCase()} (${tx.method})`,
-        detail: `${tx.patientName} · ৳${tx.amount.toLocaleString()}`,
+        detail: `${tx.CustomerName} · ৳${tx.amount.toLocaleString()}`,
         timestamp: tx.createdAt || tx.date,
         href: "/dashboard/admin/transactions",
       })),
@@ -192,22 +192,22 @@ export default function AdminOverviewPage() {
     return <DashboardSkeleton metricCount={6} />;
   }
 
-  const totalDoctors =
-    analytics?.totalDoctors ?? analytics?.usersByRole.operator ?? 0;
-  const verifiedDoctors = analytics?.totalVerifiedDoctors ?? 0;
+  const totalProviders =
+    analytics?.totalProviders ?? analytics?.usersByRole.operator ?? 0;
+  const verifiedProviders = analytics?.totalVerifiedProviders ?? 0;
   const verificationPct =
-    totalDoctors > 0
-      ? Math.min(100, Math.round((verifiedDoctors / totalDoctors) * 100))
+    totalProviders > 0
+      ? Math.min(100, Math.round((verifiedProviders / totalProviders) * 100))
       : 0;
 
   const pendingVerifications = analytics?.pendingVerifications ?? 0;
-  const unpaidAppointments = analytics?.unpaidAppointments ?? 0;
+  const unpaidBookings = analytics?.unpaidBookings ?? 0;
 
-  const specialtyDoctorBars = analytics?.specialtiesByDoctorCount ?? [];
+  const specialtyProviderBars = analytics?.specialtiesByProviderCount ?? [];
   const topSpecialties = analytics?.topSpecialties ?? [];
   const maxSpecialtyCount = Math.max(
-    ...(specialtyDoctorBars.length > 0
-      ? specialtyDoctorBars.map((s) => s.doctorCount)
+    ...(specialtyProviderBars.length > 0
+      ? specialtyProviderBars.map((s) => s.ProviderCount)
       : topSpecialties.map((s) => s.count)),
     1
   );
@@ -217,14 +217,14 @@ export default function AdminOverviewPage() {
       label: "Total Users",
       value: String(analytics?.totalUsers ?? 0),
       note: analytics
-        ? `${analytics.usersByRole.patient} patients · ${analytics.usersByRole.operator} doctors · ${analytics.usersByRole.admin} admins`
+        ? `${analytics.usersByRole.Customer} Customers · ${analytics.usersByRole.operator} Providers · ${analytics.usersByRole.admin} admins`
         : "",
       icon: Users,
     },
     {
-      label: "Verified Doctors",
-      value: String(verifiedDoctors),
-      note: `Out of ${totalDoctors} registered doctor${totalDoctors === 1 ? "" : "s"}`,
+      label: "Verified Providers",
+      value: String(verifiedProviders),
+      note: `Out of ${totalProviders} registered Provider${totalProviders === 1 ? "" : "s"}`,
       icon: BadgeCheck,
     },
     {
@@ -234,14 +234,14 @@ export default function AdminOverviewPage() {
       icon: Clock,
     },
     {
-      label: "Total Appointments",
-      value: String(analytics?.totalAppointments ?? 0),
+      label: "Total Bookings",
+      value: String(analytics?.totalBookings ?? 0),
       note: "All statuses platform-wide",
       icon: CalendarCheck,
     },
     {
-      label: "Active Appointments",
-      value: String(analytics?.activeAppointments ?? 0),
+      label: "Active Bookings",
+      value: String(analytics?.activeBookings ?? 0),
       note: "Pending + Confirmed visits",
       icon: CalendarClock,
     },
@@ -256,7 +256,7 @@ export default function AdminOverviewPage() {
     },
   ];
 
-  const recentPending = pendingDoctors.slice(0, 6);
+  const recentPending = pendingProviders.slice(0, 6);
   const dailySeries = analytics?.dailySeries30d ?? [];
 
   return (
@@ -265,7 +265,7 @@ export default function AdminOverviewPage() {
         role="admin"
         portalLabel="Admin Console"
         userName={user?.name || "Administrator"}
-        subtitle="Oversee doctor verification, live revenue trends, platform alerts, and activity."
+        subtitle="Oversee Provider verification, live revenue trends, platform alerts, and activity."
         actions={
           <Link href="/dashboard/admin/verification">
             <Button
@@ -287,7 +287,7 @@ export default function AdminOverviewPage() {
             Platform Alerts
           </div>
 
-          {pendingVerifications === 0 && unpaidAppointments === 0 ? (
+          {pendingVerifications === 0 && unpaidBookings === 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="size-3.5" />
               All clear — no pending verifications or unpaid bookings
@@ -300,20 +300,20 @@ export default function AdminOverviewPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50"
                 >
                   <Clock className="size-3.5 text-amber-600" />
-                  {pendingVerifications} doctor
+                  {pendingVerifications} Provider
                   {pendingVerifications === 1 ? "" : "s"} awaiting verification
                   <ArrowRight className="size-3" />
                 </Link>
               ) : null}
 
-              {unpaidAppointments > 0 ? (
+              {unpaidBookings > 0 ? (
                 <Link
                   href="/dashboard/admin/bookings"
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50"
                 >
                   <CreditCard className="size-3.5 text-amber-600" />
-                  {unpaidAppointments} unpaid appointment
-                  {unpaidAppointments === 1 ? "" : "s"}
+                  {unpaidBookings} unpaid Booking
+                  {unpaidBookings === 1 ? "" : "s"}
                   <ArrowRight className="size-3" />
                 </Link>
               ) : null}
@@ -359,11 +359,11 @@ export default function AdminOverviewPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Doctor Verification Progress
+              Provider Verification Progress
             </h2>
             <p className="text-xs text-slate-500">
-              {verifiedDoctors} of {totalDoctors} doctor account
-              {totalDoctors === 1 ? "" : "s"} verified for the public directory
+              {verifiedProviders} of {totalProviders} Provider account
+              {totalProviders === 1 ? "" : "s"} verified for the public directory
             </p>
           </div>
           <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-0.5 text-xs font-bold text-amber-800">
@@ -381,7 +381,7 @@ export default function AdminOverviewPage() {
       {/* Part C.2 & D.1 — Revenue & Bookings 30D Chart */}
       <MiniBarChart
         title="Platform Revenue & Bookings"
-        subtitle="Real daily totals from paid transactions and appointments"
+        subtitle="Real daily totals from paid transactions and Bookings"
         data={dailySeries}
         tone="amber"
         defaultMetric="revenue"
@@ -414,63 +414,63 @@ export default function AdminOverviewPage() {
                   All caught up — no pending verifications
                 </p>
                 <p className="text-xs text-slate-500">
-                  New doctor applications will appear here for immediate review.
+                  New Provider applications will appear here for immediate review.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                {recentPending.map((doctor) => {
-                  const isBusy = busyDoctorId === doctor.id;
-                  const isRejecting = rejectingId === doctor.id;
+                {recentPending.map((Provider) => {
+                  const isBusy = busyProviderId === Provider.id;
+                  const isRejecting = rejectingId === Provider.id;
 
                   return (
                     <div
-                      key={doctor.id}
+                      key={Provider.id}
                       className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4"
                     >
                       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div className="flex items-start gap-3">
-                          <DoctorAvatar
-                            name={doctor.name}
-                            src={doctor.profileImage}
+                          <ProviderAvatar
+                            name={Provider.name}
+                            src={Provider.profileImage}
                             size="md"
                           />
                           <div className="space-y-0.5">
                             <p className="text-sm font-semibold text-slate-900">
-                              {doctor.name}
+                              {Provider.name}
                             </p>
                             <p className="text-xs font-medium text-amber-700">
-                              {doctor.department || "General"} &middot;{" "}
-                              {doctor.location || "Location pending"}
+                              {Provider.department || "General"} &middot;{" "}
+                              {Provider.location || "Location pending"}
                             </p>
                             <p className="text-xs text-slate-500">
-                              License: {doctor.licenseNumber || "Not provided"}{" "}
-                              &middot; Applied {formatDate(doctor.createdAt)}
+                              License: {Provider.licenseNumber || "Not provided"}{" "}
+                              &middot; Applied {formatDate(Provider.createdAt)}
                             </p>
-                            {doctor.licenseDocumentUrl ? (
+                            {Provider.licenseDocumentUrl ? (
                               <div className="pt-1">
                                 <a
-                                  href={doctor.licenseDocumentUrl}
+                                  href={Provider.licenseDocumentUrl}
                                   download={
-                                    doctor.licenseDocumentUrl.startsWith(
+                                    Provider.licenseDocumentUrl.startsWith(
                                       "data:"
                                     )
-                                      ? doctor.licenseDocumentUrl.startsWith(
+                                      ? Provider.licenseDocumentUrl.startsWith(
                                           "data:application/pdf"
                                         )
-                                        ? `license-${doctor.id}.pdf`
-                                        : `license-${doctor.id}.png`
+                                        ? `license-${Provider.id}.pdf`
+                                        : `license-${Provider.id}.png`
                                       : undefined
                                   }
                                   target={
-                                    doctor.licenseDocumentUrl.startsWith(
+                                    Provider.licenseDocumentUrl.startsWith(
                                       "data:"
                                     )
                                       ? undefined
                                       : "_blank"
                                   }
                                   rel={
-                                    doctor.licenseDocumentUrl.startsWith(
+                                    Provider.licenseDocumentUrl.startsWith(
                                       "data:"
                                     )
                                       ? undefined
@@ -478,11 +478,11 @@ export default function AdminOverviewPage() {
                                   }
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline"
                                 >
-                                  {doctor.licenseDocumentUrl
+                                  {Provider.licenseDocumentUrl
                                     .toLowerCase()
                                     .startsWith("data:application/pdf") ||
                                   /\.pdf($|[?#])/i.test(
-                                    doctor.licenseDocumentUrl
+                                    Provider.licenseDocumentUrl
                                   )
                                     ? "Download License PDF"
                                     : "View License Document"}
@@ -501,7 +501,7 @@ export default function AdminOverviewPage() {
                             type="button"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() => void handleVerifyAction(doctor, true)}
+                            onClick={() => void handleVerifyAction(Provider, true)}
                             className="gap-1 bg-amber-600 text-white hover:bg-amber-700"
                           >
                             {isBusy ? (
@@ -521,7 +521,7 @@ export default function AdminOverviewPage() {
                                 setRejectingId(null);
                                 setRejectReason("");
                               } else {
-                                setRejectingId(doctor.id);
+                                setRejectingId(Provider.id);
                                 setRejectReason("");
                               }
                             }}
@@ -550,7 +550,7 @@ export default function AdminOverviewPage() {
                             disabled={isBusy}
                             onClick={() =>
                               void handleVerifyAction(
-                                doctor,
+                                Provider,
                                 false,
                                 rejectReason
                               )
@@ -578,12 +578,12 @@ export default function AdminOverviewPage() {
           </CardHeader>
 
           <CardContent>
-            {specialtyDoctorBars.length > 0 ? (
+            {specialtyProviderBars.length > 0 ? (
               <div className="space-y-3.5">
-                {specialtyDoctorBars.map((item) => {
+                {specialtyProviderBars.map((item) => {
                   const pct = Math.max(
                     10,
-                    Math.round((item.doctorCount / maxSpecialtyCount) * 100)
+                    Math.round((item.ProviderCount / maxSpecialtyCount) * 100)
                   );
                   return (
                     <div key={item.department} className="space-y-1.5">
@@ -592,8 +592,8 @@ export default function AdminOverviewPage() {
                           {item.department}
                         </span>
                         <span className="shrink-0 font-semibold text-amber-800">
-                          {item.doctorCount}{" "}
-                          {item.doctorCount === 1 ? "doctor" : "doctors"}
+                          {item.ProviderCount}{" "}
+                          {item.ProviderCount === 1 ? "Provider" : "Providers"}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -636,7 +636,7 @@ export default function AdminOverviewPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center text-sm text-slate-500">
-                No verified doctor specialty data yet.
+                No verified Provider specialty data yet.
               </div>
             )}
           </CardContent>

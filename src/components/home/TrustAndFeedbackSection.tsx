@@ -44,8 +44,8 @@ export function TrustAndFeedbackSection({
   const metrics = [
     {
       label: "Verified Specialists",
-      value: isLoading ? "—" : String(stats?.verifiedDoctors ?? 0),
-      note: "Active approved specialist profiles on SafeCare",
+      value: isLoading ? "—" : String(stats?.verifiedProviders ?? 0),
+      note: "Active approved specialist profiles on HomeFix",
       icon: UserCheck,
     },
     {
@@ -56,12 +56,12 @@ export function TrustAndFeedbackSection({
     },
     {
       label: "Completed Consultations",
-      value: isLoading ? "—" : String(stats?.completedAppointments ?? 0),
-      note: "Consultations completed through SafeCare",
+      value: isLoading ? "—" : String(stats?.completedBookings ?? 0),
+      note: "Consultations completed through HomeFix",
       icon: CalendarCheck,
     },
     {
-      label: "Patient Reviews",
+      label: "Customer Reviews",
       value: isLoading ? "—" : String(stats?.totalReviews ?? 0),
       note: "Verified ratings submitted after completed visits",
       icon: MessageSquareHeart,
@@ -101,16 +101,16 @@ export function TrustAndFeedbackSection({
           })}
         </div>
 
-        {/* Real patient feedback slider — completely hidden when there are 0 reviews */}
+        {/* Real Customer feedback slider — completely hidden when there are 0 reviews */}
         {!isLoading && current ? (
           <div className="mt-12 rounded-2xl border border-teal-100 bg-white p-6 shadow-sm sm:p-10">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-                  Patient Feedback
+                  Customer Feedback
                 </p>
                 <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  Verified Patient Reviews
+                  Verified Customer Reviews
                 </h2>
               </div>
 
@@ -156,10 +156,10 @@ export function TrustAndFeedbackSection({
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
-                        {current.patientName}
+                        {current.CustomerName}
                       </p>
                       <p className="text-xs text-slate-500">
-                        Consulted {current.doctorName} &middot;{" "}
+                        Consulted {current.ProviderName} &middot;{" "}
                         {current.department}
                       </p>
                     </div>
@@ -190,7 +190,7 @@ export function TrustAndFeedbackSection({
                   <button
                     key={item.id}
                     type="button"
-                    aria-label={`View review from ${item.patientName}`}
+                    aria-label={`View review from ${item.CustomerName}`}
                     onClick={() => setActiveIndex(idx)}
                     className={`h-2 rounded-full transition-all ${
                       idx === safeIndex

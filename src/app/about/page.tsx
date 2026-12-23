@@ -16,7 +16,7 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { settingsApi } from "@/lib/api";
@@ -24,15 +24,15 @@ import type { PublicSiteSettings } from "@/types/auth";
 
 const CLINICAL_STANDARDS = [
   {
-    title: "Doctor Verification",
+    title: "Provider Verification",
     description:
-      "Every doctor account submits BMDC registration credentials and undergoes manual administrator review before appearing in the public specialist directory.",
+      "Every Provider account submits BMDC registration credentials and undergoes manual administrator review before appearing in the public specialist directory.",
     icon: BadgeCheck,
   },
   {
     title: "Data Privacy & Access Control",
     description:
-      "Role-based JWT authentication keeps patient bookings, medical history, consultation notes, and prescriptions restricted strictly to authorized participants.",
+      "Role-based JWT authentication keeps Customer bookings, medical history, consultation notes, and prescriptions restricted strictly to authorized participants.",
     icon: Lock,
   },
   {
@@ -44,7 +44,7 @@ const CLINICAL_STANDARDS = [
   {
     title: "Qualified Specialists",
     description:
-      "Transparent profiles highlight each specialist's medical department, practice location, consultation mode, experience, and verified patient feedback.",
+      "Transparent profiles highlight each specialist's medical department, practice location, consultation mode, experience, and verified Customer feedback.",
     icon: Stethoscope,
   },
 ];
@@ -54,14 +54,14 @@ const VERIFICATION_STEPS = [
     step: "Step 1",
     title: "BMDC Registration Submission",
     description:
-      "Doctors provide their BMDC registration number, specialty details, and optional medical license document during registration.",
+      "Providers provide their BMDC registration number, specialty details, and optional medical license document during registration.",
     icon: FileBadge,
   },
   {
     step: "Step 2",
     title: "Administrator Credential Review",
     description:
-      "SafeCare administrators privately review each application and attached license document inside the verification queue before granting approval.",
+      "HomeFix administrators privately review each application and attached license document inside the verification queue before granting approval.",
     icon: ClipboardCheck,
   },
   {
@@ -106,16 +106,16 @@ export default function AboutPage() {
       <section className="border-b border-teal-100 bg-linear-to-b from-teal-50/70 to-white">
         <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            About SafeCare
+            About HomeFix
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Making Verified Specialist Care Accessible and Transparent
           </h1>
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-600">
-            SafeCare is a telehealth and specialist care booking platform built
+            HomeFix is a telehealth and specialist care booking platform built
             to remove uncertainty from finding qualified medical professionals
             in Bangladesh. Instead of relying on scattered phone directories or
-            outdated clinic schedules, families can discover verified doctors,
+            outdated clinic schedules, families can discover verified Providers,
             compare upfront consultation fees, and book slots from one trusted
             hub.
           </p>
@@ -131,15 +131,15 @@ export default function AboutPage() {
               Our Mission
             </div>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              Our mission is to bridge the gap between patients and specialist
+              Our mission is to bridge the gap between Customers and specialist
               clinicians through clear profiles, honest pricing, and dependable
               digital coordination. Every specialist in the public directory is
               reviewed and approved by platform administrators before accepting
               bookings.
             </p>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              From online consultations to in-clinic visits, SafeCare focuses on
-              clarity, dependable scheduling, and patient safety at every
+              From online consultations to in-clinic visits, HomeFix focuses on
+              clarity, dependable scheduling, and Customer safety at every
               touchpoint.
             </p>
           </div>
@@ -150,17 +150,17 @@ export default function AboutPage() {
               Our Vision
             </div>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              Our vision is a healthcare booking experience where every patient
-              can effortlessly discover verified specialist doctors by
-              department and location, reserve real-time appointment slots
+              Our vision is a healthcare booking experience where every Customer
+              can effortlessly discover verified specialist Providers by
+              department and location, reserve real-time Booking slots
               without double-booking confusion, and complete secure payments
               with full transparency.
             </p>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
               By uniting structured consultation workflows, digital
-              prescriptions, and downloadable visit records, SafeCare aims to
-              make specialist care coordination simple for both patients and
-              doctors.
+              prescriptions, and downloadable visit records, HomeFix aims to
+              make specialist care coordination simple for both Customers and
+              Providers.
             </p>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function AboutPage() {
               Our Clinical Standards
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-              SafeCare enforces practical verification, privacy, and payment
+              HomeFix enforces practical verification, privacy, and payment
               safeguards across every stage of the consultation lifecycle.
             </p>
           </div>
@@ -205,7 +205,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* Healthcare Advisory Team (if real entries exist) OR How We Verify Doctors */}
+        {/* Healthcare Advisory Team (if real entries exist) OR How We Verify Providers */}
         {advisors.length > 0 ? (
           <div className="space-y-5">
             <div>
@@ -224,7 +224,7 @@ export default function AboutPage() {
                   className="border-slate-200 bg-white shadow-xs"
                 >
                   <CardContent className="flex flex-col items-center gap-3 pt-6 text-center">
-                    <DoctorAvatar
+                    <ProviderAvatar
                       name={advisor.name}
                       src={advisor.imageUrl}
                       size="lg"
@@ -249,11 +249,11 @@ export default function AboutPage() {
                 Credential Integrity
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                How We Verify Doctors
+                How We Verify Providers
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-                Every specialist listed on SafeCare completes a transparent
-                admin-led verification process before patients can book slots.
+                Every specialist listed on HomeFix completes a transparent
+                admin-led verification process before Customers can book slots.
               </p>
             </div>
 
@@ -318,10 +318,10 @@ export default function AboutPage() {
           </div>
         ) : null}
 
-        {/* Who SafeCare Serves */}
+        {/* Who HomeFix Serves */}
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Who SafeCare Serves
+            Who HomeFix Serves
           </h2>
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             <Card className="border-slate-200 bg-white">
@@ -330,7 +330,7 @@ export default function AboutPage() {
                   <Users className="size-5" />
                 </span>
                 <h3 className="text-base font-semibold text-slate-900">
-                  Patients &amp; Families
+                  Customers &amp; Families
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
                   Search verified specialists by department, location, and
@@ -346,7 +346,7 @@ export default function AboutPage() {
                   <Stethoscope className="size-5" />
                 </span>
                 <h3 className="text-base font-semibold text-slate-900">
-                  Doctors &amp; Specialists
+                  Providers &amp; Specialists
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
                   Publish structured consultation slots, track attendance and
@@ -366,7 +366,7 @@ export default function AboutPage() {
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
                   Streamline specialist visibility across departments and build
-                  patient confidence through verified operator profiles and
+                  Customer confidence through verified operator profiles and
                   consistent service standards.
                 </p>
               </CardContent>
@@ -384,11 +384,11 @@ export default function AboutPage() {
               Ready to find the right specialist?
             </h2>
             <p className="text-sm text-teal-50">
-              Browse verified doctors across active medical departments today.
+              Browse verified Providers across active medical departments today.
             </p>
           </div>
 
-          <Link href="/doctors">
+          <Link href="/Providers">
             <Button
               type="button"
               variant="secondary"

@@ -1,18 +1,18 @@
 import {
-  normalizeAdminAppointmentsList,
+  normalizeAdminBookingsList,
   normalizeAdminTransactionsList,
-  normalizeAppointmentsList,
-  normalizeDoctor,
-  normalizeDoctorAppointmentsList,
-  normalizeDoctorsList,
+  normalizeBookingsList,
+  normalizeProvider,
+  normalizeProviderBookingsList,
+  normalizeProvidersList,
   normalizePagination,
   normalizeTransactionsList,
 } from "@/lib/normalizers";
 import type {
   AdminAnalyticsResponse,
-  AdminAppointmentsResponse,
+  AdminBookingsResponse,
   AdminContactsResponse,
-  AdminDoctorPerformanceResponse,
+  AdminProviderPerformanceResponse,
   AdminReviewItem,
   AdminReviewsResponse,
   AdminTransactionsResponse,
@@ -20,27 +20,27 @@ import type {
   AiChatHistoryItem,
   AiChatResponse,
   AiSpecialistsResponse,
-  AppointmentPaymentStatus,
-  AppointmentStatus,
-  AppointmentsResponse,
+  BookingPaymentStatus,
+  BookingStatus,
+  BookingsResponse,
   AuthResponse,
   AvatarUploadResponse,
   LicenseUploadResponse,
-  CreateAppointmentPayload,
-  CreateAppointmentResponse,
+  CreateBookingPayload,
+  CreateBookingResponse,
   CreateContactPayload,
   CreateContactResponse,
   CreateReviewPayload,
   CreateReviewResponse,
   DepartmentsResponse,
-  Doctor,
-  DoctorAppointmentsResponse,
-  DoctorAvailabilityResponse,
-  DoctorPublicSlotsResponse,
-  DoctorQueryParams,
-  DoctorReviewsResponse,
-  DoctorsResponse,
-  FeaturedDoctorsResponse,
+  Provider,
+  ProviderBookingsResponse,
+  ProviderAvailabilityResponse,
+  ProviderPublicSlotsResponse,
+  ProviderQueryParams,
+  ProviderReviewsResponse,
+  ProvidersResponse,
+  FeaturedProvidersResponse,
   InitiateMfsPaymentPayload,
   InitiatePaymentResponse,
   LoginPayload,
@@ -51,17 +51,17 @@ import type {
   NotificationsResponse,
   OperatorAnalyticsResponse,
   PaymentGateway,
-  PendingDoctorsResponse,
+  PendingProvidersResponse,
   PrescriptionResponse,
   ProfileUpdatePayload,
   PublicAnalyticsResponse,
   PublicReviewsResponse,
   PublicSiteSettingsResponse,
   RegisterPayload,
-  SingleAppointmentResponse,
+  SingleBookingResponse,
   SingleDepartmentResponse,
-  SingleDoctorAppointmentResponse,
-  SingleDoctorResponse,
+  SingleProviderBookingResponse,
+  SingleProviderResponse,
   SingleMedicalRecordResponse,
   SingleSlotResponse,
   SiteSettingsResponse,
@@ -75,7 +75,7 @@ import type {
   WishlistResponse,
 } from "@/types/auth";
 
-export const TOKEN_STORAGE_KEY = "safecare_token";
+export const TOKEN_STORAGE_KEY = "HomeFix_token";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
@@ -235,11 +235,11 @@ export const authApi = {
     }),
 };
 
-export const getSlotsStreamUrl = (doctorId: string): string =>
-  `${API_BASE_URL}/api/slots/stream?doctorId=${encodeURIComponent(doctorId)}`;
+export const getSlotsStreamUrl = (ProviderId: string): string =>
+  `${API_BASE_URL}/api/slots/stream?ProviderId=${encodeURIComponent(ProviderId)}`;
 
-export const doctorApi = {
-  list: async (params: DoctorQueryParams = {}): Promise<DoctorsResponse> => {
+export const ProviderApi = {
+  list: async (params: ProviderQueryParams = {}): Promise<ProvidersResponse> => {
     const query = new URLSearchParams();
     if (params.search?.trim()) query.set("search", params.search.trim());
     if (params.department && params.department !== "all") {
@@ -253,13 +253,13 @@ export const doctorApi = {
     if (params.pageSize) query.set("pageSize", String(params.pageSize));
 
     const qs = query.toString();
-    const res = await apiFetch<DoctorsResponse>(
-      `/api/doctors${qs ? `?${qs}` : ""}`,
+    const res = await apiFetch<ProvidersResponse>(
+      `/api/Providers${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
-    const data = normalizeDoctorsList(res?.data);
+    const data = normalizeProvidersList(res?.data);
     return {
       status: "ok",
       data,
@@ -267,27 +267,27 @@ export const doctorApi = {
     };
   },
 
-  featured: async (): Promise<FeaturedDoctorsResponse> => {
-    const res = await apiFetch<FeaturedDoctorsResponse>(
-      "/api/doctors/featured",
+  featured: async (): Promise<FeaturedProvidersResponse> => {
+    const res = await apiFetch<FeaturedProvidersResponse>(
+      "/api/Providers/featured",
       {
         method: "GET",
       }
     );
-    const liveDoctors = normalizeDoctorsList(res?.liveDoctors);
-    const liveDoctor = res?.liveDoctor
-      ? normalizeDoctor(res.liveDoctor)
-      : (liveDoctors[0] ?? null);
+    const liveProviders = normalizeProvidersList(res?.liveProviders);
+    const liveProvider = res?.liveProvider
+      ? normalizeProvider(res.liveProvider)
+      : (liveProviders[0] ?? null);
     return {
       ...res,
       status: "ok",
-      doctors: normalizeDoctorsList(res?.doctors),
-      availableDoctorsNow:
-        typeof res?.availableDoctorsNow === "number"
-          ? res.availableDoctorsNow
-          : liveDoctors.length,
-      liveDoctor,
-      liveDoctors,
+      Providers: normalizeProvidersList(res?.Providers),
+      availableProvidersNow:
+        typeof res?.availableProvidersNow === "number"
+          ? res.availableProvidersNow
+          : liveProviders.length,
+      liveProvider,
+      liveProviders,
     };
   },
 
@@ -297,32 +297,32 @@ export const doctorApi = {
     }),
 
   getById: (id: string) =>
-    apiFetch<SingleDoctorResponse>(`/api/doctors/${encodeURIComponent(id)}`, {
+    apiFetch<SingleProviderResponse>(`/api/Providers/${encodeURIComponent(id)}`, {
       method: "GET",
     }),
 
-  reviews: (doctorId: string) =>
-    apiFetch<DoctorReviewsResponse>(
-      `/api/doctors/${encodeURIComponent(doctorId)}/reviews`,
+  reviews: (ProviderId: string) =>
+    apiFetch<ProviderReviewsResponse>(
+      `/api/Providers/${encodeURIComponent(ProviderId)}/reviews`,
       {
         method: "GET",
       }
     ),
 
-  slots: (doctorId: string, date?: string) => {
+  slots: (ProviderId: string, date?: string) => {
     const qs = date ? `?date=${encodeURIComponent(date)}` : "";
-    return apiFetch<DoctorPublicSlotsResponse>(
-      `/api/doctors/${encodeURIComponent(doctorId)}/slots${qs}`,
+    return apiFetch<ProviderPublicSlotsResponse>(
+      `/api/Providers/${encodeURIComponent(ProviderId)}/slots${qs}`,
       {
         method: "GET",
       }
     );
   },
 
-  availability: (doctorId: string, month?: string) => {
+  availability: (ProviderId: string, month?: string) => {
     const qs = month ? `?month=${encodeURIComponent(month)}` : "";
-    return apiFetch<DoctorAvailabilityResponse>(
-      `/api/doctors/${encodeURIComponent(doctorId)}/availability${qs}`,
+    return apiFetch<ProviderAvailabilityResponse>(
+      `/api/Providers/${encodeURIComponent(ProviderId)}/availability${qs}`,
       {
         method: "GET",
       }
@@ -367,9 +367,9 @@ export const uploadApi = {
   },
 };
 
-export const appointmentApi = {
-  create: (payload: CreateAppointmentPayload) =>
-    apiFetch<CreateAppointmentResponse>("/api/appointments", {
+export const BookingApi = {
+  create: (payload: CreateBookingPayload) =>
+    apiFetch<CreateBookingResponse>("/api/Bookings", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
@@ -378,19 +378,19 @@ export const appointmentApi = {
     status?: "upcoming" | "in-progress" | "completed" | "cancelled";
     page?: number;
     pageSize?: number;
-  }): Promise<AppointmentsResponse> => {
+  }): Promise<BookingsResponse> => {
     const query = new URLSearchParams();
     if (params?.status) query.set("status", params.status);
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    const res = await apiFetch<AppointmentsResponse>(
-      `/api/appointments/mine${qs ? `?${qs}` : ""}`,
+    const res = await apiFetch<BookingsResponse>(
+      `/api/Bookings/mine${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
-    const data = normalizeAppointmentsList(res?.data);
+    const data = normalizeBookingsList(res?.data);
     return {
       status: "ok",
       data,
@@ -399,22 +399,22 @@ export const appointmentApi = {
   },
 
   getById: (id: string) =>
-    apiFetch<SingleAppointmentResponse>(
-      `/api/appointments/${encodeURIComponent(id)}`,
+    apiFetch<SingleBookingResponse>(
+      `/api/Bookings/${encodeURIComponent(id)}`,
       {
         method: "GET",
       }
     ),
 
   cancel: (id: string) =>
-    apiFetch<SingleAppointmentResponse>(
-      `/api/appointments/${encodeURIComponent(id)}/cancel`,
+    apiFetch<SingleBookingResponse>(
+      `/api/Bookings/${encodeURIComponent(id)}/cancel`,
       {
         method: "PATCH",
       }
     ),
 
-  downloadNotesPdf: async (appointmentId: string): Promise<void> => {
+  downloadNotesPdf: async (BookingId: string): Promise<void> => {
     const token = getStoredToken();
     const headers = new Headers();
     if (token) {
@@ -422,7 +422,7 @@ export const appointmentApi = {
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/api/appointments/${encodeURIComponent(appointmentId)}/notes-pdf`,
+      `${API_BASE_URL}/api/Bookings/${encodeURIComponent(BookingId)}/notes-pdf`,
       {
         method: "GET",
         credentials: "include",
@@ -447,7 +447,7 @@ export const appointmentApi = {
     const blob = await response.blob();
     const disposition = response.headers.get("content-disposition") || "";
     const match = /filename="([^"]+)"/i.exec(disposition);
-    const filename = match?.[1] || `SafeCare-Notes-${appointmentId}.pdf`;
+    const filename = match?.[1] || `HomeFix-Notes-${BookingId}.pdf`;
 
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -471,24 +471,24 @@ export const paymentApi = {
     };
   },
 
-  initiate: (appointmentId: string, gateway: PaymentGateway = "stripe") =>
+  initiate: (BookingId: string, gateway: PaymentGateway = "stripe") =>
     apiFetch<InitiatePaymentResponse>("/api/payments/initiate", {
       method: "POST",
-      body: JSON.stringify({ appointmentId, gateway }),
+      body: JSON.stringify({ BookingId, gateway }),
     }),
 
-  finalize: (appointmentId: string) =>
+  finalize: (BookingId: string) =>
     apiFetch<{
       status: "ok";
       alreadyPaid: boolean;
-      appointment: {
+      Booking: {
         id: string;
-        status: AppointmentStatus;
-        paymentStatus: AppointmentPaymentStatus;
+        status: BookingStatus;
+        paymentStatus: BookingPaymentStatus;
         transactionId?: string;
         meetingLink?: string;
       };
-    }>(`/api/payments/${encodeURIComponent(appointmentId)}/finalize`, {
+    }>(`/api/payments/${encodeURIComponent(BookingId)}/finalize`, {
       method: "POST",
     }),
 
@@ -496,10 +496,10 @@ export const paymentApi = {
     apiFetch<{
       status: "ok";
       transaction: Transaction;
-      appointment?: {
+      Booking?: {
         id: string;
-        status: AppointmentStatus;
-        paymentStatus: AppointmentPaymentStatus;
+        status: BookingStatus;
+        paymentStatus: BookingPaymentStatus;
         transactionId?: string;
       };
     }>("/api/payments/mfs/initiate", {
@@ -511,13 +511,13 @@ export const paymentApi = {
     apiFetch<{
       status: "ok";
       transaction: Transaction;
-      appointment: { id: string; status: string; paymentStatus: string };
+      Booking: { id: string; status: string; paymentStatus: string };
     }>(`/api/payments/mfs/${encodeURIComponent(transactionId)}/verify`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
-  downloadInvoice: async (appointmentId: string): Promise<void> => {
+  downloadInvoice: async (BookingId: string): Promise<void> => {
     const token = getStoredToken();
     const headers = new Headers();
     if (token) {
@@ -525,7 +525,7 @@ export const paymentApi = {
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/api/payments/${encodeURIComponent(appointmentId)}/invoice`,
+      `${API_BASE_URL}/api/payments/${encodeURIComponent(BookingId)}/invoice`,
       {
         method: "GET",
         credentials: "include",
@@ -550,7 +550,7 @@ export const paymentApi = {
     const blob = await response.blob();
     const disposition = response.headers.get("content-disposition") || "";
     const match = /filename="([^"]+)"/i.exec(disposition);
-    const filename = match?.[1] || `SafeCare-Invoice-${appointmentId}.pdf`;
+    const filename = match?.[1] || `HomeFix-Invoice-${BookingId}.pdf`;
 
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -596,12 +596,12 @@ export const operatorApi = {
       method: "GET",
     }),
 
-  appointments: async (params?: {
+  Bookings: async (params?: {
     status?: string;
     date?: string;
     page?: number;
     pageSize?: number;
-  }): Promise<DoctorAppointmentsResponse> => {
+  }): Promise<ProviderBookingsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
@@ -612,13 +612,13 @@ export const operatorApi = {
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    const res = await apiFetch<DoctorAppointmentsResponse>(
-      `/api/appointments/doctor${qs ? `?${qs}` : ""}`,
+    const res = await apiFetch<ProviderBookingsResponse>(
+      `/api/Bookings/Provider${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
-    const data = normalizeDoctorAppointmentsList(res?.data);
+    const data = normalizeProviderBookingsList(res?.data);
     return {
       status: "ok",
       data,
@@ -626,13 +626,13 @@ export const operatorApi = {
     };
   },
 
-  updateAppointmentStatus: (
+  updateBookingStatus: (
     id: string,
     status: "Confirmed" | "In-Progress" | "Completed" | "Cancelled",
     meetingLink?: string
   ) =>
-    apiFetch<SingleDoctorAppointmentResponse>(
-      `/api/appointments/${encodeURIComponent(id)}/status`,
+    apiFetch<SingleProviderBookingResponse>(
+      `/api/Bookings/${encodeURIComponent(id)}/status`,
       {
         method: "PATCH",
         body: JSON.stringify({
@@ -642,18 +642,18 @@ export const operatorApi = {
       }
     ),
 
-  updateAppointmentAttendance: (id: string, attendance: "Present" | "Absent") =>
-    apiFetch<SingleDoctorAppointmentResponse>(
-      `/api/appointments/${encodeURIComponent(id)}/attendance`,
+  updateBookingAttendance: (id: string, attendance: "Present" | "Absent") =>
+    apiFetch<SingleProviderBookingResponse>(
+      `/api/Bookings/${encodeURIComponent(id)}/attendance`,
       {
         method: "PATCH",
         body: JSON.stringify({ attendance }),
       }
     ),
 
-  updateAppointmentMeetingLink: (id: string, meetingLink: string) =>
-    apiFetch<SingleDoctorAppointmentResponse>(
-      `/api/appointments/${encodeURIComponent(id)}/status`,
+  updateBookingMeetingLink: (id: string, meetingLink: string) =>
+    apiFetch<SingleProviderBookingResponse>(
+      `/api/Bookings/${encodeURIComponent(id)}/status`,
       {
         method: "PATCH",
         body: JSON.stringify({ meetingLink }),
@@ -661,11 +661,11 @@ export const operatorApi = {
     ),
 
   createPrescription: (
-    appointmentId: string,
+    BookingId: string,
     payload: { medicines: MedicineItem[]; advice?: string }
   ) =>
     apiFetch<PrescriptionResponse>(
-      `/api/appointments/${encodeURIComponent(appointmentId)}/prescription`,
+      `/api/Bookings/${encodeURIComponent(BookingId)}/prescription`,
       {
         method: "POST",
         body: JSON.stringify(payload),
@@ -679,7 +679,7 @@ export const adminApi = {
       method: "GET",
     }),
 
-  pendingDoctors: (params?: {
+  pendingProviders: (params?: {
     search?: string;
     page?: number;
     pageSize?: number;
@@ -689,20 +689,20 @@ export const adminApi = {
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    return apiFetch<PendingDoctorsResponse>(
-      `/api/admin/doctors/pending${qs ? `?${qs}` : ""}`,
+    return apiFetch<PendingProvidersResponse>(
+      `/api/admin/Providers/pending${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
       }
     );
   },
 
-  verifyDoctor: (
+  verifyProvider: (
     id: string,
     payload: { verified: boolean; reason?: string }
   ) =>
     apiFetch<MeResponse>(
-      `/api/admin/doctors/${encodeURIComponent(id)}/verify`,
+      `/api/admin/Providers/${encodeURIComponent(id)}/verify`,
       {
         method: "PATCH",
         body: JSON.stringify(payload),
@@ -812,31 +812,31 @@ export const adminApi = {
       }
     ),
 
-  appointments: async (params?: {
+  Bookings: async (params?: {
     status?: string;
     date?: string;
-    doctor?: string;
+    Provider?: string;
     search?: string;
     page?: number;
     pageSize?: number;
-  }): Promise<AdminAppointmentsResponse> => {
+  }): Promise<AdminBookingsResponse> => {
     const query = new URLSearchParams();
     if (params?.status && params.status !== "all") {
       query.set("status", params.status);
     }
     if (params?.date) query.set("date", params.date);
-    if (params?.doctor && params.doctor !== "all") {
-      query.set("doctor", params.doctor);
+    if (params?.Provider && params.Provider !== "all") {
+      query.set("Provider", params.Provider);
     }
     if (params?.search?.trim()) query.set("search", params.search.trim());
     if (params?.page) query.set("page", String(params.page));
     if (params?.pageSize) query.set("pageSize", String(params.pageSize));
     const qs = query.toString();
-    const res = await apiFetch<AdminAppointmentsResponse>(
-      `/api/admin/appointments${qs ? `?${qs}` : ""}`,
+    const res = await apiFetch<AdminBookingsResponse>(
+      `/api/admin/Bookings${qs ? `?${qs}` : ""}`,
       { method: "GET" }
     );
-    const data = normalizeAdminAppointmentsList(res?.data);
+    const data = normalizeAdminBookingsList(res?.data);
     return {
       status: "ok",
       data,
@@ -855,10 +855,10 @@ export const adminApi = {
       body: JSON.stringify(payload),
     }),
 
-  doctorPerformance: (sort?: "rating" | "revenue" | "completed" | "patients") => {
+  ProviderPerformance: (sort?: "rating" | "revenue" | "completed" | "Customers") => {
     const qs = sort ? `?sort=${encodeURIComponent(sort)}` : "";
-    return apiFetch<AdminDoctorPerformanceResponse>(
-      `/api/admin/doctors/performance${qs}`,
+    return apiFetch<AdminProviderPerformanceResponse>(
+      `/api/admin/Providers/performance${qs}`,
       { method: "GET" }
     );
   },
@@ -893,7 +893,7 @@ export const adminApi = {
     ),
 
   exportCsv: async (
-    type: "transactions" | "appointments" | "users"
+    type: "transactions" | "Bookings" | "users"
   ): Promise<void> => {
     const token = getStoredToken();
     const headers = new Headers();
@@ -925,7 +925,7 @@ export const adminApi = {
     const disposition = response.headers.get("content-disposition") || "";
     const match = /filename="([^"]+)"/i.exec(disposition);
     const filename =
-      match?.[1] || `safecare-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+      match?.[1] || `HomeFix-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
 
     const blobUrl = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -963,9 +963,9 @@ export const recordApi = {
       method: "GET",
     }),
 
-  forPatient: (patientId: string) =>
+  forCustomer: (CustomerId: string) =>
     apiFetch<MedicalRecordsResponse>(
-      `/api/records/patient/${encodeURIComponent(patientId)}`,
+      `/api/records/Customer/${encodeURIComponent(CustomerId)}`,
       {
         method: "GET",
       }
@@ -1000,7 +1000,7 @@ export const aiApi = {
     return {
       status: "ok",
       specialty: res?.specialty || specialty,
-      doctors: normalizeDoctorsList(res?.doctors),
+      Providers: normalizeProvidersList(res?.Providers),
     };
   },
 };
@@ -1012,21 +1012,21 @@ export const wishlistApi = {
     });
     return {
       status: "ok",
-      doctors: normalizeDoctorsList(res?.doctors),
+      Providers: normalizeProvidersList(res?.Providers),
     };
   },
 
-  add: (doctorId: string) =>
-    apiFetch<{ status: "ok"; message: string; doctor?: Doctor }>(
-      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+  add: (ProviderId: string) =>
+    apiFetch<{ status: "ok"; message: string; Provider?: Provider }>(
+      `/api/wishlist/${encodeURIComponent(ProviderId)}`,
       {
         method: "POST",
       }
     ),
 
-  remove: (doctorId: string) =>
-    apiFetch<{ status: "ok"; message: string; doctorId: string }>(
-      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+  remove: (ProviderId: string) =>
+    apiFetch<{ status: "ok"; message: string; ProviderId: string }>(
+      `/api/wishlist/${encodeURIComponent(ProviderId)}`,
       {
         method: "DELETE",
       }

@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeletons";
 import { MiniBarChart } from "@/components/dashboard/MiniBarChart";
 import {
-  AppointmentStatusBadge,
+  BookingStatusBadge,
   formatDate,
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
@@ -37,7 +37,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, operatorApi, slotApi } from "@/lib/api";
 import type {
-  DoctorAppointment,
+  ProviderBooking,
   OperatorAnalytics,
   Slot,
 } from "@/types/auth";
@@ -77,11 +77,11 @@ const formatDateTimeShort = (iso: string): string => {
 export default function OperatorOverviewPage() {
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState<OperatorAnalytics | null>(null);
-  const [todayAppointments, setTodayAppointments] = useState<
-    DoctorAppointment[]
+  const [todayBookings, setTodayBookings] = useState<
+    ProviderBooking[]
   >([]);
-  const [recentAppointments, setRecentAppointments] = useState<
-    DoctorAppointment[]
+  const [recentBookings, setRecentBookings] = useState<
+    ProviderBooking[]
   >([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -102,15 +102,15 @@ export default function OperatorOverviewPage() {
         const [analyticsRes, todayApptRes, recentApptRes, slotsRes] =
           await Promise.all([
             operatorApi.analytics(),
-            operatorApi.appointments({ date: today, page: 1, pageSize: 50 }),
-            operatorApi.appointments({ page: 1, pageSize: 8 }),
+            operatorApi.Bookings({ date: today, page: 1, pageSize: 50 }),
+            operatorApi.Bookings({ page: 1, pageSize: 8 }),
             slotApi.mine(),
           ]);
 
         if (active) {
           setAnalytics(analyticsRes.analytics);
-          setTodayAppointments(todayApptRes.data);
-          setRecentAppointments(recentApptRes.data);
+          setTodayBookings(todayApptRes.data);
+          setRecentBookings(recentApptRes.data);
           setSlots(slotsRes.slots);
         }
       } catch (error) {
@@ -118,7 +118,7 @@ export default function OperatorOverviewPage() {
           const message =
             error instanceof ApiError
               ? error.message
-              : "Failed to load doctor dashboard.";
+              : "Failed to load Provider dashboard.";
           toast.error(message);
         }
       } finally {
@@ -135,21 +135,21 @@ export default function OperatorOverviewPage() {
     };
   }, []);
 
-  const sortedTodayAppointments = useMemo(() => {
-    return [...todayAppointments].sort(
+  const sortedTodayBookings = useMemo(() => {
+    return [...todayBookings].sort(
       (a, b) =>
         parseTimeToMinutes(a.slotTime) - parseTimeToMinutes(b.slotTime)
     );
-  }, [todayAppointments]);
+  }, [todayBookings]);
 
   const todayQueue = useMemo(() => {
-    return sortedTodayAppointments.filter(
+    return sortedTodayBookings.filter(
       (appt) =>
         appt.status === "Pending" ||
         appt.status === "Confirmed" ||
         appt.status === "In-Progress"
     );
-  }, [sortedTodayAppointments]);
+  }, [sortedTodayBookings]);
 
   const todaySlotStats = useMemo(() => {
     const todayIso = getLocalTodayIso();
@@ -164,47 +164,47 @@ export default function OperatorOverviewPage() {
   }, [slots]);
 
   const handleQuickStatus = async (
-    appointmentId: string,
+    BookingId: string,
     nextStatus: "Confirmed" | "In-Progress" | "Completed",
     meetingLink?: string
   ) => {
-    setUpdatingId(appointmentId);
+    setUpdatingId(BookingId);
     try {
       const [updatedRes, analyticsRes] = await Promise.all([
-        operatorApi.updateAppointmentStatus(
-          appointmentId,
+        operatorApi.updateBookingStatus(
+          BookingId,
           nextStatus,
           meetingLink
         ),
         operatorApi.analytics(),
       ]);
 
-      setTodayAppointments((prev) =>
+      setTodayBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? updatedRes.appointment : item
+          item.id === BookingId ? updatedRes.Booking : item
         )
       );
-      setRecentAppointments((prev) =>
+      setRecentBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? updatedRes.appointment : item
+          item.id === BookingId ? updatedRes.Booking : item
         )
       );
       setAnalytics(analyticsRes.analytics);
       setMeetEditorId(null);
       setMeetLinkDraft("");
-      toast.success(`Appointment marked as ${nextStatus}.`);
+      toast.success(`Booking marked as ${nextStatus}.`);
     } catch (error) {
       const message =
         error instanceof ApiError
           ? error.message
-          : "Failed to update appointment status.";
+          : "Failed to update Booking status.";
       toast.error(message);
     } finally {
       setUpdatingId(null);
     }
   };
 
-  const handleSaveMeetLink = async (appointmentId: string) => {
+  const handleSaveMeetLink = async (BookingId: string) => {
     const trimmed = meetLinkDraft.trim();
     if (trimmed && !trimmed.startsWith("https://")) {
       toast.error("Please paste a valid HTTPS Google Meet link.");
@@ -212,30 +212,30 @@ export default function OperatorOverviewPage() {
     }
 
     if (meetEditorMode === "confirm") {
-      await handleQuickStatus(appointmentId, "Confirmed", trimmed || undefined);
+      await handleQuickStatus(BookingId, "Confirmed", trimmed || undefined);
       return;
     }
 
-    setUpdatingId(appointmentId);
+    setUpdatingId(BookingId);
     try {
-      const updatedRes = await operatorApi.updateAppointmentMeetingLink(
-        appointmentId,
+      const updatedRes = await operatorApi.updateBookingMeetingLink(
+        BookingId,
         trimmed
       );
-      setTodayAppointments((prev) =>
+      setTodayBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? updatedRes.appointment : item
+          item.id === BookingId ? updatedRes.Booking : item
         )
       );
-      setRecentAppointments((prev) =>
+      setRecentBookings((prev) =>
         prev.map((item) =>
-          item.id === appointmentId ? updatedRes.appointment : item
+          item.id === BookingId ? updatedRes.Booking : item
         )
       );
       setMeetEditorId(null);
       setMeetLinkDraft("");
       toast.success(
-        trimmed ? "Google Meet link shared with patient." : "Meeting link cleared."
+        trimmed ? "Google Meet link shared with Customer." : "Meeting link cleared."
       );
     } catch (error) {
       toast.error(
@@ -254,8 +254,8 @@ export default function OperatorOverviewPage() {
 
   const metricCards = [
     {
-      label: "Total Appointments",
-      value: String(analytics?.totalAppointments ?? 0),
+      label: "Total Bookings",
+      value: String(analytics?.totalBookings ?? 0),
       icon: CalendarClock,
     },
     {
@@ -279,8 +279,8 @@ export default function OperatorOverviewPage() {
       icon: Star,
     },
     {
-      label: "Total Patients",
-      value: String(analytics?.totalPatients ?? 0),
+      label: "Total Customers",
+      value: String(analytics?.totalCustomers ?? 0),
       icon: Users,
     },
   ];
@@ -295,8 +295,8 @@ export default function OperatorOverviewPage() {
     <div className="space-y-6">
       <WelcomeBanner
         role="operator"
-        portalLabel="Doctor Portal"
-        userName={user?.name || "Doctor"}
+        portalLabel="Provider Portal"
+        userName={user?.name || "Provider"}
         subtitle="Manage today's consultation timeline, open slots, and live practice earnings."
         actions={
           <Link href="/dashboard/operator/slots">
@@ -354,7 +354,7 @@ export default function OperatorOverviewPage() {
             <p className="text-xs text-slate-500">
               {todaySlotStats.total > 0
                 ? `${todaySlotStats.booked} of ${todaySlotStats.total} slots booked today (${todaySlotStats.utilizationPct}% filled)`
-                : "No slots scheduled for today yet — add slots so patients can book."}
+                : "No slots scheduled for today yet — add slots so Customers can book."}
             </p>
           </div>
 
@@ -379,7 +379,7 @@ export default function OperatorOverviewPage() {
         </div>
       </section>
 
-      {/* Part B.1 Today's Schedule Timeline + Part B.4 Patient Queue */}
+      {/* Part B.1 Today's Schedule Timeline + Part B.4 Customer Queue */}
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
@@ -388,7 +388,7 @@ export default function OperatorOverviewPage() {
               Today&apos;s Schedule Timeline
             </CardTitle>
             <Link
-              href="/dashboard/operator/patients"
+              href="/dashboard/operator/Customers"
               className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
             >
               Full queue
@@ -397,20 +397,20 @@ export default function OperatorOverviewPage() {
           </CardHeader>
 
           <CardContent>
-            {sortedTodayAppointments.length === 0 ? (
+            {sortedTodayBookings.length === 0 ? (
               <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center">
                 <CalendarClock className="size-7 text-slate-400" />
                 <p className="text-sm font-medium text-slate-700">
-                  No appointments scheduled for today
+                  No Bookings scheduled for today
                 </p>
                 <p className="text-xs text-slate-500">
-                  Upcoming bookings on other dates remain accessible in Patient
+                  Upcoming bookings on other dates remain accessible in Customer
                   Queue.
                 </p>
               </div>
             ) : (
               <div className="relative space-y-3 pl-5 before:absolute before:bottom-3 before:left-1.5 before:top-3 before:w-0.5 before:bg-sky-100">
-                {sortedTodayAppointments.map((appt) => {
+                {sortedTodayBookings.map((appt) => {
                   const isBusy = updatingId === appt.id;
                   return (
                     <div
@@ -428,7 +428,7 @@ export default function OperatorOverviewPage() {
                               {appt.slotTime}
                             </span>
                             <p className="text-sm font-semibold text-slate-900">
-                              {appt.patient?.name || "Patient"}
+                              {appt.Customer?.name || "Customer"}
                             </p>
                             {appt.consultationMode ? (
                               <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
@@ -440,7 +440,7 @@ export default function OperatorOverviewPage() {
                             ) : null}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <AppointmentStatusBadge status={appt.status} />
+                            <BookingStatusBadge status={appt.status} />
                             <PaymentStatusBadge status={appt.paymentStatus} />
                             {appt.contactPhone ? (
                               <span className="inline-flex items-center gap-1 text-[11px] text-slate-600">
@@ -643,12 +643,12 @@ export default function OperatorOverviewPage() {
           </CardContent>
         </Card>
 
-        {/* Part B.4 — Today's Patient Queue */}
+        {/* Part B.4 — Today's Customer Queue */}
         <Card className="rounded-2xl border-slate-200 bg-white shadow-xs lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <Users className="size-4 text-sky-600" />
-              Today&apos;s Patient Queue
+              Today&apos;s Customer Queue
             </CardTitle>
             <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
               {todayQueue.length} waiting
@@ -663,7 +663,7 @@ export default function OperatorOverviewPage() {
                   Queue is clear for today
                 </p>
                 <p className="text-xs text-slate-500">
-                  Incoming patients for today&apos;s slots will appear here in
+                  Incoming Customers for today&apos;s slots will appear here in
                   order.
                 </p>
               </div>
@@ -680,14 +680,14 @@ export default function OperatorOverviewPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">
-                          {appt.patient?.name || "Patient"}
+                          {appt.Customer?.name || "Customer"}
                         </p>
                         <p className="text-xs text-slate-500">
                           {appt.slotTime}
                         </p>
                       </div>
                     </div>
-                    <AppointmentStatusBadge status={appt.status} />
+                    <BookingStatusBadge status={appt.status} />
                   </div>
                 ))}
               </div>
@@ -741,7 +741,7 @@ export default function OperatorOverviewPage() {
         <div className="lg:col-span-3">
           <MiniBarChart
             title="Practice Revenue & Bookings"
-            subtitle="Real daily totals from paid transactions and appointments"
+            subtitle="Real daily totals from paid transactions and Bookings"
             data={dailySeries}
             tone="sky"
             defaultMetric="revenue"
@@ -757,7 +757,7 @@ export default function OperatorOverviewPage() {
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <MessageSquare className="size-4 text-sky-600" />
-              Patient Reviews
+              Customer Reviews
             </CardTitle>
             <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
               <Star className="size-3.5 fill-amber-400 text-amber-400" />
@@ -776,7 +776,7 @@ export default function OperatorOverviewPage() {
                   No ratings yet
                 </p>
                 <p className="text-xs text-slate-500">
-                  Patient ratings and written feedback will appear here after
+                  Customer ratings and written feedback will appear here after
                   completed consultations.
                 </p>
               </div>
@@ -789,7 +789,7 @@ export default function OperatorOverviewPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-slate-900">
-                        {review.patientName}
+                        {review.CustomerName}
                       </p>
                       <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700">
                         <Star className="size-3.5 fill-amber-400 text-amber-400" />
@@ -816,7 +816,7 @@ export default function OperatorOverviewPage() {
               Recent Activity
             </CardTitle>
             <Link
-              href="/dashboard/operator/patients"
+              href="/dashboard/operator/Customers"
               className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
             >
               View all
@@ -824,7 +824,7 @@ export default function OperatorOverviewPage() {
             </Link>
           </CardHeader>
           <CardContent>
-            {recentAppointments.length === 0 ? (
+            {recentBookings.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
                 <Activity className="size-7 text-slate-400" />
                 <p className="text-xs text-slate-500">
@@ -833,14 +833,14 @@ export default function OperatorOverviewPage() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {recentAppointments.slice(0, 6).map((appt) => (
+                {recentBookings.slice(0, 6).map((appt) => (
                   <div
                     key={appt.id}
                     className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-slate-900">
-                        {appt.patient?.name || "Patient"} &middot;{" "}
+                        {appt.Customer?.name || "Customer"} &middot;{" "}
                         {formatDate(appt.date)} ({appt.slotTime})
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
@@ -849,7 +849,7 @@ export default function OperatorOverviewPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <AppointmentStatusBadge status={appt.status} />
+                      <BookingStatusBadge status={appt.status} />
                       <PaymentStatusBadge status={appt.paymentStatus} />
                     </div>
                   </div>

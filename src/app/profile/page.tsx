@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, doctorApi, uploadApi, userApi } from "@/lib/api";
+import { ApiError, ProviderApi, uploadApi, userApi } from "@/lib/api";
 import type { DepartmentSummary } from "@/types/auth";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -92,7 +92,7 @@ function ProfileEditor() {
     let active = true;
     const loadDepartments = async () => {
       try {
-        const res = await doctorApi.departments();
+        const res = await ProviderApi.departments();
         if (active) {
           setAvailableDepartments(res.departments);
         }
@@ -250,7 +250,7 @@ function ProfileEditor() {
           <CardContent className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <div className="relative">
-                <DoctorAvatar
+                <ProviderAvatar
                   name={name || user.name}
                   src={previewSrc}
                   size="xl"
@@ -270,7 +270,7 @@ function ProfileEditor() {
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-medium capitalize text-teal-800">
                     <ShieldCheck className="size-3.5 text-teal-600" />
-                    {user.role === "operator" ? "Doctor / Operator" : user.role}
+                    {user.role === "operator" ? "Provider / Operator" : user.role}
                   </span>
 
                   {isOperator ? (
@@ -332,7 +332,7 @@ function ProfileEditor() {
               Profile Details
             </CardTitle>
             <CardDescription>
-              Update your profile fields below and save to sync across SafeCare.
+              Update your profile fields below and save to sync across HomeFix.
             </CardDescription>
           </CardHeader>
 
@@ -439,7 +439,7 @@ function ProfileEditor() {
                       <Input
                         id="profile-clinic"
                         type="text"
-                        placeholder="SafeCare Clinic, Dhaka"
+                        placeholder="HomeFix Clinic, Dhaka"
                         value={clinic}
                         onChange={(e) => setClinic(e.target.value)}
                         disabled={saving}

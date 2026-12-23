@@ -9,22 +9,22 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, adminApi } from "@/lib/api";
-import type { DoctorPerformanceRow } from "@/types/auth";
+import type { ProviderPerformanceRow } from "@/types/auth";
 
-type SortKey = "revenue" | "rating" | "completed" | "patients";
+type SortKey = "revenue" | "rating" | "completed" | "Customers";
 
 const SORT_OPTIONS: Array<{ key: SortKey; label: string }> = [
   { key: "revenue", label: "Highest Revenue" },
   { key: "rating", label: "Highest Rating" },
   { key: "completed", label: "Most Completed" },
-  { key: "patients", label: "Most Patients" },
+  { key: "Customers", label: "Most Customers" },
 ];
 
-export default function AdminDoctorPerformancePage() {
-  const [rows, setRows] = useState<DoctorPerformanceRow[]>([]);
+export default function AdminProviderPerformancePage() {
+  const [rows, setRows] = useState<ProviderPerformanceRow[]>([]);
   const [sortBy, setSortBy] = useState<SortKey>("revenue");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,16 +33,16 @@ export default function AdminDoctorPerformancePage() {
     const loadPerformance = async () => {
       setIsLoading(true);
       try {
-        const res = await adminApi.doctorPerformance(sortBy);
+        const res = await adminApi.ProviderPerformance(sortBy);
         if (active) {
-          setRows(res.doctors || []);
+          setRows(res.Providers || []);
         }
       } catch (error) {
         if (active) {
           toast.error(
             error instanceof ApiError
               ? error.message
-              : "Failed to load doctor performance report."
+              : "Failed to load Provider performance report."
           );
         }
       } finally {
@@ -65,11 +65,11 @@ export default function AdminDoctorPerformancePage() {
             Analytics Report
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Doctor Performance Report
+            Provider Performance Report
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Real-time MongoDB aggregation of each specialist&apos;s rating,
-            completed consultations, unique patients, and paid revenue.
+            completed consultations, unique Customers, and paid revenue.
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export default function AdminDoctorPerformancePage() {
               No specialist performance data yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Performance metrics appear automatically as doctors complete
+              Performance metrics appear automatically as Providers complete
               consultations and receive approved reviews.
             </p>
           </CardContent>
@@ -129,7 +129,7 @@ export default function AdminDoctorPerformancePage() {
                   <th className="px-4 py-3.5 font-semibold">Department</th>
                   <th className="px-4 py-3.5 font-semibold">Rating</th>
                   <th className="px-4 py-3.5 font-semibold">Completed</th>
-                  <th className="px-4 py-3.5 font-semibold">Total Patients</th>
+                  <th className="px-4 py-3.5 font-semibold">Total Customers</th>
                   <th className="px-5 py-3.5 text-right font-semibold">
                     Total Revenue
                   </th>
@@ -140,7 +140,7 @@ export default function AdminDoctorPerformancePage() {
                   <tr key={doc.id} className="hover:bg-amber-50/40">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <DoctorAvatar
+                        <ProviderAvatar
                           name={doc.name}
                           src={doc.profileImage}
                           size="sm"
@@ -182,11 +182,11 @@ export default function AdminDoctorPerformancePage() {
                     <td className="whitespace-nowrap px-4 py-4 font-semibold text-slate-900 tabular-nums">
                       {doc.completedCount}
                       <span className="ml-1 text-xs font-normal text-slate-500">
-                        / {doc.totalAppointments}
+                        / {doc.totalBookings}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 font-semibold text-slate-900 tabular-nums">
-                      {doc.totalPatients}
+                      {doc.totalCustomers}
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-right font-bold text-slate-900 tabular-nums">
                       ৳{doc.totalRevenue.toLocaleString()}

@@ -38,7 +38,7 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
-export default function PatientRecordsPage() {
+export default function CustomerRecordsPage() {
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -166,7 +166,7 @@ export default function PatientRecordsPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Upload lab reports, prescriptions, and test results (JPG, PNG, WebP,
-          or PDF up to 5 MB). Only you and doctors you book with can view these
+          or PDF up to 5 MB). Only you and Providers you book with can view these
           files.
         </p>
       </div>
@@ -294,7 +294,7 @@ export default function PatientRecordsPage() {
               No medical records uploaded yet
             </h2>
             <p className="max-w-md text-xs text-slate-500">
-              Upload your reports or prescriptions above so your doctors can
+              Upload your reports or prescriptions above so your Providers can
               review them during consultations.
             </p>
           </CardContent>

@@ -27,7 +27,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { DoctorAvatar } from "@/components/doctors/DoctorAvatar";
+import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -42,8 +42,8 @@ interface NavItem {
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
-  patient: "Patient",
-  operator: "Doctor / Operator",
+  Customer: "Customer",
+  operator: "Provider / Operator",
   admin: "Administrator",
 };
 
@@ -58,7 +58,7 @@ const ROLE_SHELL_THEME: Record<
     portalPill: string;
   }
 > = {
-  patient: {
+  Customer: {
     brandBg: "bg-teal-600",
     brandText: "text-teal-600",
     activeNav: "bg-teal-50 text-teal-800",
@@ -85,27 +85,27 @@ const ROLE_SHELL_THEME: Record<
 };
 
 const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
-  if (role === "patient") {
+  if (role === "Customer") {
     return [
-      { label: t.dashboard.overview, href: "/dashboard/patient", icon: LayoutDashboard },
+      { label: t.dashboard.overview, href: "/dashboard/Customer", icon: LayoutDashboard },
       {
-        label: t.dashboard.myAppointments,
-        href: "/dashboard/patient/appointments",
+        label: t.dashboard.myBookings,
+        href: "/dashboard/Customer/Bookings",
         icon: CalendarCheck,
       },
       {
         label: t.dashboard.paymentHistory,
-        href: "/dashboard/patient/payments",
+        href: "/dashboard/Customer/payments",
         icon: CreditCard,
       },
       {
         label: t.dashboard.medicalRecords,
-        href: "/dashboard/patient/records",
+        href: "/dashboard/Customer/records",
         icon: FileHeart,
       },
       {
         label: t.dashboard.wishlist,
-        href: "/dashboard/patient/wishlist",
+        href: "/dashboard/Customer/wishlist",
         icon: Heart,
       },
       { label: t.dashboard.profile, href: "/profile", icon: UserCircle },
@@ -121,8 +121,8 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
         icon: CalendarClock,
       },
       {
-        label: t.dashboard.myAppointments,
-        href: "/dashboard/operator/patients",
+        label: t.dashboard.myBookings,
+        href: "/dashboard/operator/Customers",
         icon: Users,
       },
       {
@@ -137,7 +137,7 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
   return [
     { label: t.dashboard.overview, href: "/dashboard/admin", icon: LayoutDashboard },
     {
-      label: t.dashboard.doctorVerification,
+      label: t.dashboard.ProviderVerification,
       href: "/dashboard/admin/verification",
       icon: BadgeCheck,
     },
@@ -187,7 +187,7 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
 
 const QUICK_NAV_ITEMS: NavItem[] = [
   { label: "Back to Home", href: "/", icon: Home },
-  { label: "Find Specialists", href: "/doctors", icon: Stethoscope },
+  { label: "Find Specialists", href: "/Providers", icon: Stethoscope },
   { label: "AI Health Assistant", href: "/ai-assistant", icon: Sparkles },
   { label: "Profile Settings", href: "/profile", icon: Settings },
 ];
@@ -207,7 +207,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => {
     if (
-      href === "/dashboard/patient" ||
+      href === "/dashboard/Customer" ||
       href === "/dashboard/operator" ||
       href === "/dashboard/admin"
     ) {
@@ -226,8 +226,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className={`inline-flex size-8 items-center justify-center rounded-lg text-white ${roleTheme.brandBg}`}
             >
               <Image
-                src="/safecare-logo-white.png"
-                alt="SafeCare logo"
+                src="/HomeFix-logo-white.png"
+                alt="HomeFix logo"
                 width={18}
                 height={18}
                 className="size-4.5 object-contain"
@@ -307,7 +307,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         <div className="border-t border-slate-100 p-4">
           <div className="mb-3 flex items-center gap-3">
-            <DoctorAvatar
+            <ProviderAvatar
               name={user.name}
               src={user.profileImage}
               size="sm"
@@ -341,8 +341,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className={`inline-flex size-7 items-center justify-center rounded-lg text-white ${roleTheme.brandBg}`}
             >
               <Image
-                src="/safecare-logo-white.png"
-                alt="SafeCare logo"
+                src="/HomeFix-logo-white.png"
+                alt="HomeFix logo"
                 width={16}
                 height={16}
                 className="size-4 object-contain"

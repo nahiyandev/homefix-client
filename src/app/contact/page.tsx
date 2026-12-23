@@ -133,10 +133,10 @@ export default function ContactPage() {
             Support &amp; Helpdesk
           </p>
           <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Contact SafeCare
+            Contact HomeFix
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Have a question about finding a specialist, doctor verification, or
+            Have a question about finding a specialist, Provider verification, or
             your account? Send a message directly to our support team.
           </p>
         </div>
@@ -226,7 +226,7 @@ export default function ContactPage() {
               Send a Support Message
             </CardTitle>
             <CardDescription>
-              Messages submitted here are delivered directly to the SafeCare
+              Messages submitted here are delivered directly to the HomeFix
               administration team.
             </CardDescription>
           </CardHeader>
@@ -358,7 +358,7 @@ export default function ContactPage() {
             </CardHeader>
             <CardContent className="p-0">
               <iframe
-                title="SafeCare Office Location Map"
+                title="HomeFix Office Location Map"
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(officeAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
                 className="h-72 w-full border-0"
                 loading="lazy"
