@@ -26,20 +26,20 @@ export default function CustomerWishlistPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Saved Specialists
+            Saved Providers
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             My Provider Wishlist
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Keep your preferred verified specialists handy for quick booking
+            Keep your preferred verified providers handy for quick booking
             anytime.
           </p>
         </div>
 
-        <Link href="/Providers">
+        <Link href="/providers">
           <Button type="button" variant="outline" className="gap-2">
-            Browse Specialists
+            Browse Providers
             <ArrowRight className="size-4" />
           </Button>
         </Link>
@@ -61,15 +61,15 @@ export default function CustomerWishlistPage() {
               <Heart className="size-6" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
-              No saved specialists yet
+              No saved providers yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Tap the heart icon on any Provider card or specialist profile to
+              Tap the heart icon on any provider card or provider profile to
               save them here for quick booking later.
             </p>
-            <Link href="/Providers" className="mt-2">
+            <Link href="/providers" className="mt-2">
               <Button type="button" className="gap-2">
-                Find Specialists
+                Find Providers
                 <ArrowRight className="size-4" />
               </Button>
             </Link>
@@ -96,7 +96,7 @@ export default function CustomerWishlistPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-1.5">
                           <Link
-                            href={`/Providers/${Provider.id}`}
+                            href={`/providers/${Provider.id}`}
                             className="truncate text-base font-semibold text-slate-900 hover:text-teal-700"
                           >
                             {Provider.name}
@@ -106,9 +106,9 @@ export default function CustomerWishlistPage() {
                           ) : null}
                         </div>
 
-                        {Provider.department ? (
+                        {Provider.category ? (
                           <span className="inline-block rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-                            {Provider.department}
+                            {Provider.category}
                           </span>
                         ) : null}
 
@@ -174,12 +174,12 @@ export default function CustomerWishlistPage() {
                   <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                     <div>
                       <p className="text-[11px] uppercase tracking-wide text-slate-500">
-                        Consultation Fee
+                        Starting Fee
                       </p>
                       <p className="text-base font-bold text-teal-700">
                         {typeof Provider.consultationFee === "number"
                           ? `৳${Provider.consultationFee.toLocaleString()}`
-                          : "Contact clinic"}
+                          : "Contact provider"}
                       </p>
                     </div>
 
@@ -196,7 +196,7 @@ export default function CustomerWishlistPage() {
                       >
                         Remove
                       </Button>
-                      <Link href={`/Providers/${Provider.id}#book-slot`}>
+                      <Link href={`/providers/${Provider.id}#book-slot`}>
                         <Button type="button" size="sm" className="gap-1.5">
                           <CalendarClock className="size-3.5" />
                           Book

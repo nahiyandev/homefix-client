@@ -131,7 +131,7 @@ export default function AdminReviewModerationPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Approve, reject, or delete Customer reviews. Only approved reviews
-            appear publicly on the home page and specialist profiles.
+            appear publicly on the home page and provider profiles.
           </p>
         </div>
 
@@ -203,7 +203,7 @@ export default function AdminReviewModerationPage() {
                         {rev.ProviderName}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        {rev.department}
+                        {rev.category}
                       </span>
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLES[currentStatus]}`}

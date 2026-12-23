@@ -354,26 +354,26 @@ export default function CustomerOverviewPage() {
   const quickActions = [
     {
       label: "Find a Provider",
-      desc: "Browse verified specialists",
-      href: "/Providers",
+      desc: "Browse verified providers",
+      href: "/providers",
       icon: Stethoscope,
     },
     {
       label: "My Bookings",
       desc: "Manage bookings & reviews",
-      href: "/dashboard/Customer/Bookings",
+      href: "/dashboard/customer/bookings",
       icon: CalendarCheck,
     },
     {
       label: "Payment History",
       desc: "Invoices & receipts",
-      href: "/dashboard/Customer/payments",
+      href: "/dashboard/customer/payments",
       icon: CreditCard,
     },
     {
       label: "Wishlist",
-      desc: `${wishlist.length} saved specialist${wishlist.length === 1 ? "" : "s"}`,
-      href: "/dashboard/Customer/wishlist",
+      desc: `${wishlist.length} saved provider${wishlist.length === 1 ? "" : "s"}`,
+      href: "/dashboard/customer/wishlist",
       icon: Heart,
     },
   ];
@@ -388,9 +388,9 @@ export default function CustomerOverviewPage() {
         role="Customer"
         portalLabel="Customer Portal"
         userName={user?.name || "Customer"}
-        subtitle="Your health, in one place — track upcoming visits, saved Providers, and invoices."
+        subtitle="Your home services, in one place — track upcoming bookings, saved providers, and invoices."
         actions={
-          <Link href="/Providers">
+          <Link href="/providers">
             <Button
               type="button"
               className="gap-2 bg-teal-600 text-white hover:bg-teal-700"
@@ -422,14 +422,14 @@ export default function CustomerOverviewPage() {
             <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <ProviderAvatar
-                  name={nextAppt.Provider?.name || "Specialist"}
+                  name={nextAppt.Provider?.name || "Service Provider"}
                   src={nextAppt.Provider?.profileImage}
                   size="lg"
                 />
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-bold text-slate-900">
-                      {nextAppt.Provider?.name || "Assigned Specialist"}
+                      {nextAppt.Provider?.name || "Assigned Provider"}
                     </h2>
                     <BookingStatusBadge status={nextAppt.status} />
                     {nextAppt.paymentStatus !== "Paid" &&
@@ -463,9 +463,9 @@ export default function CustomerOverviewPage() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-                    {nextAppt.Provider?.department ? (
+                    {nextAppt.Provider?.category ? (
                       <span className="font-medium text-teal-700">
-                        {nextAppt.Provider.department}
+                        {nextAppt.Provider.category}
                       </span>
                     ) : null}
                     {nextAppt.Provider?.clinic ? (
@@ -538,7 +538,7 @@ export default function CustomerOverviewPage() {
                   </Button>
                 ) : null}
 
-                <Link href="/dashboard/Customer/Bookings">
+                <Link href="/dashboard/customer/bookings">
                   <Button
                     type="button"
                     variant="outline"
@@ -646,12 +646,12 @@ export default function CustomerOverviewPage() {
                   No upcoming Bookings scheduled
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Explore verified specialists across departments and book an
+                  Explore verified providers across service categories and book a
                   available slot.
                 </p>
               </div>
             </div>
-            <Link href="/Providers">
+            <Link href="/providers">
               <Button
                 type="button"
                 className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
@@ -724,7 +724,7 @@ export default function CustomerOverviewPage() {
               Upcoming Bookings ({stats.upcomingList.length})
             </CardTitle>
             <Link
-              href="/dashboard/Customer/Bookings"
+              href="/dashboard/customer/bookings"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               Manage all
@@ -749,14 +749,14 @@ export default function CustomerOverviewPage() {
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="flex items-start gap-3">
                       <ProviderAvatar
-                        name={appt.Provider?.name || "Specialist"}
+                        name={appt.Provider?.name || "Service Provider"}
                         src={appt.Provider?.profileImage}
                         size="sm"
                       />
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold text-slate-900">
-                            {appt.Provider?.name || "Specialist"}
+                            {appt.Provider?.name || "Service Provider"}
                           </p>
                           <BookingStatusBadge status={appt.status} />
                           <PaymentStatusBadge status={appt.paymentStatus} />
@@ -964,9 +964,9 @@ export default function CustomerOverviewPage() {
                     <p className="truncate text-sm font-semibold text-slate-900">
                       {bookAgainProvider.name}
                     </p>
-                    {bookAgainProvider.department ? (
+                    {bookAgainProvider.category ? (
                       <p className="truncate text-xs font-medium text-teal-700">
-                        {bookAgainProvider.department}
+                        {bookAgainProvider.category}
                       </p>
                     ) : null}
                     <p className="mt-0.5 text-xs text-slate-500">
@@ -984,7 +984,7 @@ export default function CustomerOverviewPage() {
                       0
                     ).toLocaleString()}
                   </span>
-                  <Link href={`/Providers/${bookAgainProvider.id}`}>
+                  <Link href={`/providers/${bookAgainProvider.id}`}>
                     <Button
                       type="button"
                       size="sm"
@@ -1003,8 +1003,8 @@ export default function CustomerOverviewPage() {
                   No completed visits yet
                 </p>
                 <p className="text-xs text-slate-500">
-                  Once you finish a consultation, you can quickly re-book the
-                  same specialist here.
+                  Once you finish a booking, you can quickly re-book the
+                  same provider here.
                 </p>
               </div>
             )}
@@ -1021,7 +1021,7 @@ export default function CustomerOverviewPage() {
               Favourite Providers
             </CardTitle>
             <Link
-              href="/dashboard/Customer/wishlist"
+              href="/dashboard/customer/wishlist"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               View wishlist
@@ -1036,17 +1036,17 @@ export default function CustomerOverviewPage() {
                   No favourite Providers saved yet
                 </p>
                 <p className="text-xs text-slate-500">
-                  Tap the heart icon on any specialist profile to keep them
+                  Tap the heart icon on any provider profile to keep them
                   handy here.
                 </p>
-                <Link href="/Providers">
+                <Link href="/providers">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     className="mt-1 border-teal-200 text-teal-700 hover:bg-teal-50"
                   >
-                    Explore Specialists
+                    Explore Providers
                   </Button>
                 </Link>
               </div>
@@ -1055,7 +1055,7 @@ export default function CustomerOverviewPage() {
                 {wishlist.slice(0, 4).map((doc) => (
                   <Link
                     key={doc.id}
-                    href={`/Providers/${doc.id}`}
+                    href={`/providers/${doc.id}`}
                     className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50/40 hover:shadow-xs"
                   >
                     <ProviderAvatar
@@ -1068,7 +1068,7 @@ export default function CustomerOverviewPage() {
                         {doc.name}
                       </p>
                       <p className="truncate text-xs text-slate-500">
-                        {doc.department || "Specialist"}
+                        {doc.category || "Service Provider"}
                       </p>
                     </div>
                     {typeof doc.consultationFee === "number" ? (
@@ -1089,7 +1089,7 @@ export default function CustomerOverviewPage() {
               Recent Payments
             </CardTitle>
             <Link
-              href="/dashboard/Customer/payments"
+              href="/dashboard/customer/payments"
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800"
             >
               History

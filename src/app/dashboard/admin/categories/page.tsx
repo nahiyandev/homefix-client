@@ -17,10 +17,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminApi, ApiError } from "@/lib/api";
-import type { DepartmentSummary } from "@/types/auth";
+import type { CategorySummary } from "@/types/auth";
 
-export default function AdminDepartmentsPage() {
-  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
+export default function AdminCategoriesPage() {
+  const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Create form state
@@ -38,19 +38,19 @@ export default function AdminDepartmentsPage() {
   useEffect(() => {
     let active = true;
 
-    const loadDepartments = async () => {
+    const loadCategories = async () => {
       setIsLoading(true);
       try {
-        const res = await adminApi.departments();
+        const res = await adminApi.categories();
         if (active) {
-          setDepartments(res.departments);
+          setCategories(res.categories);
         }
       } catch (error) {
         if (active) {
           toast.error(
             error instanceof ApiError
               ? error.message
-              : "Failed to load departments."
+              : "Failed to load service categories."
           );
         }
       } finally {
@@ -60,7 +60,7 @@ export default function AdminDepartmentsPage() {
       }
     };
 
-    void loadDepartments();
+    void loadCategories();
 
     return () => {
       active = false;
@@ -72,83 +72,83 @@ export default function AdminDepartmentsPage() {
 
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
-      toast.error("Department name must be at least 2 characters.");
+      toast.error("Service category name must be at least 2 characters.");
       return;
     }
 
     setCreating(true);
     try {
-      const res = await adminApi.createDepartment({
+      const res = await adminApi.createCategory({
         name: trimmedName,
         ...(description.trim() ? { description: description.trim() } : {}),
       });
 
-      setDepartments((prev) =>
-        [...prev, res.department].sort((a, b) => a.name.localeCompare(b.name))
+      setCategories((prev) =>
+        [...prev, res.category].sort((a, b) => a.name.localeCompare(b.name))
       );
       setName("");
       setDescription("");
-      toast.success(`Department '${res.department.name}' created.`);
+      toast.success(`Service category '${res.category.name}' created.`);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to create department."
+          : "Failed to create service category."
       );
     } finally {
       setCreating(false);
     }
   };
 
-  const startEdit = (dept: DepartmentSummary) => {
-    setEditingId(dept.id);
-    setEditName(dept.name);
-    setEditDescription(dept.description || "");
+  const startEdit = (cat: CategorySummary) => {
+    setEditingId(cat.id);
+    setEditName(cat.name);
+    setEditDescription(cat.description || "");
   };
 
   const handleSaveEdit = async (id: string) => {
     const trimmedName = editName.trim();
     if (trimmedName.length < 2) {
-      toast.error("Department name must be at least 2 characters.");
+      toast.error("Service category name must be at least 2 characters.");
       return;
     }
 
     setSavingId(id);
     try {
-      const res = await adminApi.updateDepartment(id, {
+      const res = await adminApi.updateCategory(id, {
         name: trimmedName,
         description: editDescription.trim(),
       });
 
-      setDepartments((prev) =>
+      setCategories((prev) =>
         prev
-          .map((item) => (item.id === id ? res.department : item))
+          .map((item) => (item.id === id ? res.category : item))
           .sort((a, b) => a.name.localeCompare(b.name))
       );
       setEditingId(null);
-      toast.success(`Department '${res.department.name}' updated.`);
+      toast.success(`Service category '${res.category.name}' updated.`);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to update department."
+          : "Failed to update service category."
       );
     } finally {
       setSavingId(null);
     }
   };
 
-  const handleDelete = async (dept: DepartmentSummary) => {
-    setDeletingId(dept.id);
+  const handleDelete = async (cat: CategorySummary) => {
+    setDeletingId(cat.id);
     try {
-      await adminApi.deleteDepartment(dept.id);
-      setDepartments((prev) => prev.filter((item) => item.id !== dept.id));
-      toast.success(`Department '${dept.name}' deleted.`);
+      await adminApi.deleteCategory(cat.id);
+      setCategories((prev) => prev.filter((item) => item.id !== cat.id));
+      toast.success(`Service category '${cat.name}' deleted.`);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to delete department."
+          : "Failed to delete service category."
       );
     } finally {
       setDeletingId(null);
@@ -160,30 +160,30 @@ export default function AdminDepartmentsPage() {
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Platform Specialties
+            Platform Services
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Departments Management
+            Categories Management
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Create, edit, or remove medical departments displayed on the home
-            page and specialist search filters.
+            Create, edit, or remove service categories displayed on the home
+            page and provider search filters.
           </p>
         </div>
 
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
           <Building2 className="size-3.5 text-teal-600" />
-          {departments.length}{" "}
-          {departments.length === 1 ? "department" : "departments"}
+          {categories.length}{" "}
+          {categories.length === 1 ? "category" : "categories"}
         </span>
       </div>
 
-      {/* Create Department Form */}
+      {/* Create Category Form */}
       <Card className="border-slate-200 bg-white shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
             <Plus className="size-4 text-teal-600" />
-            Add New Department
+            Add New Service Category
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -192,11 +192,11 @@ export default function AdminDepartmentsPage() {
             className="grid gap-4 sm:grid-cols-12 sm:items-end"
           >
             <div className="space-y-1.5 sm:col-span-4">
-              <Label htmlFor="dept-name">Department Name</Label>
+              <Label htmlFor="cat-name">Service Category Name</Label>
               <Input
-                id="dept-name"
+                id="cat-name"
                 type="text"
-                placeholder="e.g. Endocrinology"
+                placeholder="e.g. Appliance Repair"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={creating}
@@ -205,14 +205,14 @@ export default function AdminDepartmentsPage() {
             </div>
 
             <div className="space-y-1.5 sm:col-span-6">
-              <Label htmlFor="dept-description">
+              <Label htmlFor="cat-description">
                 Description{" "}
                 <span className="font-normal text-slate-500">(optional)</span>
               </Label>
               <Input
-                id="dept-description"
+                id="cat-description"
                 type="text"
-                placeholder="Short summary of care provided in this department..."
+                placeholder="Short summary of home services in this category..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={creating}
@@ -242,7 +242,7 @@ export default function AdminDepartmentsPage() {
         </CardContent>
       </Card>
 
-      {/* Managed Departments List */}
+      {/* Managed Categories List */}
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, idx) => (
@@ -252,38 +252,38 @@ export default function AdminDepartmentsPage() {
             />
           ))}
         </div>
-      ) : departments.length === 0 ? (
+      ) : categories.length === 0 ? (
         <Card className="border-slate-200 bg-white shadow-xs">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
             <Building2 className="size-9 text-teal-600" />
             <h2 className="text-lg font-semibold text-slate-900">
-              No departments yet
+              No service categories yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              Create your first medical department above so specialists and
-              Customers can browse by specialty.
+              Create your first service category above so providers and
+              customers can browse by service type.
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {departments.map((dept) => {
-            const isEditing = editingId === dept.id;
-            const isSaving = savingId === dept.id;
-            const isDeleting = deletingId === dept.id;
+          {categories.map((cat) => {
+            const isEditing = editingId === cat.id;
+            const isSaving = savingId === cat.id;
+            const isDeleting = deletingId === cat.id;
 
             return (
               <Card
-                key={dept.id}
+                key={cat.id}
                 className="border-slate-200 bg-white shadow-xs"
               >
                 <CardContent className="space-y-3 p-5">
                   {isEditing ? (
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <Label htmlFor={`edit-name-${dept.id}`}>Name</Label>
+                        <Label htmlFor={`edit-name-${cat.id}`}>Name</Label>
                         <Input
-                          id={`edit-name-${dept.id}`}
+                          id={`edit-name-${cat.id}`}
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           disabled={isSaving}
@@ -291,11 +291,11 @@ export default function AdminDepartmentsPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <Label htmlFor={`edit-desc-${dept.id}`}>
+                        <Label htmlFor={`edit-desc-${cat.id}`}>
                           Description
                         </Label>
                         <Input
-                          id={`edit-desc-${dept.id}`}
+                          id={`edit-desc-${cat.id}`}
                           value={editDescription}
                           onChange={(e) => setEditDescription(e.target.value)}
                           disabled={isSaving}
@@ -318,7 +318,7 @@ export default function AdminDepartmentsPage() {
                           type="button"
                           size="sm"
                           disabled={isSaving}
-                          onClick={() => void handleSaveEdit(dept.id)}
+                          onClick={() => void handleSaveEdit(cat.id)}
                           className="gap-1.5"
                         >
                           {isSaving ? (
@@ -335,12 +335,12 @@ export default function AdminDepartmentsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <h2 className="truncate text-base font-semibold text-slate-900">
-                            {dept.name}
+                            {cat.name}
                           </h2>
                           <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
                             <Users className="size-3 text-teal-600" />
-                            {dept.ProviderCount}{" "}
-                            {dept.ProviderCount === 1 ? "Provider" : "Providers"}
+                            {cat.ProviderCount}{" "}
+                            {cat.ProviderCount === 1 ? "Provider" : "Providers"}
                           </span>
                         </div>
 
@@ -350,7 +350,7 @@ export default function AdminDepartmentsPage() {
                             size="sm"
                             variant="outline"
                             disabled={isDeleting}
-                            onClick={() => startEdit(dept)}
+                            onClick={() => startEdit(cat)}
                             className="gap-1"
                           >
                             <Pencil className="size-3.5" />
@@ -361,7 +361,7 @@ export default function AdminDepartmentsPage() {
                             size="sm"
                             variant="outline"
                             disabled={isDeleting}
-                            onClick={() => void handleDelete(dept)}
+                            onClick={() => void handleDelete(cat)}
                             className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                           >
                             {isDeleting ? (
@@ -375,7 +375,7 @@ export default function AdminDepartmentsPage() {
                       </div>
 
                       <p className="text-sm leading-relaxed text-slate-600">
-                        {dept.description || "No description provided yet."}
+                        {cat.description || "No description provided yet."}
                       </p>
                     </>
                   )}

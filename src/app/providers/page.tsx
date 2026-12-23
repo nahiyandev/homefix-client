@@ -9,14 +9,14 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Stethoscope,
+  Wrench,
 } from "lucide-react";
 import { ProviderCard } from "@/components/Providers/ProviderCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, ProviderApi } from "@/lib/api";
-import type { DepartmentSummary, Provider } from "@/types/auth";
+import type { CategorySummary, Provider } from "@/types/auth";
 
 const PAGE_LIMIT = 6;
 
@@ -69,7 +69,7 @@ const parsePageParam = (raw: string | null): number => {
 
 const buildFilterQueryString = (params: {
   search: string;
-  department: string;
+  category: string;
   location: string;
   minFee: string;
   maxFee: string;
@@ -78,8 +78,8 @@ const buildFilterQueryString = (params: {
 }): string => {
   const query = new URLSearchParams();
   if (params.search.trim()) query.set("search", params.search.trim());
-  if (params.department && params.department !== "all") {
-    query.set("department", params.department);
+  if (params.category && params.category !== "all") {
+    query.set("category", params.category);
   }
   if (params.location.trim()) query.set("location", params.location.trim());
   if (params.minFee.trim()) query.set("minFee", params.minFee.trim());
@@ -94,8 +94,8 @@ function ProvidersDirectoryContent() {
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
-  const [department, setDepartment] = useState(
-    () => searchParams.get("department") || "all"
+  const [category, setCategory] = useState(
+    () => searchParams.get("category") || "all"
   );
   const [location, setLocation] = useState(
     () => searchParams.get("location") || ""
@@ -110,7 +110,7 @@ function ProvidersDirectoryContent() {
   );
 
   const [Providers, setProviders] = useState<Provider[]>([]);
-  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
+  const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -119,17 +119,17 @@ function ProvidersDirectoryContent() {
 
   useEffect(() => {
     let active = true;
-    const loadDepartments = async () => {
+    const loadCategories = async () => {
       try {
-        const res = await ProviderApi.departments();
+        const res = await ProviderApi.categories();
         if (active) {
-          setDepartments(res.departments);
+          setCategories(res.categories);
         }
       } catch {
-        // Keep department list empty if request fails
+        // Keep category list empty if request fails
       }
     };
-    void loadDepartments();
+    void loadCategories();
     return () => {
       active = false;
     };
@@ -138,11 +138,11 @@ function ProvidersDirectoryContent() {
   const paramsKey = searchParams.toString();
   const [prevParamsKey, setPrevParamsKey] = useState(paramsKey);
 
-  // Sync URL query param changes (e.g. clicking a department link in Footer/Navbar or browser back/forward)
+  // Sync URL query param changes
   if (prevParamsKey !== paramsKey) {
     setPrevParamsKey(paramsKey);
     setSearch(searchParams.get("search") || "");
-    setDepartment(searchParams.get("department") || "all");
+    setCategory(searchParams.get("category") || "all");
     setLocation(searchParams.get("location") || "");
     setMinFee(searchParams.get("minFee") || "");
     setMaxFee(searchParams.get("maxFee") || "");
@@ -150,11 +150,11 @@ function ProvidersDirectoryContent() {
     setPage(parsePageParam(searchParams.get("page")));
   }
 
-  // Write active filters, sort, and page back into the URL so views are shareable & bookmarkable
+  // Write active filters, sort, and page back into the URL
   useEffect(() => {
     const nextQs = buildFilterQueryString({
       search,
-      department,
+      category,
       location,
       minFee,
       maxFee,
@@ -166,13 +166,13 @@ function ProvidersDirectoryContent() {
     }
 
     const timer = setTimeout(() => {
-      router.replace(nextQs ? `/Providers?${nextQs}` : "/Providers", {
+      router.replace(nextQs ? `/providers?${nextQs}` : "/providers", {
         scroll: false,
       });
     }, 180);
 
     return () => clearTimeout(timer);
-  }, [department, location, maxFee, minFee, page, paramsKey, router, search, sort]);
+  }, [category, location, maxFee, minFee, page, paramsKey, router, search, sort]);
 
   const fetchProviders = useCallback(async () => {
     setIsLoading(true);
@@ -181,7 +181,7 @@ function ProvidersDirectoryContent() {
     try {
       const data = await ProviderApi.list({
         search,
-        department,
+        category,
         location,
         minFee,
         maxFee,
@@ -204,12 +204,12 @@ function ProvidersDirectoryContent() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Failed to load specialists. Please try again."
+          : "Failed to load providers. Please try again."
       );
     } finally {
       setIsLoading(false);
     }
-  }, [department, location, maxFee, minFee, page, search, sort]);
+  }, [category, location, maxFee, minFee, page, search, sort]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -221,7 +221,7 @@ function ProvidersDirectoryContent() {
 
   const hasActiveFilters = Boolean(
     search.trim() ||
-      department !== "all" ||
+      category !== "all" ||
       location.trim() ||
       minFee.trim() ||
       maxFee.trim() ||
@@ -230,13 +230,13 @@ function ProvidersDirectoryContent() {
 
   const handleReset = () => {
     setSearch("");
-    setDepartment("all");
+    setCategory("all");
     setLocation("");
     setMinFee("");
     setMaxFee("");
     setSort("rating-desc");
     setPage(1);
-    router.replace("/Providers");
+    router.replace("/providers");
   };
 
   const startItem = total === 0 ? 0 : (page - 1) * PAGE_LIMIT + 1;
@@ -247,14 +247,14 @@ function ProvidersDirectoryContent() {
       <section className="border-b border-teal-100 bg-linear-to-b from-teal-50/70 to-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Specialist Directory
+            Provider Directory
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Find Verified Medical Specialists
+            Find Verified Home Service Providers
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Filter verified Providers by department, consultation fee range, and
-            city to find the right care for your needs.
+            Filter verified providers by service category, price range, and
+            city to find the right help for your home.
           </p>
         </div>
       </section>
@@ -265,7 +265,7 @@ function ProvidersDirectoryContent() {
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
               <SlidersHorizontal className="size-4 text-teal-600" />
-              Search &amp; Filter Specialists
+              Search &amp; Filter Providers
             </div>
             {hasActiveFilters ? (
               <Button
@@ -289,7 +289,7 @@ function ProvidersDirectoryContent() {
                 <Input
                   id="Provider-search"
                   type="text"
-                  placeholder="Provider name or department..."
+                  placeholder="Provider name or service category..."
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -301,20 +301,20 @@ function ProvidersDirectoryContent() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="Provider-department">Department</Label>
+              <Label htmlFor="Provider-category">Service Category</Label>
               <select
-                id="Provider-department"
-                value={department}
+                id="Provider-category"
+                value={category}
                 onChange={(e) => {
-                  setDepartment(e.target.value);
+                  setCategory(e.target.value);
                   setPage(1);
                 }}
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="all">All Departments</option>
-                {departments.map((dept) => (
-                  <option key={dept.name} value={dept.name}>
-                    {dept.name} ({dept.ProviderCount})
+                <option value="all">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name} ({cat.ProviderCount})
                   </option>
                 ))}
               </select>
@@ -389,10 +389,10 @@ function ProvidersDirectoryContent() {
         <div className="mt-6 flex items-center justify-between text-sm text-slate-600">
           <p>
             {isLoading
-              ? "Searching specialists..."
+              ? "Searching providers..."
               : total === 0
-                ? "0 specialists found"
-                : `Showing ${startItem}–${endItem} of ${total} verified specialists`}
+                ? "0 providers found"
+                : `Showing ${startItem}–${endItem} of ${total} verified providers`}
           </p>
           {!isLoading && total > 0 ? (
             <p className="text-xs text-slate-500">
@@ -425,17 +425,17 @@ function ProvidersDirectoryContent() {
         ) : Providers.length === 0 ? (
           <div className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
             <span className="inline-flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-600">
-              <Stethoscope className="size-6" />
+              <Wrench className="size-6" />
             </span>
             <h2 className="text-lg font-semibold text-slate-900">
               {hasActiveFilters
-                ? "No specialists match your filters"
-                : "No specialists are available yet"}
+                ? "No providers match your filters"
+                : "No providers are available yet"}
             </h2>
             <p className="max-w-md text-sm text-slate-600">
               {hasActiveFilters
-                ? "Try broadening your fee range, clearing the city filter, or browsing all medical departments."
-                : "Verified Providers will appear here once they register and are approved on HomeFix."}
+                ? "Try broadening your fee range, clearing the city filter, or browsing all service categories."
+                : "Verified providers will appear here once they register and are approved on HomeFix."}
             </p>
             {hasActiveFilters ? (
               <Button
@@ -524,7 +524,7 @@ export default function ProvidersPage() {
     <Suspense
       fallback={
         <main className="flex flex-1 items-center justify-center px-4 py-16 text-sm text-slate-500">
-          Loading specialists...
+          Loading providers...
         </main>
       }
     >

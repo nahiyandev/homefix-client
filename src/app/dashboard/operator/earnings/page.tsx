@@ -56,7 +56,7 @@ export default function OperatorEarningsPage() {
       value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
       note:
         typeof analytics?.completedRevenue === "number"
-          ? `৳${analytics.completedRevenue.toLocaleString()} from completed consultations`
+          ? `৳${analytics.completedRevenue.toLocaleString()} from completed bookings`
           : "From all paid transactions",
       icon: Wallet,
       accent: "bg-emerald-50 text-emerald-700",
@@ -69,7 +69,7 @@ export default function OperatorEarningsPage() {
       accent: "bg-teal-50 text-teal-700",
     },
     {
-      label: "Completed Consultations",
+      label: "Completed Bookings",
       value: String(analytics?.completedCount ?? 0),
       note: "Total visits marked completed",
       icon: CalendarCheck,
@@ -104,7 +104,7 @@ export default function OperatorEarningsPage() {
           Earnings &amp; Performance
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Live revenue aggregated from paid consultation transactions.
+          Live revenue aggregated from paid booking transactions.
         </p>
       </div>
 
@@ -171,7 +171,7 @@ export default function OperatorEarningsPage() {
               </p>
               <p className="max-w-md text-xs text-slate-500">
                 Daily totals appear here automatically as Customers complete
-                consultation payments.
+                booking payments.
               </p>
             </div>
           ) : (

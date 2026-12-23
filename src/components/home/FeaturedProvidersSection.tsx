@@ -35,18 +35,18 @@ export function FeaturedProvidersSection({
             Verified Directory
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Featured Medical Specialists
+            Featured Home Service Providers
           </h2>
           <div className="h-1 w-14 rounded-full bg-linear-to-r from-teal-600 to-cyan-400" />
           <p className="max-w-2xl text-sm text-slate-600">
-            Browse specialists by department, location, and transparent
-            consultation fees.
+            Browse providers by service category, location, and transparent
+            service fees.
           </p>
         </div>
 
-        <Link href="/Providers" className="shrink-0">
+        <Link href="/providers" className="shrink-0">
           <Button type="button" variant="outline" className="gap-2">
-            View All Specialists
+            View All Providers
             <ArrowRight className="size-4" />
           </Button>
         </Link>
@@ -78,14 +78,14 @@ export function FeaturedProvidersSection({
             <Stethoscope className="size-7" />
           </span>
           <p className="text-base font-semibold text-slate-900">
-            No specialists are available yet
+            No providers are available yet
           </p>
           <p className="max-w-md text-sm text-slate-600">
             Verified Providers will appear here once they register and are
             approved on HomeFix.
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
-            <Link href="/Providers">
+            <Link href="/providers">
               <Button type="button" className="gap-2">
                 Browse All Providers
                 <ArrowRight className="size-4" />

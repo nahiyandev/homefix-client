@@ -136,7 +136,7 @@ export default function ContactPage() {
             Contact HomeFix
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Have a question about finding a specialist, Provider verification, or
+            Have a question about booking a provider, provider verification, or
             your account? Send a message directly to our support team.
           </p>
         </div>
@@ -166,9 +166,9 @@ export default function ContactPage() {
                   999
                 </a>
                 <p className="text-xs leading-relaxed text-rose-800">
-                  For immediate life-threatening medical emergencies, call
-                  Bangladesh National Emergency Service (999) or visit the
-                  nearest hospital emergency room.
+                  For immediate life-threatening emergencies such as fire or gas
+                  leaks, call Bangladesh National Emergency Service (999) right
+                  away.
                 </p>
               </div>
             </CardContent>

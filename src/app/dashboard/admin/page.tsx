@@ -250,7 +250,7 @@ export default function AdminOverviewPage() {
       value: `৳${(analytics?.totalRevenue ?? 0).toLocaleString()}`,
       note:
         typeof analytics?.completedRevenue === "number"
-          ? `৳${analytics.completedRevenue.toLocaleString()} from completed consultations`
+          ? `৳${analytics.completedRevenue.toLocaleString()} from completed bookings`
           : "All paid platform transactions",
       icon: Wallet,
     },
@@ -440,7 +440,7 @@ export default function AdminOverviewPage() {
                               {Provider.name}
                             </p>
                             <p className="text-xs font-medium text-amber-700">
-                              {Provider.department || "General"} &middot;{" "}
+                              {Provider.category || "General"} &middot;{" "}
                               {Provider.location || "Location pending"}
                             </p>
                             <p className="text-xs text-slate-500">
@@ -586,10 +586,10 @@ export default function AdminOverviewPage() {
                     Math.round((item.ProviderCount / maxSpecialtyCount) * 100)
                   );
                   return (
-                    <div key={item.department} className="space-y-1.5">
+                    <div key={item.category} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="truncate font-semibold text-slate-800">
-                          {item.department}
+                          {item.category}
                         </span>
                         <span className="shrink-0 font-semibold text-amber-800">
                           {item.ProviderCount}{" "}
@@ -614,10 +614,10 @@ export default function AdminOverviewPage() {
                     Math.round((item.count / maxSpecialtyCount) * 100)
                   );
                   return (
-                    <div key={item.department} className="space-y-1.5">
+                    <div key={item.category} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="truncate font-semibold text-slate-800">
-                          {item.department}
+                          {item.category}
                         </span>
                         <span className="shrink-0 font-semibold text-amber-800">
                           {item.count}{" "}

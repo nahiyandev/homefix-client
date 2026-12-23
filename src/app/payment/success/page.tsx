@@ -227,7 +227,7 @@ function PaymentSuccessContent() {
                     <Button type="button">Sign in</Button>
                   </Link>
                 ) : null}
-                <Link href="/dashboard/Customer">
+                <Link href="/dashboard/customer">
                   <Button type="button" variant="outline">
                     Go to Customer Dashboard
                   </Button>
@@ -245,7 +245,7 @@ function PaymentSuccessContent() {
                   Payment Successful &amp; Booking Confirmed
                 </h1>
                 <p className="text-sm text-slate-600">
-                  Your consultation has been confirmed and recorded in your
+                  Your booking has been confirmed and recorded in your
                   dashboard.
                 </p>
               </div>
@@ -254,7 +254,7 @@ function PaymentSuccessContent() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 font-semibold text-slate-900">
                     <Stethoscope className="size-4 text-teal-600" />
-                    {Booking.Provider?.name || "Verified Specialist"}
+                    {Booking.Provider?.name || "Verified Provider"}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <BookingStatusBadge status={Booking.status} />
@@ -262,9 +262,9 @@ function PaymentSuccessContent() {
                   </div>
                 </div>
 
-                {Booking.Provider?.department ? (
+                {Booking.Provider?.category ? (
                   <p className="text-xs font-medium text-teal-700">
-                    {Booking.Provider.department}
+                    {Booking.Provider.category}
                     {Booking.Provider.clinic
                       ? ` · ${Booking.Provider.clinic}`
                       : ""}
@@ -320,7 +320,7 @@ function PaymentSuccessContent() {
                     </>
                   )}
                 </Button>
-                <Link href="/dashboard/Customer">
+                <Link href="/dashboard/customer">
                   <Button type="button" size="lg" className="gap-2">
                     Go to Customer Dashboard
                     <ArrowRight className="size-4" />
@@ -360,7 +360,7 @@ function PaymentSuccessContent() {
                     </>
                   )}
                 </Button>
-                <Link href="/dashboard/Customer/Bookings">
+                <Link href="/dashboard/customer/bookings">
                   <Button type="button" variant="outline">
                     Check My Bookings
                   </Button>

@@ -1,6 +1,7 @@
 {
-  "name": "HomeFix-client",
+  "name": "homefix-client",
   "version": "0.1.0",
+  "description": "Frontend web app for HomeFix - Home Service Booking Platform",
   "private": true,
   "scripts": {
     "dev": "next dev",

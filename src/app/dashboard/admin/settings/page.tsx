@@ -414,13 +414,13 @@ export default function AdminSiteSettingsPage() {
                 </div>
               </div>
 
-              {/* About Page: Healthcare Advisory Team & Partner Medical Centers */}
+              {/* About Page: Operations Advisory Team & Partner Service Centers */}
               <div className="space-y-4 border-t border-slate-100 pt-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                       <Users className="size-4 text-teal-600" />
-                      Healthcare Advisory Team (About Page, optional)
+                      Operations Advisory Team (About Page, optional)
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
                       If left empty, the About page displays &ldquo;How We
@@ -531,7 +531,7 @@ export default function AdminSiteSettingsPage() {
 
                 <div className="space-y-1.5 pt-2">
                   <Label htmlFor="settings-partner-centers">
-                    Partner Medical Centers (one per line, optional)
+                    Partner Service Centers (one per line, optional)
                   </Label>
                   <textarea
                     id="settings-partner-centers"
@@ -543,7 +543,7 @@ export default function AdminSiteSettingsPage() {
                     className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                   />
                   <p className="text-[11px] text-slate-500">
-                    Leave empty to hide the Partner Medical Centers section on
+                    Leave empty to hide the Partner Service Centers section on
                     the About page.
                   </p>
                 </div>

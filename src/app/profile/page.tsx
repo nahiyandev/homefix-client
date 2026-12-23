@@ -7,7 +7,7 @@ import {
   Loader2,
   Save,
   ShieldCheck,
-  Stethoscope,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, ProviderApi, uploadApi, userApi } from "@/lib/api";
-import type { DepartmentSummary } from "@/types/auth";
+import type { CategorySummary } from "@/types/auth";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
@@ -41,9 +41,9 @@ function ProfileEditor() {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
   // Operator-only fields
-  const [department, setDepartment] = useState(() => user?.department || "");
-  const [availableDepartments, setAvailableDepartments] = useState<
-    DepartmentSummary[]
+  const [category, setCategory] = useState(() => user?.category || "");
+  const [availableCategories, setAvailableCategories] = useState<
+    CategorySummary[]
   >([]);
   const [clinic, setClinic] = useState(() => user?.clinic || "");
   const [consultationFee, setConsultationFee] = useState(() =>
@@ -71,7 +71,7 @@ function ProfileEditor() {
     setPhone(user.phone || "");
     setBio(user.bio || "");
     setProfileImage(user.profileImage || "");
-    setDepartment(user.department || "");
+    setCategory(user.category || "");
     setClinic(user.clinic || "");
     setConsultationFee(
       typeof user.consultationFee === "number"
@@ -90,17 +90,17 @@ function ProfileEditor() {
   useEffect(() => {
     if (user?.role !== "operator") return;
     let active = true;
-    const loadDepartments = async () => {
+    const loadCategories = async () => {
       try {
-        const res = await ProviderApi.departments();
+        const res = await ProviderApi.categories();
         if (active) {
-          setAvailableDepartments(res.departments);
+          setAvailableCategories(res.categories);
         }
       } catch {
         // Optional suggestions
       }
     };
-    void loadDepartments();
+    void loadCategories();
     return () => {
       active = false;
     };
@@ -175,7 +175,7 @@ function ProfileEditor() {
     if (isOperator && consultationFee.trim() !== "") {
       parsedFee = Number(consultationFee);
       if (!Number.isFinite(parsedFee) || parsedFee <= 0) {
-        toast.error("Consultation fee must be a positive number.");
+        toast.error("Base service fee must be a positive number.");
         return;
       }
     }
@@ -203,7 +203,7 @@ function ProfileEditor() {
         profileImage: profileImage.trim(),
         ...(isOperator
           ? {
-              department: department.trim(),
+              category: category.trim(),
               clinic: clinic.trim(),
               location: location.trim(),
               licenseNumber: licenseNumber.trim(),
@@ -283,7 +283,7 @@ function ProfileEditor() {
                     >
                       <BadgeCheck className="size-3.5" />
                       {user.isVerified
-                        ? "Verified Specialist"
+                        ? "Verified Provider"
                         : "Pending Verification"}
                     </span>
                   ) : null}
@@ -396,24 +396,24 @@ function ProfileEditor() {
               {isOperator ? (
                 <div className="space-y-4 border-t border-slate-100 pt-5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-teal-800">
-                    <Stethoscope className="size-4 text-teal-600" />
-                    Specialist Practice Details
+                    <Wrench className="size-4 text-teal-600" />
+                    Service Provider Details
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label htmlFor="profile-department">Department</Label>
+                      <Label htmlFor="profile-category">Service Category</Label>
                       <select
-                        id="profile-department"
-                        value={department}
-                        onChange={(e) => setDepartment(e.target.value)}
+                        id="profile-category"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
                         disabled={saving}
                         className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                       >
-                        <option value="">Select a department</option>
-                        {availableDepartments.map((dept) => (
-                          <option key={dept.id} value={dept.name}>
-                            {dept.name}
+                        <option value="">Select a service category</option>
+                        {availableCategories.map((cat) => (
+                          <option key={cat.id} value={cat.name}>
+                            {cat.name}
                           </option>
                         ))}
                       </select>
@@ -421,7 +421,7 @@ function ProfileEditor() {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="profile-fee">
-                        Consultation Fee (Taka)
+                        Base Service Fee (Taka)
                       </Label>
                       <Input
                         id="profile-fee"
@@ -435,11 +435,13 @@ function ProfileEditor() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="profile-clinic">Clinic / Hospital</Label>
+                      <Label htmlFor="profile-clinic">
+                        Service Area / Workshop
+                      </Label>
                       <Input
                         id="profile-clinic"
                         type="text"
-                        placeholder="HomeFix Clinic, Dhaka"
+                        placeholder="e.g. Dhanmondi, Dhaka"
                         value={clinic}
                         onChange={(e) => setClinic(e.target.value)}
                         disabled={saving}
@@ -462,12 +464,12 @@ function ProfileEditor() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="profile-license">
-                        BMDC Registration Number
+                        Trade License / NID Number
                       </Label>
                       <Input
                         id="profile-license"
                         type="text"
-                        placeholder="BMDC-A-XXXXX"
+                        placeholder="Trade license or NID"
                         value={licenseNumber}
                         onChange={(e) => setLicenseNumber(e.target.value)}
                         disabled={saving}

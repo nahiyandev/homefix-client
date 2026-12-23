@@ -68,8 +68,8 @@ export default function AdminProviderPerformancePage() {
             Provider Performance Report
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Real-time MongoDB aggregation of each specialist&apos;s rating,
-            completed consultations, unique Customers, and paid revenue.
+            Real-time MongoDB aggregation of each provider&apos;s rating,
+            completed bookings, unique customers, and paid revenue.
           </p>
         </div>
 
@@ -111,11 +111,11 @@ export default function AdminProviderPerformancePage() {
           <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
             <BarChart3 className="size-10 text-amber-600" />
             <h2 className="text-lg font-semibold text-slate-900">
-              No specialist performance data yet
+              No provider performance data yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
               Performance metrics appear automatically as Providers complete
-              consultations and receive approved reviews.
+              bookings and receive approved reviews.
             </p>
           </CardContent>
         </Card>
@@ -125,8 +125,8 @@ export default function AdminProviderPerformancePage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3.5 font-semibold">Specialist</th>
-                  <th className="px-4 py-3.5 font-semibold">Department</th>
+                  <th className="px-5 py-3.5 font-semibold">Provider</th>
+                  <th className="px-4 py-3.5 font-semibold">Service Category</th>
                   <th className="px-4 py-3.5 font-semibold">Rating</th>
                   <th className="px-4 py-3.5 font-semibold">Completed</th>
                   <th className="px-4 py-3.5 font-semibold">Total Customers</th>
@@ -161,7 +161,7 @@ export default function AdminProviderPerformancePage() {
                     <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-700">
                       <span className="inline-flex items-center gap-1">
                         <Stethoscope className="size-3.5 text-amber-600" />
-                        {doc.department || "..."}
+                        {doc.category || "..."}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4">

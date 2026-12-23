@@ -5,16 +5,15 @@ import type {
   BookingProviderSummary,
   BookingCustomerSummary,
   BookingPaymentStatus,
+  BookingServicePackage,
   BookingStatus,
   AttendanceStatus,
   Provider,
   ProviderBooking,
   LatestMfsPayment,
-  MedicineItem,
   MfsStatus,
   PaginationMeta,
   PaymentGateway,
-  Prescription,
   Transaction,
   TransactionStatus,
 } from "@/types/auth";
@@ -144,7 +143,7 @@ export const normalizeProvider = (raw: unknown): Provider | null => {
     name,
     profileImage: readOptionalString(raw.profileImage),
     bio: readOptionalString(raw.bio),
-    department: readOptionalString(raw.department),
+    category: readOptionalString(raw.category),
     clinic: readOptionalString(raw.clinic),
     consultationFee: consultationFee !== null ? consultationFee : undefined,
     location: readOptionalString(raw.location),
@@ -190,7 +189,7 @@ const normalizeProviderSummary = (
   return {
     id,
     name,
-    department: readOptionalString(raw.department),
+    category: readOptionalString(raw.category),
     clinic: readOptionalString(raw.clinic),
     consultationFee: fee !== null ? fee : undefined,
     location: readOptionalString(raw.location),
@@ -215,34 +214,24 @@ const normalizeCustomerSummary = (
   };
 };
 
-const normalizePrescription = (raw: unknown): Prescription | null => {
-  if (!isRecord(raw)) return null;
-  const id = readNonEmptyString(raw.id);
-  const Booking = readNonEmptyString(raw.Booking);
-  const Provider = readNonEmptyString(raw.Provider);
-  const Customer = readNonEmptyString(raw.Customer);
-  if (!id || !Booking || !Provider || !Customer) return null;
-
-  const rawMeds = Array.isArray(raw.medicines) ? raw.medicines : [];
-  const medicines: MedicineItem[] = [];
-  for (const m of rawMeds) {
-    if (!isRecord(m)) continue;
-    const name = readNonEmptyString(m.name);
-    const dosage = readNonEmptyString(m.dosage);
-    const duration = readNonEmptyString(m.duration);
-    if (name && dosage && duration) {
-      medicines.push({ name, dosage, duration });
-    }
-  }
-
+const normalizeBookingServicePackage = (
+  raw: unknown
+): BookingServicePackage | undefined => {
+  if (!isRecord(raw)) return undefined;
+  const name = readNonEmptyString(raw.name);
+  const price = readFiniteNumber(raw.price);
+  if (!name || price === null) return undefined;
+  const includedItems = Array.isArray(raw.includedItems)
+    ? raw.includedItems.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0
+      )
+    : [];
   return {
-    id,
-    Booking,
-    Provider,
-    Customer,
-    medicines,
-    advice: readOptionalString(raw.advice),
-    createdAt: readOptionalString(raw.createdAt) ?? new Date(0).toISOString(),
+    packageId: readOptionalString(raw.packageId),
+    name,
+    price,
+    includedItems,
   };
 };
 
@@ -319,6 +308,7 @@ export const normalizeBooking = (raw: unknown): Booking | null => {
     paymentStatus,
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,
+    servicePackage: normalizeBookingServicePackage(raw.servicePackage),
     holdExpiresAt: readOptionalString(raw.holdExpiresAt),
     hasReviewed:
       typeof raw.hasReviewed === "boolean" ? raw.hasReviewed : undefined,
@@ -364,6 +354,7 @@ export const normalizeProviderBooking = (
     id,
     Provider: readOptionalString(raw.Provider) ?? "",
     Customer: normalizeCustomerSummary(raw.Customer),
+    servicePackage: normalizeBookingServicePackage(raw.servicePackage),
     date,
     slotTime,
     consultationMode:
@@ -387,7 +378,6 @@ export const normalizeProviderBooking = (
     transactionId: readOptionalString(raw.transactionId),
     consultationFee: fee,
     holdExpiresAt: readOptionalString(raw.holdExpiresAt),
-    prescription: normalizePrescription(raw.prescription),
     createdAt: readOptionalString(raw.createdAt) ?? date,
   };
 };
@@ -447,7 +437,7 @@ export const normalizeAdminBooking = (
       ? {
           id: readNonEmptyString(ProviderRaw.id)!,
           name: readNonEmptyString(ProviderRaw.name)!,
-          department: readOptionalString(ProviderRaw.department),
+          category: readOptionalString(ProviderRaw.category),
           clinic: readOptionalString(ProviderRaw.clinic),
         }
       : null;

@@ -93,7 +93,7 @@ export function Navbar() {
             />
           </span>
           <span className="text-lg font-bold tracking-tight text-slate-900">
-            Safe<span className="text-teal-600">Care</span>
+            Home<span className="text-teal-600">Fix</span>
           </span>
         </Link>
 
@@ -105,14 +105,14 @@ export function Navbar() {
           <Link href="/" className={navLinkClass("/")}>
             {t.nav.home}
           </Link>
-          <Link href="/Providers" className={navLinkClass("/Providers")}>
-            {t.nav.findSpecialists}
+          <Link href="/providers" className={navLinkClass("/providers")}>
+            {t.nav.findProviders}
           </Link>
           <Link
-            href="/#departments"
+            href="/#categories"
             className="text-sm font-medium text-slate-600 transition-colors hover:text-teal-700"
           >
-            {t.nav.clinicsDepartments}
+            {t.nav.categories}
           </Link>
           <Link
             href="/#how-it-works"
@@ -223,7 +223,7 @@ export function Navbar() {
                       </Link>
 
                       <Link
-                        href="/dashboard/Bookings"
+                        href="/dashboard/bookings"
                         role="menuitem"
                         onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-800"
@@ -331,18 +331,18 @@ export function Navbar() {
               {t.nav.home}
             </Link>
             <Link
-              href="/Providers"
+              href="/providers"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              {t.nav.findSpecialists}
+              {t.nav.findProviders}
             </Link>
             <Link
-              href="/#departments"
+              href="/#categories"
               onClick={() => setMobileOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800"
             >
-              {t.nav.clinicsDepartments}
+              {t.nav.categories}
             </Link>
             <Link
               href="/#how-it-works"

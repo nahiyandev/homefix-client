@@ -144,7 +144,7 @@ export default function CustomerBookingsPage() {
       if (!q) return true;
       const haystack = [
         appt.Provider?.name ?? "",
-        appt.Provider?.department ?? "",
+        appt.Provider?.category ?? "",
         appt.Provider?.clinic ?? "",
         appt.Provider?.location ?? "",
         appt.status,
@@ -284,12 +284,12 @@ export default function CustomerBookingsPage() {
     setDownloadingNotesId(BookingId);
     try {
       await BookingApi.downloadNotesPdf(BookingId);
-      toast.success("Consultation notes PDF downloaded.");
+      toast.success("Service notes PDF downloaded.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Unable to download consultation notes PDF."
+          : "Unable to download service notes PDF."
       );
     } finally {
       setDownloadingNotesId(null);
@@ -422,8 +422,8 @@ export default function CustomerBookingsPage() {
       <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label className="text-xs font-semibold text-slate-900">
-            Rate your consultation with{" "}
-            {Booking.Provider?.name || "this specialist"}
+            Rate your booking with{" "}
+            {Booking.Provider?.name || "this provider"}
           </Label>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((starValue) => (
@@ -453,7 +453,7 @@ export default function CustomerBookingsPage() {
         <textarea
           rows={3}
           placeholder="..."
-          aria-label="Consultation feedback"
+          aria-label="Booking feedback"
           value={reviewFeedback}
           onChange={(e) => setReviewFeedback(e.target.value)}
           disabled={submittingReview}
@@ -542,7 +542,7 @@ export default function CustomerBookingsPage() {
             className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             <Video className="size-3.5" />
-            Join Video Consultation
+            Join Video Call
           </Button>
         ) : canJoin && Booking.meetingLink ? (
           <a
@@ -678,17 +678,17 @@ export default function CustomerBookingsPage() {
           </h1>
           <p className="text-sm text-slate-600">
             Track scheduled visits, complete payments, download invoices, and
-            join online consultations.
+            join online sessions.
           </p>
         </div>
 
-        <Link href="/Providers" className="shrink-0">
+        <Link href="/providers" className="shrink-0">
           <Button
             type="button"
             className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
           >
             <Plus className="size-4" />
-            Book Consultation
+            Book Service
           </Button>
         </Link>
       </div>
@@ -700,7 +700,7 @@ export default function CustomerBookingsPage() {
           <Input
             type="text"
             placeholder="..."
-            aria-label="Search Bookings by specialist name or status"
+            aria-label="Search bookings by provider name or status"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-9 pl-9 pr-8"
@@ -767,15 +767,15 @@ export default function CustomerBookingsPage() {
               No Bookings yet
             </h2>
             <p className="max-w-md text-sm text-slate-600">
-              You have no Bookings yet — browse verified specialists to book
-              your first consultation.
+              You have no bookings yet — browse verified providers to book
+              your first service.
             </p>
-            <Link href="/Providers" className="mt-2">
+            <Link href="/providers" className="mt-2">
               <Button
                 type="button"
                 className="gap-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700"
               >
-                Book Consultation
+                Book Service
                 <ArrowRight className="size-4" />
               </Button>
             </Link>
@@ -814,7 +814,7 @@ export default function CustomerBookingsPage() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                    <th className="px-5 py-3.5">Specialist</th>
+                    <th className="px-5 py-3.5">Provider</th>
                     <th className="px-4 py-3.5">Schedule &amp; Mode</th>
                     <th className="px-4 py-3.5">Fee</th>
                     <th className="px-4 py-3.5">Payment</th>
@@ -841,31 +841,37 @@ export default function CustomerBookingsPage() {
                     return (
                       <Fragment key={appt.id}>
                         <tr className="transition-colors hover:bg-teal-50/40">
-                          {/* Specialist */}
+                          {/* Provider */}
                           <td className="px-5 py-4 align-top">
                             <div className="flex items-start gap-3">
                               <ProviderAvatar
-                                name={appt.Provider?.name || "Specialist"}
+                                name={appt.Provider?.name || "Service Provider"}
                                 src={appt.Provider?.profileImage}
                                 size="sm"
                               />
                               <div className="min-w-0 space-y-0.5">
                                 {appt.Provider?.id ? (
                                   <Link
-                                    href={`/Providers/${appt.Provider.id}`}
+                                    href={`/providers/${appt.Provider.id}`}
                                     className="block truncate font-semibold text-slate-900 transition-colors hover:text-teal-700"
                                   >
                                     {appt.Provider.name}
                                   </Link>
                                 ) : (
                                   <p className="truncate font-semibold text-slate-900">
-                                    {appt.Provider?.name || "Assigned Specialist"}
+                                    {appt.Provider?.name || "Assigned Provider"}
                                   </p>
                                 )}
-                                {appt.Provider?.department ? (
+                                {appt.Provider?.category ? (
                                   <p className="text-xs font-medium text-teal-700">
-                                    {appt.Provider.department}
+                                    {appt.Provider.category}
                                   </p>
+                                ) : null}
+                                {appt.servicePackage ? (
+                                  <span className="mt-1 inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
+                                    Package: {appt.servicePackage.name} (৳
+                                    {appt.servicePackage.price.toLocaleString()})
+                                  </span>
                                 ) : null}
                                 {appt.Provider?.clinic ||
                                 appt.Provider?.location ? (
@@ -1046,17 +1052,17 @@ export default function CustomerBookingsPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
                         <ProviderAvatar
-                          name={appt.Provider?.name || "Specialist"}
+                          name={appt.Provider?.name || "Service Provider"}
                           src={appt.Provider?.profileImage}
                           size="md"
                         />
                         <div className="min-w-0 space-y-0.5">
                           <p className="truncate text-sm font-bold text-slate-900">
-                            {appt.Provider?.name || "Assigned Specialist"}
+                            {appt.Provider?.name || "Assigned Provider"}
                           </p>
-                          {appt.Provider?.department ? (
+                          {appt.Provider?.category ? (
                             <p className="text-xs font-medium text-teal-700">
-                              {appt.Provider.department}
+                              {appt.Provider.category}
                             </p>
                           ) : null}
                           {appt.Provider?.clinic || appt.Provider?.location ? (
@@ -1228,7 +1234,7 @@ export default function CustomerBookingsPage() {
             : "")
         }
         participantName={user?.name}
-        title={`Video Consultation — ${activeVideoAppt?.Provider?.name || "Specialist"}`}
+        title={`Video Call — ${activeVideoAppt?.Provider?.name || "Provider"}`}
         onClose={() => setActiveVideoAppt(null)}
       />
     </div>

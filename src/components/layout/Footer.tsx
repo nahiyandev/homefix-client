@@ -110,13 +110,13 @@ export function Footer() {
                 />
               </span>
               <span className="text-lg font-bold tracking-tight text-white">
-                Safe<span className="text-teal-400">Care</span>
+                Home<span className="text-teal-400">Fix</span>
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-slate-400">
-              HomeFix connects Customers with verified medical specialists
-              across Bangladesh for reliable telehealth and in-clinic
-              consultations.
+              HomeFix connects homeowners with verified service providers across
+              Bangladesh for reliable Cleaning, Electrical, Plumbing, AC Repair,
+              and Painting services.
             </p>
 
             {socialLinks.length > 0 ? (
@@ -149,10 +149,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/Providers"
+                  href="/providers"
                   className="transition-colors hover:text-teal-400"
                 >
-                  Find Specialists
+                  Find Providers
                 </Link>
               </li>
               <li>
@@ -189,7 +189,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="/Providers"
+                  href="/providers"
                   className="transition-colors hover:text-teal-400"
                 >
                   Verified Providers Directory
@@ -200,7 +200,7 @@ export function Footer() {
                   href="/ai-assistant"
                   className="transition-colors hover:text-teal-400"
                 >
-                  AI Health Assistant
+                  AI Service Assistant
                 </Link>
               </li>
               <li>
@@ -225,12 +225,12 @@ export function Footer() {
 
         <div className="mt-10 space-y-3 border-t border-slate-800 pt-6 text-xs text-slate-400">
           <p className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-slate-300">
-            HomeFix helps you find and book specialists. It does not replace
-            professional medical advice.
+            HomeFix helps you discover and book verified home service providers
+            with upfront pricing and transparent reviews.
           </p>
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
             <p>© {new Date().getFullYear()} HomeFix. All rights reserved.</p>
-            <p>Telehealth &amp; Specialist Care Booking Platform</p>
+            <p>Home Service Booking Platform</p>
           </div>
         </div>
       </div>

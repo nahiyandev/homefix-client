@@ -10,10 +10,10 @@ import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
 import type { Provider } from "@/types/auth";
 
-export function SpecialistSuggestionCard({ Provider }: { Provider: Provider }) {
+export function ProviderSuggestionCard({ Provider }: { Provider: Provider }) {
   return (
     <div className="flex flex-col justify-between gap-3 rounded-xl border border-teal-100 bg-white p-3.5 shadow-2xs transition-colors hover:border-teal-300 sm:flex-row sm:items-center">
-      <div className="flex items-start gap-3 min-w-0">
+      <div className="flex min-w-0 items-start gap-3">
         <ProviderAvatar
           name={Provider.name}
           src={Provider.profileImage}
@@ -23,7 +23,7 @@ export function SpecialistSuggestionCard({ Provider }: { Provider: Provider }) {
         <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-1.5">
             <Link
-              href={`/Providers/${Provider.id}`}
+              href={`/providers/${Provider.id}`}
               className="truncate text-sm font-semibold text-slate-900 hover:text-teal-700"
             >
               {Provider.name}
@@ -33,9 +33,9 @@ export function SpecialistSuggestionCard({ Provider }: { Provider: Provider }) {
             ) : null}
           </div>
 
-          {Provider.department ? (
+          {Provider.category ? (
             <span className="inline-block rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
-              {Provider.department}
+              {Provider.category}
             </span>
           ) : null}
 
@@ -72,7 +72,7 @@ export function SpecialistSuggestionCard({ Provider }: { Provider: Provider }) {
             ? `৳${Provider.consultationFee.toLocaleString()}`
             : "Fee on profile"}
         </span>
-        <Link href={`/Providers/${Provider.id}#book-slot`}>
+        <Link href={`/providers/${Provider.id}#book-slot`}>
           <Button type="button" size="sm" className="gap-1.5">
             <CalendarClock className="size-3.5" />
             Book

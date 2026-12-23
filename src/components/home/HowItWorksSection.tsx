@@ -21,14 +21,14 @@ const STEPS: StepItem[] = [
     number: "01",
     title: "Find Provider",
     description:
-      "Search verified specialists by department, city, fee range, and Customer rating.",
+      "Search verified providers by service category, city, price range, and customer rating.",
     icon: Search,
   },
   {
     number: "02",
     title: "Pick Slot",
     description:
-      "Choose a convenient telehealth or in-clinic Booking window that fits your day.",
+      "Choose a convenient online or on-site booking window that fits your day.",
     icon: CalendarDays,
   },
   {
@@ -40,9 +40,9 @@ const STEPS: StepItem[] = [
   },
   {
     number: "04",
-    title: "Get Consultation",
+    title: "Get Service Done",
     description:
-      "Meet your specialist on schedule and keep all follow-up details in one place.",
+      "Meet your provider on schedule, get the job completed, and leave a verified rating.",
     icon: Video,
   },
 ];
@@ -69,7 +69,7 @@ export function HowItWorksSection() {
         <div className="mx-auto mt-2.5 h-1 w-14 rounded-full bg-linear-to-r from-teal-600 to-cyan-400" />
         <p className="mt-2.5 text-sm text-slate-600">
           Four clear steps from finding the right Provider to completing your
-          consultation.
+          service booking.
         </p>
       </motion.div>
 

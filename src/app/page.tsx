@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DepartmentsSection } from "@/components/home/DepartmentsSection";
+import { CategoriesSection } from "@/components/home/CategoriesSection";
 import { FeaturedProvidersSection } from "@/components/home/FeaturedProvidersSection";
 import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { TrustAndFeedbackSection } from "@/components/home/TrustAndFeedbackSection";
 import { analyticsApi, ApiError, ProviderApi, reviewApi } from "@/lib/api";
 import type {
-  DepartmentSummary,
+  CategorySummary,
   Provider,
   PublicAnalytics,
   PublicReview,
@@ -18,7 +18,7 @@ export default function HomePage() {
   const [Providers, setProviders] = useState<Provider[]>([]);
   const [liveProviders, setLiveProviders] = useState<Provider[]>([]);
   const [availableProvidersNow, setAvailableProvidersNow] = useState(0);
-  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
+  const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [stats, setStats] = useState<PublicAnalytics | null>(null);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,10 +29,10 @@ export default function HomePage() {
 
     const loadHomeData = async () => {
       try {
-        const [featuredRes, departmentsRes, analyticsRes, reviewsRes] =
+        const [featuredRes, categoriesRes, analyticsRes, reviewsRes] =
           await Promise.all([
             ProviderApi.featured(),
-            ProviderApi.departments(),
+            ProviderApi.categories(),
             analyticsApi.public(),
             reviewApi.publicList(),
           ]);
@@ -47,7 +47,7 @@ export default function HomePage() {
                 : []
           );
           setAvailableProvidersNow(featuredRes.availableProvidersNow ?? 0);
-          setDepartments(departmentsRes.departments);
+          setCategories(categoriesRes.categories);
           setStats(analyticsRes.analytics);
           setReviews(reviewsRes.reviews);
         }
@@ -56,7 +56,7 @@ export default function HomePage() {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Could not load featured specialists right now."
+              : "Could not load featured providers right now."
           );
         }
       } finally {
@@ -86,7 +86,7 @@ export default function HomePage() {
         isLoading={isLoading}
         error={error}
       />
-      <DepartmentsSection departments={departments} isLoading={isLoading} />
+      <CategoriesSection categories={categories} isLoading={isLoading} />
       <HowItWorksSection />
       <TrustAndFeedbackSection
         stats={stats}

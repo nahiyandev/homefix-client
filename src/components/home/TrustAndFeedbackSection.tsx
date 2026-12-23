@@ -43,21 +43,21 @@ export function TrustAndFeedbackSection({
 
   const metrics = [
     {
-      label: "Verified Specialists",
+      label: "Verified Providers",
       value: isLoading ? "—" : String(stats?.verifiedProviders ?? 0),
-      note: "Active approved specialist profiles on HomeFix",
+      note: "Active approved provider profiles on HomeFix",
       icon: UserCheck,
     },
     {
-      label: "Medical Departments",
-      value: isLoading ? "—" : String(stats?.departmentsCount ?? 0),
-      note: "Active specialties across verified specialist profiles",
+      label: "Service Categories",
+      value: isLoading ? "—" : String(stats?.categoriesCount ?? 0),
+      note: "Active service categories across verified provider profiles",
       icon: Building2,
     },
     {
-      label: "Completed Consultations",
+      label: "Completed Bookings",
       value: isLoading ? "—" : String(stats?.completedBookings ?? 0),
-      note: "Consultations completed through HomeFix",
+      note: "Bookings completed through HomeFix",
       icon: CalendarCheck,
     },
     {
@@ -160,7 +160,7 @@ export function TrustAndFeedbackSection({
                       </p>
                       <p className="text-xs text-slate-500">
                         Consulted {current.ProviderName} &middot;{" "}
-                        {current.department}
+                        {current.category}
                       </p>
                     </div>
 

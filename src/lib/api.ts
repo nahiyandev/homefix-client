@@ -32,7 +32,7 @@ import type {
   CreateContactResponse,
   CreateReviewPayload,
   CreateReviewResponse,
-  DepartmentsResponse,
+  CategoriesResponse,
   Provider,
   ProviderBookingsResponse,
   ProviderAvailabilityResponse,
@@ -45,21 +45,21 @@ import type {
   InitiatePaymentResponse,
   LoginPayload,
   MedicalRecordsResponse,
-  MedicineItem,
   MeResponse,
   NotificationItem,
   NotificationsResponse,
   OperatorAnalyticsResponse,
+  PackagesResponse,
   PaymentGateway,
   PendingProvidersResponse,
-  PrescriptionResponse,
   ProfileUpdatePayload,
   PublicAnalyticsResponse,
   PublicReviewsResponse,
   PublicSiteSettingsResponse,
   RegisterPayload,
   SingleBookingResponse,
-  SingleDepartmentResponse,
+  SingleCategoryResponse,
+  SinglePackageResponse,
   SingleProviderBookingResponse,
   SingleProviderResponse,
   SingleMedicalRecordResponse,
@@ -242,8 +242,8 @@ export const ProviderApi = {
   list: async (params: ProviderQueryParams = {}): Promise<ProvidersResponse> => {
     const query = new URLSearchParams();
     if (params.search?.trim()) query.set("search", params.search.trim());
-    if (params.department && params.department !== "all") {
-      query.set("department", params.department);
+    if (params.category && params.category !== "all") {
+      query.set("category", params.category);
     }
     if (params.minFee?.trim()) query.set("minFee", params.minFee.trim());
     if (params.maxFee?.trim()) query.set("maxFee", params.maxFee.trim());
@@ -291,8 +291,8 @@ export const ProviderApi = {
     };
   },
 
-  departments: () =>
-    apiFetch<DepartmentsResponse>("/api/departments", {
+  categories: () =>
+    apiFetch<CategoriesResponse>("/api/categories", {
       method: "GET",
     }),
 
@@ -318,6 +318,14 @@ export const ProviderApi = {
       }
     );
   },
+
+  packages: (ProviderId: string) =>
+    apiFetch<PackagesResponse>(
+      `/api/Providers/${encodeURIComponent(ProviderId)}/packages`,
+      {
+        method: "GET",
+      }
+    ),
 
   availability: (ProviderId: string, month?: string) => {
     const qs = month ? `?month=${encodeURIComponent(month)}` : "";
@@ -434,7 +442,7 @@ export const BookingApi = {
       const errData = (await response.json().catch(() => null)) as unknown;
       const parsed = parseServerError(
         errData,
-        "Unable to download consultation notes PDF."
+        "Unable to download service notes PDF."
       );
       throw new ApiError(
         parsed.message,
@@ -659,16 +667,48 @@ export const operatorApi = {
         body: JSON.stringify({ meetingLink }),
       }
     ),
+};
 
-  createPrescription: (
-    BookingId: string,
-    payload: { medicines: MedicineItem[]; advice?: string }
+export const packageApi = {
+  mine: () =>
+    apiFetch<PackagesResponse>("/api/packages/mine", {
+      method: "GET",
+    }),
+
+  create: (payload: {
+    name: string;
+    description: string;
+    price: number;
+    includedItems: string[];
+  }) =>
+    apiFetch<SinglePackageResponse>("/api/packages", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  update: (
+    id: string,
+    payload: {
+      name?: string;
+      description?: string;
+      price?: number;
+      includedItems?: string[];
+      isActive?: boolean;
+    }
   ) =>
-    apiFetch<PrescriptionResponse>(
-      `/api/Bookings/${encodeURIComponent(BookingId)}/prescription`,
+    apiFetch<SinglePackageResponse>(
+      `/api/packages/${encodeURIComponent(id)}`,
       {
-        method: "POST",
+        method: "PATCH",
         body: JSON.stringify(payload),
+      }
+    ),
+
+  remove: (id: string) =>
+    apiFetch<{ status: "ok"; id: string; message: string }>(
+      `/api/packages/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
       }
     ),
 };
@@ -781,32 +821,32 @@ export const adminApi = {
     );
   },
 
-  departments: () =>
-    apiFetch<DepartmentsResponse>("/api/admin/departments", {
+  categories: () =>
+    apiFetch<CategoriesResponse>("/api/admin/categories", {
       method: "GET",
     }),
 
-  createDepartment: (payload: { name: string; description?: string }) =>
-    apiFetch<SingleDepartmentResponse>("/api/admin/departments", {
+  createCategory: (payload: { name: string; description?: string }) =>
+    apiFetch<SingleCategoryResponse>("/api/admin/categories", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
-  updateDepartment: (
+  updateCategory: (
     id: string,
     payload: { name?: string; description?: string }
   ) =>
-    apiFetch<SingleDepartmentResponse>(
-      `/api/admin/departments/${encodeURIComponent(id)}`,
+    apiFetch<SingleCategoryResponse>(
+      `/api/admin/categories/${encodeURIComponent(id)}`,
       {
         method: "PATCH",
         body: JSON.stringify(payload),
       }
     ),
 
-  deleteDepartment: (id: string) =>
+  deleteCategory: (id: string) =>
     apiFetch<{ status: "ok"; message: string; id: string }>(
-      `/api/admin/departments/${encodeURIComponent(id)}`,
+      `/api/admin/categories/${encodeURIComponent(id)}`,
       {
         method: "DELETE",
       }

@@ -9,7 +9,7 @@ export interface AuthUser {
   profileImage?: string;
   phone?: string;
   bio?: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   consultationFee?: number;
   location?: string;
@@ -27,7 +27,7 @@ export interface Provider {
   name: string;
   profileImage?: string;
   bio?: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   consultationFee?: number;
   location?: string;
@@ -44,14 +44,14 @@ export interface Provider {
 
 export interface PlatformStats {
   verifiedProviders: number;
-  departmentsCount: number;
+  categoriesCount: number;
   completedBookings?: number;
   totalReviews: number;
 }
 
 export interface PublicAnalytics {
   verifiedProviders: number;
-  departmentsCount: number;
+  categoriesCount: number;
   completedBookings: number;
   totalReviews: number;
   averageRating?: number | null;
@@ -62,7 +62,7 @@ export interface PublicAnalyticsResponse {
   analytics: PublicAnalytics;
 }
 
-export interface DepartmentSummary {
+export interface CategorySummary {
   id: string;
   name: string;
   description?: string;
@@ -70,14 +70,14 @@ export interface DepartmentSummary {
   createdAt?: string;
 }
 
-export interface DepartmentsResponse {
+export interface CategoriesResponse {
   status: "ok";
-  departments: DepartmentSummary[];
+  categories: CategorySummary[];
 }
 
-export interface SingleDepartmentResponse {
+export interface SingleCategoryResponse {
   status: "ok";
-  department: DepartmentSummary;
+  category: CategorySummary;
 }
 
 export interface AuthResponse {
@@ -138,7 +138,7 @@ export interface RegisterPayload {
   password: string;
   role: RegistrationRole;
   profileImage?: string;
-  department?: string;
+  category?: string;
   consultationFee?: number;
   clinic?: string;
   location?: string;
@@ -157,7 +157,7 @@ export interface ProfileUpdatePayload {
   bio?: string;
   phone?: string;
   profileImage?: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   consultationFee?: number;
   location?: string;
@@ -167,7 +167,7 @@ export interface ProfileUpdatePayload {
 
 export interface ProviderQueryParams {
   search?: string;
-  department?: string;
+  category?: string;
   minFee?: string;
   maxFee?: string;
   location?: string;
@@ -194,7 +194,7 @@ export type BookingPaymentStatus =
 export interface BookingProviderSummary {
   id: string;
   name: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   consultationFee?: number;
   location?: string;
@@ -215,11 +215,41 @@ export interface LatestMfsPayment {
   createdAt: string;
 }
 
+export interface ServicePackage {
+  id: string;
+  Provider: string;
+  name: string;
+  description: string;
+  price: number;
+  includedItems: string[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface BookingServicePackage {
+  packageId?: string;
+  name: string;
+  price: number;
+  includedItems: string[];
+}
+
+export interface PackagesResponse {
+  status: "ok";
+  packages: ServicePackage[];
+}
+
+export interface SinglePackageResponse {
+  status: "ok";
+  package: ServicePackage;
+}
+
 export interface Booking {
   id: string;
   Customer: string;
   Provider: BookingProviderSummary | null;
   slot?: string;
+  servicePackage?: BookingServicePackage;
   date: string;
   slotTime: string;
   consultationMode?: SlotMode;
@@ -260,6 +290,7 @@ export interface CreateBookingPayload {
   ProviderId: string;
   date: string;
   slotId: string;
+  packageId?: string;
   contactPhone: string;
   reason: string;
   medicalHistory?: string;
@@ -427,27 +458,6 @@ export interface SlotPayload {
   mode: SlotMode;
 }
 
-export interface MedicineItem {
-  name: string;
-  dosage: string;
-  duration: string;
-}
-
-export interface Prescription {
-  id: string;
-  Booking: string;
-  Provider: string;
-  Customer: string;
-  medicines: MedicineItem[];
-  advice?: string;
-  createdAt: string;
-}
-
-export interface PrescriptionResponse {
-  status: "ok";
-  prescription: Prescription;
-}
-
 export interface BookingCustomerSummary {
   id: string;
   name: string;
@@ -459,6 +469,7 @@ export interface ProviderBooking {
   id: string;
   Provider: string;
   Customer: BookingCustomerSummary | null;
+  servicePackage?: BookingServicePackage;
   date: string;
   slotTime: string;
   consultationMode?: SlotMode;
@@ -472,7 +483,6 @@ export interface ProviderBooking {
   transactionId?: string;
   consultationFee: number;
   holdExpiresAt?: string;
-  prescription: Prescription | null;
   createdAt: string;
 }
 
@@ -531,12 +541,12 @@ export interface OperatorAnalyticsResponse {
 }
 
 export interface SpecialtyMetric {
-  department: string;
+  category: string;
   count: number;
 }
 
 export interface SpecialtyProviderCount {
-  department: string;
+  category: string;
   ProviderCount: number;
 }
 
@@ -567,7 +577,7 @@ export interface PendingProvider {
   name: string;
   email: string;
   profileImage?: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   location?: string;
   licenseNumber?: string;
@@ -612,7 +622,7 @@ export interface AdminBooking {
   Provider: {
     id: string;
     name: string;
-    department?: string;
+    category?: string;
     clinic?: string;
   } | null;
   date: string;
@@ -679,7 +689,7 @@ export interface PublicReview {
   id: string;
   CustomerName: string;
   ProviderName: string;
-  department: string;
+  category: string;
   rating: number;
   feedback: string;
   createdAt: string;
@@ -760,7 +770,7 @@ export interface NotificationsResponse {
   notifications: NotificationItem[];
 }
 
-export type RecordCategory = "Report" | "Prescription" | "Test Result" | "Other";
+export type RecordCategory = "Report" | "Receipt" | "Warranty" | "Other";
 
 export interface MedicalRecord {
   id: string;
@@ -801,7 +811,7 @@ export interface ProviderPerformanceRow {
   id: string;
   name: string;
   email: string;
-  department?: string;
+  category?: string;
   clinic?: string;
   profileImage?: string;
   isVerified: boolean;
@@ -825,7 +835,7 @@ export interface AdminReviewItem {
   Booking: string;
   CustomerName: string;
   ProviderName: string;
-  department: string;
+  category: string;
   rating: number;
   feedback: string;
   status: ReviewModerationStatus;

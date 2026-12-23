@@ -13,15 +13,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  HeartPulse,
   Loader2,
   MapPin,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
-  Stethoscope,
   UserCheck,
+  Wrench,
 } from "lucide-react";
 import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
 import { Button } from "@/components/ui/button";
@@ -34,7 +33,7 @@ import type {
   PublicAnalytics,
 } from "@/types/auth";
 
-type HeroCardTab = "Providers" | "triage" | "metrics";
+type HeroCardTab = "Providers" | "assistant" | "metrics";
 
 interface HeroSectionProps {
   liveProviders: Provider[];
@@ -55,13 +54,11 @@ export function HeroSection({
   const [activeTab, setActiveTab] = useState<HeroCardTab>("Providers");
   const [carouselIndex, setCarouselIndex] = useState(0);
 
-  // Quick AI Triage state
-  const [symptomInput, setSymptomInput] = useState("");
-  const [triageLoading, setTriageLoading] = useState(false);
-  const [triageError, setTriageError] = useState<string | null>(null);
-  const [triageReply, setTriageReply] = useState<AiStructuredReply | null>(
-    null
-  );
+  // Quick AI Helper state
+  const [issueInput, setIssueInput] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiReply, setAiReply] = useState<AiStructuredReply | null>(null);
 
   const safeCarouselIndex =
     liveProviders.length > 0 ? carouselIndex % liveProviders.length : 0;
@@ -72,10 +69,10 @@ export function HeroSection({
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed) {
-      router.push(`/Providers?search=${encodeURIComponent(trimmed)}`);
+      router.push(`/providers?search=${encodeURIComponent(trimmed)}`);
       return;
     }
-    router.push("/Providers");
+    router.push("/providers");
   };
 
   const handlePrevProvider = () => {
@@ -90,27 +87,27 @@ export function HeroSection({
     setCarouselIndex((prev) => (prev + 1) % liveProviders.length);
   };
 
-  const handleQuickTriage = async (event: FormEvent<HTMLFormElement>) => {
+  const handleQuickAssist = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = symptomInput.trim();
+    const trimmed = issueInput.trim();
     if (trimmed.length < 3) {
-      setTriageError("Please describe your symptom briefly (min 3 characters).");
+      setAiError("Please describe your home issue briefly (min 3 characters).");
       return;
     }
 
-    setTriageLoading(true);
-    setTriageError(null);
+    setAiLoading(true);
+    setAiError(null);
     try {
       const res = await aiApi.chat(trimmed);
-      setTriageReply(res.reply);
+      setAiReply(res.reply);
     } catch (error) {
-      setTriageError(
+      setAiError(
         error instanceof ApiError
           ? error.message
-          : "Unable to analyze symptoms right now. Please open the full AI Assistant."
+          : "Unable to match a service right now. Please open the full AI Assistant."
       );
     } finally {
-      setTriageLoading(false);
+      setAiLoading(false);
     }
   };
 
@@ -121,8 +118,8 @@ export function HeroSection({
       icon: UserCheck,
     },
     {
-      label: "Departments",
-      value: isLoading ? "..." : String(stats?.departmentsCount ?? 0),
+      label: "Service Categories",
+      value: isLoading ? "..." : String(stats?.categoriesCount ?? 0),
       icon: Building2,
     },
     {
@@ -139,12 +136,12 @@ export function HeroSection({
       icon: UserCheck,
     },
     {
-      label: "Departments",
-      value: isLoading ? "..." : String(stats?.departmentsCount ?? 0),
+      label: "Service Categories",
+      value: isLoading ? "..." : String(stats?.categoriesCount ?? 0),
       icon: Building2,
     },
     {
-      label: "Completed Visits",
+      label: "Completed Jobs",
       value: isLoading ? "..." : String(stats?.completedBookings ?? 0),
       icon: CalendarCheck,
     },
@@ -163,7 +160,7 @@ export function HeroSection({
 
   const tabs: Array<{ id: HeroCardTab; label: string }> = [
     { id: "Providers", label: "Live Providers" },
-    { id: "triage", label: "Quick AI Triage" },
+    { id: "assistant", label: "Quick AI Match" },
     { id: "metrics", label: "Trust Metrics" },
   ];
 
@@ -209,21 +206,21 @@ export function HeroSection({
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="..."
-                    aria-label="Search specialists by specialty, Provider name, or city"
+                    placeholder="Search by service category, provider name, or city..."
+                    aria-label="Search providers by service category, provider name, or city"
                     className="h-11 border-0 bg-transparent pl-10 text-sm shadow-none focus-visible:ring-0"
                   />
                 </div>
 
                 <Button type="submit" size="lg" className="h-11 px-6">
-                  Search Specialists
+                  Search Providers
                 </Button>
               </form>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link href="/Providers">
+                <Link href="/providers">
                   <Button type="button" size="lg" className="h-11 gap-2 px-6">
-                    Find a Specialist
+                    Find a Provider
                     <ArrowRight className="size-4" />
                   </Button>
                 </Link>
@@ -240,7 +237,7 @@ export function HeroSection({
               </div>
             </motion.div>
 
-            {/* Right Column: Part A — 3-Tab Live Consultation Card */}
+            {/* Right Column: 3-Tab Live Service Card */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -254,22 +251,22 @@ export function HeroSection({
                     <div>
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-widest text-teal-700 uppercase">
                         <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                        Live Telehealth Ecosystem
+                        Live Home Service Network
                       </span>
                       <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
-                        Instant Care Coordination
+                        Instant Service Booking
                       </h2>
                     </div>
 
                     <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl border border-teal-200 bg-white text-teal-600 shadow-xs">
-                      <HeartPulse className="size-5" />
+                      <Wrench className="size-5" />
                     </span>
                   </div>
 
                   {/* 3 Interactive Tabs */}
                   <div
                     role="tablist"
-                    aria-label="Live consultation options"
+                    aria-label="Live service options"
                     className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1"
                   >
                     {tabs.map((tab) => {
@@ -337,7 +334,7 @@ export function HeroSection({
                               </span>
                               <button
                                 type="button"
-                                aria-label="Previous available Provider"
+                                aria-label="Previous available provider"
                                 onClick={handlePrevProvider}
                                 className="inline-flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-teal-300 hover:text-teal-700"
                               >
@@ -345,7 +342,7 @@ export function HeroSection({
                               </button>
                               <button
                                 type="button"
-                                aria-label="Next available Provider"
+                                aria-label="Next available provider"
                                 onClick={handleNextProvider}
                                 className="inline-flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-teal-300 hover:text-teal-700"
                               >
@@ -393,9 +390,9 @@ export function HeroSection({
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
-                                    {activeLiveProvider.department ? (
+                                    {activeLiveProvider.category ? (
                                       <span className="font-semibold text-teal-700">
-                                        {activeLiveProvider.department}
+                                        {activeLiveProvider.category}
                                       </span>
                                     ) : null}
                                     {activeLiveProvider.location ? (
@@ -437,18 +434,18 @@ export function HeroSection({
                               <div className="mt-4 flex items-center justify-between gap-3 border-t border-teal-100 pt-3">
                                 <div>
                                   <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                    Fee / Visit
+                                    Base Fee / Visit
                                   </p>
                                   <p className="text-base font-bold text-teal-700">
                                     {typeof activeLiveProvider.consultationFee ===
                                     "number"
                                       ? `৳${activeLiveProvider.consultationFee.toLocaleString()}`
-                                      : "Contact clinic"}
+                                      : "Contact provider"}
                                   </p>
                                 </div>
 
                                 <Link
-                                  href={`/Providers/${activeLiveProvider.id}#book-slot`}
+                                  href={`/providers/${activeLiveProvider.id}#book-slot`}
                                 >
                                   <Button
                                     type="button"
@@ -466,17 +463,17 @@ export function HeroSection({
                           <div className="space-y-3.5">
                             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
                               <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-teal-600 shadow-xs">
-                                <Stethoscope className="size-5" />
+                                <Wrench className="size-5" />
                               </span>
                               <p className="text-sm font-semibold text-slate-900">
-                                No Providers available right now
+                                No providers available right now
                               </p>
                               <p className="text-xs leading-relaxed text-slate-500">
                                 No open slots remain for today. Browse verified
-                                specialists to book an upcoming date.
+                                providers to book an upcoming date.
                               </p>
                             </div>
-                            <Link href="/Providers" className="block">
+                            <Link href="/providers" className="block">
                               <Button
                                 type="button"
                                 variant="outline"
@@ -489,9 +486,9 @@ export function HeroSection({
                           </div>
                         )}
                       </motion.div>
-                    ) : activeTab === "triage" ? (
+                    ) : activeTab === "assistant" ? (
                       <motion.div
-                        key="tab-triage"
+                        key="tab-assistant"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
@@ -500,32 +497,32 @@ export function HeroSection({
                       >
                         <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
                           <Sparkles className="size-4" />
-                          Describe a symptom to find the right department
+                          Describe your home issue to find the right service category
                         </div>
 
                         <form
-                          onSubmit={(e) => void handleQuickTriage(e)}
+                          onSubmit={(e) => void handleQuickAssist(e)}
                           className="flex gap-2"
                         >
                           <Input
                             type="text"
-                            value={symptomInput}
+                            value={issueInput}
                             onChange={(e) => {
-                              setSymptomInput(e.target.value);
-                              if (triageError) setTriageError(null);
+                              setIssueInput(e.target.value);
+                              if (aiError) setAiError(null);
                             }}
-                            placeholder="..."
-                            aria-label="Enter your symptoms for specialty suggestion"
-                            disabled={triageLoading}
+                            placeholder="e.g. AC not cooling, kitchen pipe leaking..."
+                            aria-label="Describe your home service issue"
+                            disabled={aiLoading}
                             className="h-10 bg-slate-50/70"
                           />
                           <Button
                             type="submit"
                             size="sm"
-                            disabled={triageLoading}
+                            disabled={aiLoading}
                             className="h-10 shrink-0 gap-1.5 rounded-xl bg-teal-600 px-3.5 text-white hover:bg-teal-700"
                           >
-                            {triageLoading ? (
+                            {aiLoading ? (
                               <Loader2 className="size-4 animate-spin" />
                             ) : (
                               <Sparkles className="size-4" />
@@ -534,39 +531,39 @@ export function HeroSection({
                           </Button>
                         </form>
 
-                        {triageError ? (
+                        {aiError ? (
                           <p className="text-xs font-medium text-rose-600">
-                            {triageError}
+                            {aiError}
                           </p>
                         ) : null}
 
-                        {triageReply ? (
+                        {aiReply ? (
                           <div className="space-y-2.5 rounded-xl border border-teal-100 bg-teal-50/40 p-3.5 text-xs">
-                            {triageReply.isEmergency ? (
+                            {aiReply.isEmergency ? (
                               <div className="flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2 font-semibold text-rose-700">
                                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                                 <span>
-                                  {triageReply.urgentWarning ||
-                                    "Please seek immediate emergency medical care."}
+                                  {aiReply.urgentWarning ||
+                                    "Safety alert: turn off power or water supply and get urgent assistance."}
                                 </span>
                               </div>
                             ) : null}
 
                             <p className="line-clamp-3 leading-relaxed text-slate-700">
-                              {triageReply.summary}
+                              {aiReply.summary}
                             </p>
 
-                            {triageReply.suggestedSpecialties.length > 0 ? (
+                            {aiReply.suggestedSpecialties.length > 0 ? (
                               <div className="flex flex-wrap gap-1.5 pt-1">
-                                {triageReply.suggestedSpecialties
+                                {aiReply.suggestedSpecialties
                                   .slice(0, 3)
-                                  .map((dept) => (
+                                  .map((cat) => (
                                     <Link
-                                      key={dept}
-                                      href={`/Providers?department=${encodeURIComponent(dept)}`}
+                                      key={cat}
+                                      href={`/providers?category=${encodeURIComponent(cat)}`}
                                       className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-800 transition-colors hover:bg-teal-600 hover:text-white"
                                     >
-                                      {dept}
+                                      {cat}
                                       <ArrowRight className="size-3" />
                                     </Link>
                                   ))}
@@ -575,9 +572,9 @@ export function HeroSection({
                           </div>
                         ) : (
                           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-xs leading-relaxed text-slate-500">
-                            Enter symptoms like fever, skin rash, or chest
-                            tightness to get instant department recommendations
-                            powered by HomeFix AI.
+                            Describe issues like leaking pipes, AC servicing, or
+                            electrical wiring to get instant service category
+                            recommendations powered by HomeFix AI.
                           </p>
                         )}
 
@@ -589,7 +586,7 @@ export function HeroSection({
                             className="w-full gap-1.5 rounded-xl border-teal-200 text-teal-700 hover:bg-teal-50"
                           >
                             <Sparkles className="size-3.5" />
-                            Open AI Health Assistant
+                            Open AI Service Assistant
                             <ArrowRight className="size-3.5" />
                           </Button>
                         </Link>
@@ -626,24 +623,24 @@ export function HeroSection({
                         </div>
 
                         <p className="text-[11px] text-slate-500">
-                          All counts are live from verified HomeFix specialists,
-                          completed Bookings, and Customer reviews.
+                          All counts are live from verified HomeFix providers,
+                          completed bookings, and customer reviews.
                         </p>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
 
-                {/* Bottom Specialist Join Now Box */}
+                {/* Bottom Provider Join Now Box */}
                 <div className="border-t border-teal-100 bg-linear-to-r from-teal-50/70 via-slate-50/70 to-teal-50/70 px-5 py-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900">
-                        Are you a licensed specialist?
+                        Are you a skilled service provider?
                       </p>
                       <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                        Manage daily slots, Customer queues &amp; digital
-                        prescriptions.
+                        Manage daily slots, service packages &amp; customer
+                        bookings.
                       </p>
                     </div>
                     <Link href="/register" className="shrink-0">

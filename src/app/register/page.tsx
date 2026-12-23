@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   FileText,
   Loader2,
-  Stethoscope,
   Upload,
   User,
   UserPlus,
+  Wrench,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, ProviderApi, uploadApi } from "@/lib/api";
-import type { DepartmentSummary, RegistrationRole } from "@/types/auth";
+import type { CategorySummary, RegistrationRole } from "@/types/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UPPERCASE_REGEX = /[A-Z]/;
@@ -51,7 +51,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<RegistrationRole>("Customer");
   const [profileImage, setProfileImage] = useState("");
-  const [department, setDepartment] = useState("");
+  const [category, setCategory] = useState("");
   const [consultationFee, setConsultationFee] = useState("");
   const [clinic, setClinic] = useState("");
   const [location, setLocation] = useState("");
@@ -62,30 +62,30 @@ export default function RegisterPage() {
   const [uploadingLicense, setUploadingLicense] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [experienceYears, setExperienceYears] = useState("");
-  const [availableDepartments, setAvailableDepartments] = useState<
-    DepartmentSummary[]
+  const [availableCategories, setAvailableCategories] = useState<
+    CategorySummary[]
   >([]);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (role !== "operator" || availableDepartments.length > 0) return;
+    if (role !== "operator" || availableCategories.length > 0) return;
     let active = true;
-    const loadDepartments = async () => {
+    const loadCategories = async () => {
       try {
-        const res = await ProviderApi.departments();
+        const res = await ProviderApi.categories();
         if (active) {
-          setAvailableDepartments(res.departments);
+          setAvailableCategories(res.categories);
         }
       } catch {
         // Optional dropdown suggestions
       }
     };
-    void loadDepartments();
+    void loadCategories();
     return () => {
       active = false;
     };
-  }, [role, availableDepartments.length]);
+  }, [role, availableCategories.length]);
 
   const validate = (): boolean => {
     const nextErrors: RegisterErrors = {};
@@ -131,8 +131,7 @@ export default function RegisterPage() {
       if (consultationFee.trim() !== "") {
         const fee = Number(consultationFee);
         if (!Number.isFinite(fee) || fee <= 0) {
-          nextErrors.consultationFee =
-            "Consultation fee must be a positive number.";
+          nextErrors.consultationFee = "Base service fee must be a positive number.";
         }
       }
 
@@ -254,8 +253,8 @@ export default function RegisterPage() {
         password,
         role,
         ...(profileImage.trim() ? { profileImage: profileImage.trim() } : {}),
-        ...(role === "operator" && department.trim()
-          ? { department: department.trim() }
+        ...(role === "operator" && category.trim()
+          ? { category: category.trim() }
           : {}),
         ...(role === "operator" && parsedFee !== undefined
           ? { consultationFee: parsedFee }
@@ -408,7 +407,7 @@ export default function RegisterPage() {
                       : "border-border bg-background text-muted-foreground hover:bg-muted/50"
                   }`}
                 >
-                  <Stethoscope className="size-4" />
+                  <Wrench className="size-4" />
                   <span>Provider / Operator</span>
                 </button>
               </div>
@@ -417,7 +416,7 @@ export default function RegisterPage() {
             {role === "operator" ? (
               <div className="space-y-3.5 rounded-xl border border-teal-100 bg-teal-50/40 p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800">
-                  <Stethoscope className="size-3.5 text-teal-600" />
+                  <Wrench className="size-3.5 text-teal-600" />
                   Provider Details (optional)
                 </div>
 
@@ -440,7 +439,7 @@ export default function RegisterPage() {
                       Provider Profile Photo (optional)
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Shown on your specialist profile and admin verification
+                      Shown on your provider profile and admin verification
                       review (JPG, PNG, WebP up to 2MB).
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -488,25 +487,25 @@ export default function RegisterPage() {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="reg-department">Department</Label>
+                    <Label htmlFor="reg-category">Service Category</Label>
                     <select
-                      id="reg-department"
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
+                      id="reg-category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
                       disabled={submitting}
                       className="flex h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
-                      <option value="">Select department</option>
-                      {availableDepartments.map((dept) => (
-                        <option key={dept.id} value={dept.name}>
-                          {dept.name}
+                      <option value="">Select service category</option>
+                      {availableCategories.map((cat) => (
+                        <option key={cat.id} value={cat.name}>
+                          {cat.name}
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="reg-fee">Consultation Fee (BDT)</Label>
+                    <Label htmlFor="reg-fee">Base Service Fee (BDT)</Label>
                     <Input
                       id="reg-fee"
                       type="number"
@@ -533,11 +532,11 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="reg-clinic">Clinic / Hospital</Label>
+                    <Label htmlFor="reg-clinic">Service Area / Workshop</Label>
                     <Input
                       id="reg-clinic"
                       type="text"
-                      placeholder="Clinic or hospital name"
+                      placeholder="e.g. Dhanmondi & Mirpur"
                       value={clinic}
                       onChange={(e) => setClinic(e.target.value)}
                       disabled={submitting}
@@ -545,7 +544,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="reg-location">Location / Address</Label>
+                    <Label htmlFor="reg-location">City / Location</Label>
                     <Input
                       id="reg-location"
                       type="text"
@@ -557,11 +556,11 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="reg-license">BMDC Registration No.</Label>
+                    <Label htmlFor="reg-license">Trade / NID License No.</Label>
                     <Input
                       id="reg-license"
                       type="text"
-                      placeholder="BMDC-A-XXXXX"
+                      placeholder="Trade license or NID number"
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
                       disabled={submitting}
@@ -599,7 +598,7 @@ export default function RegisterPage() {
 
                 <div className="space-y-2 border-t border-teal-100 pt-3">
                   <Label htmlFor="reg-license-doc">
-                    Medical License Document (Image or PDF, optional)
+                    Trade License / ID Document (Image or PDF, optional)
                   </Label>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <label

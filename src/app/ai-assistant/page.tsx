@@ -11,11 +11,11 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
-  Stethoscope,
   User,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SpecialistSuggestionCard } from "@/components/ai/SpecialistSuggestionCard";
+import { ProviderSuggestionCard } from "@/components/ai/ProviderSuggestionCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,9 +44,9 @@ const QUICK_START_CHIPS = [
 ];
 
 const DISCLAIMER_TEXT =
-  "This assistant gives general health information only. It is not a diagnosis. Please consult a verified Provider.";
+  "This assistant provides general home maintenance guidance only. Always book a verified HomeFix provider for technical repairs.";
 
-export default function AiHealthAssistantPage() {
+export default function AiServiceAssistantPage() {
   const { user, isLoading: authLoading } = useAuth();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -146,7 +146,7 @@ export default function AiHealthAssistantPage() {
         toast.error(
           error instanceof ApiError
             ? error.message
-            : "Could not reach the AI Health Assistant. Please try again."
+            : "Could not reach the AI Service Assistant. Please try again."
         );
       }
     } finally {
@@ -166,15 +166,15 @@ export default function AiHealthAssistantPage() {
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
             <Sparkles className="size-4" />
-            AI-Guided Specialist Triage
+            AI-Guided Service Matching
           </div>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            HomeFix AI Health Assistant
+            HomeFix AI Service Assistant
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-            Describe your symptoms in plain words to receive structured
+            Describe your home issue in plain words to receive structured
             non-diagnostic guidance, warning signs to watch for, and matching
-            verified specialists you can book immediately.
+            verified providers you can book immediately.
           </p>
 
           {/* Persistent visible disclaimer banner */}
@@ -200,12 +200,12 @@ export default function AiHealthAssistantPage() {
               </span>
               <div className="space-y-1.5">
                 <h2 className="text-xl font-semibold text-slate-900">
-                  Sign in to chat with the AI Health Assistant
+                  Sign in to chat with the AI Service Assistant
                 </h2>
                 <p className="max-w-md text-sm text-slate-600">
-                  Log in to describe your symptoms, view safe self-care
-                  guidance, and jump straight to verified specialists in your
-                  recommended department.
+                  Log in to describe your home issue, view safe prep
+                  guidance, and jump straight to verified providers in your
+                  recommended service category.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3 pt-1">
@@ -215,9 +215,9 @@ export default function AiHealthAssistantPage() {
                     Sign in to Continue
                   </Button>
                 </Link>
-                <Link href="/Providers">
+                <Link href="/providers">
                   <Button type="button" variant="outline" size="lg">
-                    Browse Specialists Directly
+                    Browse Providers Directly
                   </Button>
                 </Link>
               </div>
@@ -230,14 +230,14 @@ export default function AiHealthAssistantPage() {
               {messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
                   <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
-                    <Stethoscope className="size-6" />
+                    <Wrench className="size-6" />
                   </span>
                   <div className="space-y-1">
                     <p className="text-base font-semibold text-slate-900">
                       How are you feeling today, {user.name.split(" ")[0]}?
                     </p>
                     <p className="max-w-md text-sm text-slate-500">
-                      Tell me what symptoms you are noticing and for how long,
+                      Tell me what home issue you are noticing (e.g., AC not cooling, leaking sink, electrical switch fault),
                       or tap one of the quick-start chips below.
                     </p>
                   </div>
@@ -277,7 +277,7 @@ export default function AiHealthAssistantPage() {
                               </p>
                               <p className="text-sm font-medium leading-relaxed">
                                 {reply.urgentWarning ||
-                                  "Your symptoms include emergency warning signs. Please seek emergency medical care immediately or call 999."}
+                                  "Safety alert: This issue may be hazardous. Turn off power, water, or gas safely and call 999 if needed."}
                               </p>
                             </div>
                           </div>
@@ -351,18 +351,18 @@ export default function AiHealthAssistantPage() {
                           </div>
                         ) : null}
 
-                        {/* Suggested Verified Specialists */}
+                        {/* Suggested Verified Providers */}
                         {reply.suggestedSpecialties.length > 0 ? (
                           <div className="space-y-2.5 border-t border-slate-200 pt-3.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <h3 className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                                See a Verified Specialist
+                                Book a Verified Provider
                               </h3>
                               <div className="flex flex-wrap gap-1.5">
                                 {reply.suggestedSpecialties.map((dept) => (
                                   <Link
                                     key={dept}
-                                    href={`/Providers?department=${encodeURIComponent(dept)}`}
+                                    href={`/providers?category=${encodeURIComponent(dept)}`}
                                     className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
                                   >
                                     {dept}
@@ -379,7 +379,7 @@ export default function AiHealthAssistantPage() {
                             ) : msg.specialists && msg.specialists.length > 0 ? (
                               <div className="space-y-2.5">
                                 {msg.specialists.map((Provider) => (
-                                  <SpecialistSuggestionCard
+                                  <ProviderSuggestionCard
                                     key={Provider.id}
                                     Provider={Provider}
                                   />
@@ -388,10 +388,10 @@ export default function AiHealthAssistantPage() {
                             ) : (
                               <div className="flex items-center justify-between rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
                                 <span>
-                                  Browse all verified specialists in these
-                                  departments.
+                                  Browse all verified providers in these
+                                  service categories.
                                 </span>
-                                <Link href="/Providers">
+                                <Link href="/providers">
                                   <Button type="button" size="xs" variant="outline">
                                     All Providers
                                   </Button>
@@ -424,7 +424,7 @@ export default function AiHealthAssistantPage() {
                     <span className="size-2 animate-bounce rounded-full bg-teal-600 animation-delay-[-0.2s]" />
                     <span className="size-2 animate-bounce rounded-full bg-teal-600 animation-delay-[-0.1s]" />
                     <span className="size-2 animate-bounce rounded-full bg-teal-600" />
-                    <span className="ml-1">Analyzing symptoms...</span>
+                    <span className="ml-1">Analyzing your issue...</span>
                   </div>
                 </div>
               ) : null}
@@ -437,7 +437,7 @@ export default function AiHealthAssistantPage() {
               <form onSubmit={handleSubmit} className="flex items-center gap-2">
                 <Input
                   type="text"
-                  placeholder="Describe your symptoms (e.g. I have had a headache and fever for two days)..."
+                  placeholder="Describe your home issue (e.g. My kitchen sink pipe is leaking)..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   disabled={sending}

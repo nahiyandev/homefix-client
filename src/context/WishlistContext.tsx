@@ -88,13 +88,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         toast.success(
           ProviderName
             ? `Removed ${ProviderName} from your wishlist.`
-            : "Removed specialist from your wishlist."
+            : "Removed provider from your wishlist."
         );
       } catch (error) {
         toast.error(
           error instanceof ApiError
             ? error.message
-            : "Failed to remove specialist from wishlist."
+            : "Failed to remove provider from wishlist."
         );
       } finally {
         setTogglingId(null);
@@ -124,7 +124,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         toast.error(
           error instanceof ApiError
             ? error.message
-            : "Failed to save specialist to wishlist."
+            : "Failed to save provider to wishlist."
         );
       } finally {
         setTogglingId(null);

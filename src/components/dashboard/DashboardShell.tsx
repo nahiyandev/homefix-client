@@ -11,20 +11,21 @@ import {
   CalendarCheck,
   CalendarClock,
   CreditCard,
-  FileHeart,
+  FileText,
   Heart,
   Home,
   LayoutDashboard,
   LogOut,
   Mail,
   MessageSquareQuote,
+  Package,
   Receipt,
   Settings,
   Sparkles,
-  Stethoscope,
   UserCircle,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { ProviderAvatar } from "@/components/Providers/ProviderAvatar";
@@ -87,25 +88,25 @@ const ROLE_SHELL_THEME: Record<
 const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
   if (role === "Customer") {
     return [
-      { label: t.dashboard.overview, href: "/dashboard/Customer", icon: LayoutDashboard },
+      { label: t.dashboard.overview, href: "/dashboard/customer", icon: LayoutDashboard },
       {
         label: t.dashboard.myBookings,
-        href: "/dashboard/Customer/Bookings",
+        href: "/dashboard/customer/bookings",
         icon: CalendarCheck,
       },
       {
         label: t.dashboard.paymentHistory,
-        href: "/dashboard/Customer/payments",
+        href: "/dashboard/customer/payments",
         icon: CreditCard,
       },
       {
-        label: t.dashboard.medicalRecords,
-        href: "/dashboard/Customer/records",
-        icon: FileHeart,
+        label: t.dashboard.serviceDocuments,
+        href: "/dashboard/customer/records",
+        icon: FileText,
       },
       {
         label: t.dashboard.wishlist,
-        href: "/dashboard/Customer/wishlist",
+        href: "/dashboard/customer/wishlist",
         icon: Heart,
       },
       { label: t.dashboard.profile, href: "/profile", icon: UserCircle },
@@ -121,8 +122,13 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
         icon: CalendarClock,
       },
       {
+        label: t.dashboard.servicePackages,
+        href: "/dashboard/operator/packages",
+        icon: Package,
+      },
+      {
         label: t.dashboard.myBookings,
-        href: "/dashboard/operator/Customers",
+        href: "/dashboard/operator/customers",
         icon: Users,
       },
       {
@@ -152,8 +158,8 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
       icon: MessageSquareQuote,
     },
     {
-      label: t.dashboard.departments,
-      href: "/dashboard/admin/departments",
+      label: t.dashboard.categories,
+      href: "/dashboard/admin/categories",
       icon: Building2,
     },
     {
@@ -187,8 +193,8 @@ const getNavItemsForRole = (role: UserRole, t: TranslationTree): NavItem[] => {
 
 const QUICK_NAV_ITEMS: NavItem[] = [
   { label: "Back to Home", href: "/", icon: Home },
-  { label: "Find Specialists", href: "/Providers", icon: Stethoscope },
-  { label: "AI Health Assistant", href: "/ai-assistant", icon: Sparkles },
+  { label: "Find Providers", href: "/providers", icon: Wrench },
+  { label: "AI Service Assistant", href: "/ai-assistant", icon: Sparkles },
   { label: "Profile Settings", href: "/profile", icon: Settings },
 ];
 
@@ -207,7 +213,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => {
     if (
-      href === "/dashboard/Customer" ||
+      href === "/dashboard/customer" ||
       href === "/dashboard/operator" ||
       href === "/dashboard/admin"
     ) {
@@ -235,7 +241,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </span>
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900">
-                Safe<span className={roleTheme.brandText}>Care</span>
+                Home<span className={roleTheme.brandText}>Fix</span>
               </p>
               <p className="text-[11px] font-medium text-slate-500">
                 {ROLE_LABELS[user.role]} Portal

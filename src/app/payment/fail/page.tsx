@@ -79,8 +79,8 @@ function PaymentFailContent() {
   };
 
   const ProviderUrl = Booking?.Provider?.id
-    ? `/Providers/${Booking.Provider.id}#book-slot`
-    : "/Providers";
+    ? `/providers/${Booking.Provider.id}#book-slot`
+    : "/providers";
 
   return (
     <main className="flex flex-1 items-center justify-center bg-slate-50/60 px-4 py-14">
@@ -106,7 +106,7 @@ function PaymentFailContent() {
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-900">
-                  {Booking.Provider?.name || "Specialist"}
+                  {Booking.Provider?.name || "Service Provider"}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <BookingStatusBadge status={Booking.status} />

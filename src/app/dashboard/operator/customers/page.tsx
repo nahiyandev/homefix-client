@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -10,21 +10,17 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ClipboardList,
   Clock,
   Download,
   ExternalLink,
   FileText,
-  HeartPulse,
   Link2,
   Loader2,
   MapPin,
   Phone,
   Play,
   Plus,
-  Printer,
   Search,
-  Trash2,
   UserCheck,
   UserX,
   Users,
@@ -50,7 +46,6 @@ import { ApiError, BookingApi, operatorApi, recordApi } from "@/lib/api";
 import type {
   ProviderBooking,
   MedicalRecord,
-  MedicineItem,
 } from "@/types/auth";
 
 const STATUS_FILTERS = [
@@ -61,12 +56,6 @@ const STATUS_FILTERS = [
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
 ] as const;
-
-const createEmptyMedicine = (): MedicineItem => ({
-  name: "",
-  dosage: "",
-  duration: "",
-});
 
 export default function OperatorCustomersPage() {
   const { user } = useAuth();
@@ -104,16 +93,6 @@ export default function OperatorCustomersPage() {
     "edit"
   );
   const [meetLinkDraft, setMeetLinkDraft] = useState("");
-
-  // Prescription composer state
-  const [activeRxBookingId, setActiveRxBookingId] = useState<
-    string | null
-  >(null);
-  const [medicines, setMedicines] = useState<MedicineItem[]>([
-    createEmptyMedicine(),
-  ]);
-  const [advice, setAdvice] = useState("");
-  const [savingRx, setSavingRx] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -235,12 +214,12 @@ export default function OperatorCustomersPage() {
     setDownloadingNotesId(BookingId);
     try {
       await BookingApi.downloadNotesPdf(BookingId);
-      toast.success("Consultation notes PDF downloaded.");
+      toast.success("Service notes PDF downloaded.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Unable to download consultation notes PDF."
+          : "Unable to download service notes PDF."
       );
     } finally {
       setDownloadingNotesId(null);
@@ -317,71 +296,6 @@ export default function OperatorCustomersPage() {
     }
   };
 
-  const openPrescriptionForm = (BookingId: string) => {
-    setMeetEditorId(null);
-    setActiveRxBookingId(BookingId);
-    setMedicines([createEmptyMedicine()]);
-    setAdvice("");
-  };
-
-  const updateMedicineField = (
-    index: number,
-    field: keyof MedicineItem,
-    value: string
-  ) => {
-    setMedicines((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
-    );
-  };
-
-  const handleSavePrescription = async (
-    event: FormEvent<HTMLFormElement>,
-    BookingId: string
-  ) => {
-    event.preventDefault();
-
-    const cleaned = medicines.map((m) => ({
-      name: m.name.trim(),
-      dosage: m.dosage.trim(),
-      duration: m.duration.trim(),
-    }));
-
-    if (
-      cleaned.length === 0 ||
-      cleaned.some((m) => !m.name || !m.dosage || !m.duration)
-    ) {
-      toast.error("Please fill in medicine name, dosage, and duration.");
-      return;
-    }
-
-    setSavingRx(true);
-    try {
-      const res = await operatorApi.createPrescription(BookingId, {
-        medicines: cleaned,
-        ...(advice.trim() ? { advice: advice.trim() } : {}),
-      });
-
-      setBookings((prev) =>
-        prev.map((item) =>
-          item.id === BookingId
-            ? { ...item, prescription: res.prescription }
-            : item
-        )
-      );
-      setActiveRxBookingId(null);
-      setExpandedId(BookingId);
-      toast.success("Digital prescription saved.");
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Failed to save prescription."
-      );
-    } finally {
-      setSavingRx(false);
-    }
-  };
-
   const renderMeetEditor = (appt: ProviderBooking) => {
     const isBusy = updatingId === appt.id;
     return (
@@ -392,8 +306,8 @@ export default function OperatorCustomersPage() {
         >
           <Video className="size-3.5 text-sky-600" />
           {meetEditorMode === "confirm"
-            ? "Paste Google Meet Link & Confirm Online Booking"
-            : "Google Meet Link for Online Consultation"}
+            ? "Paste Video Link & Confirm Online Booking"
+            : "Video Link for Online Session"}
         </Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
@@ -443,140 +357,6 @@ export default function OperatorCustomersPage() {
     );
   };
 
-  const renderPrescriptionComposer = (appt: ProviderBooking) => {
-    return (
-      <form
-        onSubmit={(e) => void handleSavePrescription(e, appt.id)}
-        className="space-y-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4"
-      >
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-slate-900">
-            Write Digital Prescription — {appt.Customer?.name || "Customer"}
-          </h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setMedicines((prev) => [...prev, createEmptyMedicine()])
-            }
-            className="gap-1 border-sky-200 bg-white text-sky-700 hover:bg-sky-50"
-          >
-            <Plus className="size-3.5" />
-            Add Medicine
-          </Button>
-        </div>
-
-        <div className="space-y-2.5">
-          {medicines.map((med, idx) => (
-            <div key={idx} className="grid gap-2 sm:grid-cols-12">
-              <div className="sm:col-span-5">
-                <Input
-                  placeholder="..."
-                  aria-label={`Medicine ${idx + 1} name`}
-                  value={med.name}
-                  onChange={(e) =>
-                    updateMedicineField(idx, "name", e.target.value)
-                  }
-                  disabled={savingRx}
-                  className="bg-white"
-                />
-                <p className="mt-0.5 text-[10px] text-slate-500">
-                  Medicine name
-                </p>
-              </div>
-              <div className="sm:col-span-3">
-                <Input
-                  placeholder="..."
-                  aria-label={`Medicine ${idx + 1} dosage`}
-                  value={med.dosage}
-                  onChange={(e) =>
-                    updateMedicineField(idx, "dosage", e.target.value)
-                  }
-                  disabled={savingRx}
-                  className="bg-white"
-                />
-                <p className="mt-0.5 text-[10px] text-slate-500">Dosage</p>
-              </div>
-              <div className="sm:col-span-3">
-                <Input
-                  placeholder="..."
-                  aria-label={`Medicine ${idx + 1} duration`}
-                  value={med.duration}
-                  onChange={(e) =>
-                    updateMedicineField(idx, "duration", e.target.value)
-                  }
-                  disabled={savingRx}
-                  className="bg-white"
-                />
-                <p className="mt-0.5 text-[10px] text-slate-500">Duration</p>
-              </div>
-              <div className="flex justify-end sm:col-span-1">
-                {medicines.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Remove medicine row"
-                    onClick={() =>
-                      setMedicines((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                    disabled={savingRx}
-                    className="text-rose-600 hover:bg-rose-50"
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor={`advice-${appt.id}`}>
-            Clinical Advice (optional)
-          </Label>
-          <textarea
-            id={`advice-${appt.id}`}
-            rows={3}
-            placeholder="..."
-            value={advice}
-            onChange={(e) => setAdvice(e.target.value)}
-            disabled={savingRx}
-            className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={savingRx}
-            onClick={() => setActiveRxBookingId(null)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={savingRx}
-            className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
-          >
-            {savingRx ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              "Save Prescription"
-            )}
-          </Button>
-        </div>
-      </form>
-    );
-  };
-
   const renderExpandedDetails = (appt: ProviderBooking) => {
     const CustomerId = appt.Customer?.id;
     const records = CustomerId ? CustomerRecordsMap[CustomerId] || [] : [];
@@ -586,7 +366,6 @@ export default function OperatorCustomersPage() {
     const hasDetails = Boolean(
       appt.reason ||
         appt.medicalHistory ||
-        appt.prescription ||
         records.length > 0 ||
         isLoadingRecs ||
         (appt.consultationMode === "Online" && appt.meetingLink) ||
@@ -596,8 +375,8 @@ export default function OperatorCustomersPage() {
     if (!hasDetails) {
       return (
         <p className="text-xs text-slate-500">
-          No additional visit notes, medical history, or prescription recorded
-          for this Booking yet.
+          No additional service notes or customer documents recorded for this
+          booking yet.
         </p>
       );
     }
@@ -608,7 +387,7 @@ export default function OperatorCustomersPage() {
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-slate-600">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
               <Building2 className="size-3.5 text-emerald-600" />
-              Clinic:{" "}
+              Service Area:{" "}
               {[user?.clinic, user?.location].filter(Boolean).join(", ") ||
                 "..."}
             </span>
@@ -618,7 +397,7 @@ export default function OperatorCustomersPage() {
         {appt.reason ? (
           <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
             <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-              Reason for Visit
+              Service Request Details
             </p>
             <p className="mt-1 leading-relaxed text-slate-800">{appt.reason}</p>
           </div>
@@ -626,10 +405,10 @@ export default function OperatorCustomersPage() {
 
         {appt.medicalHistory ? (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-slate-800">
-            <HeartPulse className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <FileText className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <div>
               <p className="text-[11px] font-semibold tracking-wide text-amber-900 uppercase">
-                Relevant Medical History
+                Additional Notes
               </p>
               <p className="mt-1 leading-relaxed">{appt.medicalHistory}</p>
             </div>
@@ -648,84 +427,22 @@ export default function OperatorCustomersPage() {
               rel="noopener noreferrer"
               className="inline-flex shrink-0 items-center gap-1 font-semibold text-sky-700 hover:underline"
             >
-              Open Google Meet
+              Open Meeting Link
               <ExternalLink className="size-3" />
             </a>
           </div>
         ) : null}
 
-        {appt.prescription ? (
-          <div className="rounded-xl border border-sky-200 bg-white p-4">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-sky-800 uppercase">
-                <FileText className="size-4 text-sky-600" />
-                Digital Prescription &middot;{" "}
-                {formatDate(appt.prescription.createdAt)}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={downloadingNotesId === appt.id}
-                  onClick={() => void handleDownloadNotes(appt.id)}
-                  className="h-7 gap-1 text-xs text-sky-700 hover:bg-sky-50"
-                >
-                  {downloadingNotesId === appt.id ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Download className="size-3.5" />
-                  )}
-                  Download Notes (PDF)
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => window.print()}
-                  className="h-7 gap-1 text-xs text-sky-700 hover:bg-sky-50"
-                >
-                  <Printer className="size-3.5" />
-                  Print
-                </Button>
-              </div>
-            </div>
-
-            <div className="mt-3 space-y-2">
-              {appt.prescription.medicines.map((med, idx) => (
-                <div
-                  key={`${med.name}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50/80 px-3 py-2 text-xs"
-                >
-                  <span className="font-semibold text-slate-900">
-                    {idx + 1}. {med.name}
-                  </span>
-                  <span className="text-slate-600">
-                    {med.dosage} &middot; {med.duration}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {appt.prescription.advice ? (
-              <p className="mt-3 text-xs leading-relaxed text-slate-700">
-                <strong className="text-slate-900">Advice:</strong>{" "}
-                {appt.prescription.advice}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Customer Uploaded Medical Records */}
+        {/* Customer Uploaded Service Documents */}
         {isLoadingRecs ? (
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500">
             <Loader2 className="size-3.5 animate-spin text-sky-600" />
-            Loading Customer medical records...
+            Loading customer documents...
           </div>
         ) : records.length > 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-3.5">
             <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-              Customer Medical Records ({records.length})
+              Customer Service Documents ({records.length})
             </p>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
               {records.map((rec) => (
@@ -806,7 +523,6 @@ export default function OperatorCustomersPage() {
   const renderActions = (appt: ProviderBooking) => {
     const isBusy = updatingId === appt.id;
     const isDownloadingNotes = downloadingNotesId === appt.id;
-    const isComposingRx = activeRxBookingId === appt.id;
     const isOnlineActive =
       (appt.status === "Confirmed" || appt.status === "In-Progress") &&
       appt.consultationMode === "Online";
@@ -816,7 +532,7 @@ export default function OperatorCustomersPage() {
         className="flex flex-wrap items-center gap-1.5 lg:justify-end"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Prominent Video Consultation / Google Meet controls on Online */}
+        {/* Prominent Video Call / Meeting controls on Online */}
         {appt.status === "In-Progress" && appt.consultationMode === "Online" ? (
           <Button
             type="button"
@@ -825,7 +541,7 @@ export default function OperatorCustomersPage() {
             className="h-8 gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-indigo-700"
           >
             <Video className="size-3.5" />
-            Join Video Consultation
+            Join Video Call
           </Button>
         ) : isOnlineActive && appt.meetingLink ? (
           <a
@@ -839,7 +555,7 @@ export default function OperatorCustomersPage() {
               className="h-8 gap-1 rounded-lg bg-sky-600 px-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-sky-700"
             >
               <Video className="size-3.5" />
-              Join Google Meet
+              Join Meeting
               <ExternalLink className="size-3" />
             </Button>
           </a>
@@ -852,7 +568,6 @@ export default function OperatorCustomersPage() {
             variant={appt.meetingLink ? "outline" : "default"}
             disabled={isBusy}
             onClick={() => {
-              setActiveRxBookingId(null);
               if (meetEditorId === appt.id) {
                 setMeetEditorId(null);
               } else {
@@ -868,7 +583,7 @@ export default function OperatorCustomersPage() {
             }
           >
             <Video className="size-3.5" />
-            {appt.meetingLink ? "Edit Meet" : "Add Meet Link"}
+            {appt.meetingLink ? "Edit Link" : "Add Link"}
           </Button>
         ) : null}
 
@@ -879,7 +594,6 @@ export default function OperatorCustomersPage() {
               size="sm"
               disabled={isBusy}
               onClick={() => {
-                setActiveRxBookingId(null);
                 if (appt.consultationMode === "Online") {
                   setMeetEditorId(appt.id);
                   setMeetEditorMode("confirm");
@@ -925,7 +639,7 @@ export default function OperatorCustomersPage() {
             ) : (
               <Play className="size-3.5" />
             )}
-            Start Consultation
+            Start Service
           </Button>
         ) : null}
 
@@ -950,58 +664,18 @@ export default function OperatorCustomersPage() {
           <Button
             type="button"
             size="sm"
-            variant={isComposingRx ? "secondary" : "default"}
-            onClick={() =>
-              isComposingRx
-                ? setActiveRxBookingId(null)
-                : openPrescriptionForm(appt.id)
-            }
-            className={`h-8 gap-1 rounded-lg px-2.5 text-xs ${
-              isComposingRx
-                ? ""
-                : "bg-sky-600 text-white hover:bg-sky-700"
-            }`}
+            variant="outline"
+            disabled={isDownloadingNotes}
+            onClick={() => void handleDownloadNotes(appt.id)}
+            className="h-8 gap-1 rounded-lg border-sky-200 px-2.5 text-xs text-sky-700 hover:bg-sky-50"
           >
-            <ClipboardList className="size-3.5" />
-            {isComposingRx
-              ? "Close Form"
-              : appt.prescription
-                ? "New Rx"
-                : "Write Prescription"}
+            {isDownloadingNotes ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+            Download Summary (PDF)
           </Button>
-        ) : null}
-
-        {appt.prescription ? (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isDownloadingNotes}
-              onClick={() => void handleDownloadNotes(appt.id)}
-              className="h-8 gap-1 rounded-lg border-sky-200 px-2.5 text-xs text-sky-700 hover:bg-sky-50"
-            >
-              {isDownloadingNotes ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Download className="size-3.5" />
-              )}
-              Download Notes (PDF)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setExpandedId(appt.id);
-                window.print();
-              }}
-              className="h-8 gap-1 rounded-lg border-slate-200 px-2.5 text-xs text-slate-700 hover:bg-slate-50"
-            >
-              <Printer className="size-3.5 text-sky-600" />
-              Print
-            </Button>
-          </>
         ) : null}
       </div>
     );
@@ -1022,8 +696,7 @@ export default function OperatorCustomersPage() {
             My Bookings
           </h1>
           <p className="text-sm text-slate-600">
-            Confirm incoming visits, mark consultations completed, and write
-            digital prescriptions.
+            Confirm incoming bookings, start services, and mark completed jobs.
           </p>
         </div>
 
@@ -1160,7 +833,6 @@ export default function OperatorCustomersPage() {
                     const isEditingMeet =
                       meetEditorId === appt.id &&
                       appt.consultationMode === "Online";
-                    const isComposingRx = activeRxBookingId === appt.id;
                     const phoneDisplay =
                       appt.contactPhone || appt.Customer?.phone;
 
@@ -1196,6 +868,12 @@ export default function OperatorCustomersPage() {
                                     <Phone className="size-3 text-sky-600" />
                                     {phoneDisplay}
                                   </p>
+                                ) : null}
+                                {appt.servicePackage ? (
+                                  <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                                    Package: {appt.servicePackage.name} (৳
+                                    {appt.servicePackage.price.toLocaleString()})
+                                  </span>
                                 ) : null}
                                 {appt.reason ? (
                                   <p className="line-clamp-1 max-w-52 text-[11px] text-slate-500">
@@ -1261,12 +939,6 @@ export default function OperatorCustomersPage() {
                             <div className="flex flex-col items-start gap-1.5">
                               <BookingStatusBadge status={appt.status} />
                               {renderAttendanceControls(appt)}
-                              {appt.prescription ? (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                                  <FileText className="size-3" />
-                                  Rx Saved
-                                </span>
-                              ) : null}
                             </div>
                           </td>
 
@@ -1277,13 +949,10 @@ export default function OperatorCustomersPage() {
                         </tr>
 
                         {/* Expandable Detail Row + Inline Editors */}
-                        {isExpanded || isEditingMeet || isComposingRx ? (
+                        {isExpanded || isEditingMeet ? (
                           <tr className="bg-slate-50/70">
                             <td colSpan={6} className="space-y-3 px-5 py-4">
                               {isEditingMeet ? renderMeetEditor(appt) : null}
-                              {isComposingRx
-                                ? renderPrescriptionComposer(appt)
-                                : null}
                               {isExpanded ? renderExpandedDetails(appt) : null}
                             </td>
                           </tr>
@@ -1303,7 +972,6 @@ export default function OperatorCustomersPage() {
               const isEditingMeet =
                 meetEditorId === appt.id &&
                 appt.consultationMode === "Online";
-              const isComposingRx = activeRxBookingId === appt.id;
               const phoneDisplay = appt.contactPhone || appt.Customer?.phone;
 
               return (
@@ -1396,7 +1064,6 @@ export default function OperatorCustomersPage() {
                     <div>{renderActions(appt)}</div>
 
                     {isEditingMeet ? renderMeetEditor(appt) : null}
-                    {isComposingRx ? renderPrescriptionComposer(appt) : null}
                     {isExpanded ? renderExpandedDetails(appt) : null}
                   </CardContent>
                 </Card>
@@ -1478,7 +1145,7 @@ export default function OperatorCustomersPage() {
             : "")
         }
         participantName={user?.name}
-        title={`Video Consultation — ${activeVideoAppt?.Customer?.name || "Customer"}`}
+        title={`Video Call — ${activeVideoAppt?.Customer?.name || "Customer"}`}
         onClose={() => setActiveVideoAppt(null)}
       />
     </div>

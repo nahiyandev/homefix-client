@@ -6,13 +6,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  BriefcaseMedical,
+  Briefcase,
   Building2,
   FileBadge,
   Heart,
   MapPin,
   Star,
-  Stethoscope,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,9 +25,9 @@ interface ProviderCardProps {
 }
 
 const getInitials = (name: string): string => {
-  const cleaned = name.replace(/^Dr\.?\s+/i, "").trim();
+  const cleaned = name.trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "SC";
+  if (parts.length === 0) return "HF";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
@@ -49,7 +49,7 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
       {/* Top Large 4:3 Photo Banner */}
       <div className="relative aspect-4/3 w-full overflow-hidden bg-linear-to-br from-teal-50 via-slate-50 to-teal-100/70">
         <Link
-          href={`/Providers/${Provider.id}`}
+          href={`/providers/${Provider.id}`}
           aria-label={`View ${Provider.name}'s profile`}
           className="block size-full"
         >
@@ -69,7 +69,7 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
               <span className="inline-flex size-20 items-center justify-center rounded-full border-2 border-teal-200 bg-white/90 text-2xl font-bold tracking-tight text-teal-700 shadow-sm">
                 {getInitials(Provider.name)}
               </span>
-              <Stethoscope className="size-4 text-teal-600/60" />
+              <Wrench className="size-4 text-teal-600/60" />
             </div>
           )}
         </Link>
@@ -80,11 +80,11 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-slate-900/40 via-slate-900/10 to-transparent"
         />
 
-        {/* Top-left overlay badges: Department + Verified */}
+        {/* Top-left overlay badges: Category + Verified */}
         <div className="pointer-events-none absolute left-3 top-3 flex max-w-[78%] flex-wrap items-center gap-1.5">
-          {Provider.department ? (
+          {Provider.category ? (
             <span className="truncate rounded-full border border-white/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-teal-800 shadow-xs backdrop-blur-sm">
-              {Provider.department}
+              {Provider.category}
             </span>
           ) : null}
           {Provider.isVerified ? (
@@ -137,22 +137,22 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
           <div>
             <div className="flex items-center gap-1.5">
               <Link
-                href={`/Providers/${Provider.id}`}
+                href={`/providers/${Provider.id}`}
                 className="truncate text-lg font-bold tracking-tight text-slate-900 transition-colors hover:text-teal-700"
               >
                 {Provider.name}
               </Link>
               {Provider.isVerified ? (
                 <BadgeCheck
-                  aria-label="Verified Specialist"
+                  aria-label="Verified Provider"
                   className="size-4.5 shrink-0 text-teal-600"
                 />
               ) : null}
             </div>
 
-            {Provider.department ? (
+            {Provider.category ? (
               <p className="mt-0.5 text-xs font-medium text-teal-700">
-                {Provider.department}
+                {Provider.category}
               </p>
             ) : null}
 
@@ -200,7 +200,7 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {typeof Provider.experienceYears === "number" ? (
                     <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      <BriefcaseMedical className="size-3 text-teal-600" />
+                      <Briefcase className="size-3 text-teal-600" />
                       {Provider.experienceYears}{" "}
                       {Provider.experienceYears === 1 ? "yr exp" : "yrs exp"}
                     </span>
@@ -221,16 +221,16 @@ export function ProviderCard({ Provider }: ProviderCardProps) {
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
           <div>
             <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">
-              Consultation Fee
+              Starting Fee
             </p>
             <p className="text-xl font-bold tracking-tight text-teal-700">
               {typeof Provider.consultationFee === "number"
                 ? `৳${Provider.consultationFee.toLocaleString()}`
-                : "Contact clinic"}
+                : "Contact provider"}
             </p>
           </div>
 
-          <Link href={`/Providers/${Provider.id}`}>
+          <Link href={`/providers/${Provider.id}`}>
             <Button
               type="button"
               size="sm"

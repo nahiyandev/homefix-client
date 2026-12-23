@@ -33,7 +33,7 @@ export function JitsiVideoModal({
   open,
   meetingLink,
   participantName,
-  title = "Video Consultation",
+  title = "Video Call",
   onClose,
 }: JitsiVideoModalProps) {
   if (!open || !meetingLink) return null;
@@ -103,7 +103,7 @@ export function JitsiVideoModal({
                   External Meeting Room Configured
                 </p>
                 <p className="max-w-md text-xs text-slate-400">
-                  This consultation uses an external meeting link. Click below
+                  This session uses an external meeting link. Click below
                   to open the session directly.
                 </p>
               </div>
@@ -114,7 +114,7 @@ export function JitsiVideoModal({
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
               >
                 <Video className="size-4" />
-                Launch Consultation Link
+                Launch Meeting Link
                 <ExternalLink className="size-4" />
               </a>
             </div>

@@ -77,7 +77,7 @@ export default function CustomerPaymentsPage() {
           Payment History
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Review your consultation payments and transaction records.
+          Review your booking payments and transaction records.
         </p>
       </div>
 
@@ -105,9 +105,9 @@ export default function CustomerPaymentsPage() {
               No payments yet — your payment history will appear here after your
               first booking.
             </p>
-            <Link href="/Providers" className="mt-2">
+            <Link href="/providers" className="mt-2">
               <Button type="button" variant="outline" className="gap-2">
-                Find a Specialist
+                Find a Provider
                 <ArrowRight className="size-4" />
               </Button>
             </Link>

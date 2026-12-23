@@ -123,8 +123,8 @@ export default function AdminVerificationPage() {
             Provider Verification Queue
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Review medical credentials before approving Providers for the public
-            specialist directory.
+            Review trade credentials before approving providers for the public
+            service directory.
           </p>
         </div>
 
@@ -132,7 +132,7 @@ export default function AdminVerificationPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
-            placeholder="Search name or department..."
+            placeholder="Search name or service category..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -162,7 +162,7 @@ export default function AdminVerificationPage() {
             <p className="max-w-md text-sm text-slate-600">
               {search.trim()
                 ? "No pending Providers match that search."
-                : "All submitted specialist applications have been reviewed."}
+                : "All submitted provider applications have been reviewed."}
             </p>
           </CardContent>
         </Card>
@@ -191,9 +191,9 @@ export default function AdminVerificationPage() {
                           <h2 className="text-lg font-semibold text-slate-900">
                             {Provider.name}
                           </h2>
-                          {Provider.department ? (
+                          {Provider.category ? (
                             <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-                              {Provider.department}
+                              {Provider.category}
                             </span>
                           ) : null}
                           <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
@@ -361,7 +361,7 @@ export default function AdminVerificationPage() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={Provider.licenseDocumentUrl}
-                            alt={`${Provider.name} medical license document`}
+                            alt={`${Provider.name} license document`}
                             className="max-h-56 w-auto rounded object-contain"
                           />
                         </div>

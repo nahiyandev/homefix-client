@@ -185,12 +185,12 @@ export default function OperatorSlotsPage() {
       });
 
       setSlots((prev) => sortSlots([...prev, res.slot]));
-      toast.success("Consultation slot created.");
+      toast.success("Booking slot created.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Could not create consultation slot."
+          : "Could not create booking slot."
       );
     } finally {
       setCreating(false);
@@ -263,7 +263,7 @@ export default function OperatorSlotsPage() {
           Schedule Management
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          My Consultation Slots
+          My Booking Slots
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Create, edit, or remove your available time slots. Overlapping slots
@@ -278,7 +278,7 @@ export default function OperatorSlotsPage() {
             Create New Slot
           </CardTitle>
           <CardDescription>
-            Choose a date, non-overlapping time window, consultation fee, and
+            Choose a date, non-overlapping time window, service fee, and
             mode.
           </CardDescription>
         </CardHeader>

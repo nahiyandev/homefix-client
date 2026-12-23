@@ -27,8 +27,8 @@ import type { MedicalRecord, RecordCategory } from "@/types/auth";
 
 const CATEGORIES: RecordCategory[] = [
   "Report",
-  "Prescription",
-  "Test Result",
+  "Receipt",
+  "Warranty",
   "Other",
 ];
 
@@ -63,7 +63,7 @@ export default function CustomerRecordsPage() {
           toast.error(
             error instanceof ApiError
               ? error.message
-              : "Failed to load medical records."
+              : "Failed to load service documents."
           );
         }
       } finally {
@@ -126,12 +126,12 @@ export default function CustomerRecordsPage() {
       setCategory("Report");
       setNotes("");
       setSelectedFile(null);
-      toast.success("Medical record uploaded securely.");
+      toast.success("Service document uploaded securely.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to upload medical record."
+          : "Failed to upload service document."
       );
     } finally {
       setUploading(false);
@@ -143,12 +143,12 @@ export default function CustomerRecordsPage() {
     try {
       await recordApi.remove(id);
       setRecords((prev) => prev.filter((item) => item.id !== id));
-      toast.success("Medical record removed.");
+      toast.success("Service document removed.");
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Failed to delete medical record."
+          : "Failed to delete service document."
       );
     } finally {
       setDeletingId(null);
@@ -159,14 +159,14 @@ export default function CustomerRecordsPage() {
     <div className="space-y-6">
       <div className="rounded-2xl border border-teal-200 bg-linear-to-r from-teal-50 via-white to-teal-50/60 p-5 shadow-xs sm:p-6">
         <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-teal-700 uppercase">
-          Health Vault
+          Document Vault
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Medical Records
+          Service Documents
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Upload lab reports, prescriptions, and test results (JPG, PNG, WebP,
-          or PDF up to 5 MB). Only you and Providers you book with can view these
+          Upload service reports, receipts, and warranties (JPG, PNG, WebP,
+          or PDF up to 5 MB). Only you and providers you book with can view these
           files.
         </p>
       </div>
@@ -175,10 +175,10 @@ export default function CustomerRecordsPage() {
       <Card className="rounded-2xl border-slate-200 bg-white shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold text-slate-900">
-            Upload New Medical Record
+            Upload New Service Document
           </CardTitle>
           <CardDescription>
-            Keep your reports organized ahead of upcoming consultations.
+            Keep your photos, receipts, and warranties organized ahead of upcoming bookings.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -189,7 +189,7 @@ export default function CustomerRecordsPage() {
                 <Input
                   id="record-title"
                   type="text"
-                  placeholder="e.g. Blood Sugar Test Report"
+                  placeholder="e.g. AC Warranty Card or Leak Photo"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   disabled={uploading}
@@ -221,7 +221,7 @@ export default function CustomerRecordsPage() {
               <Input
                 id="record-notes"
                 type="text"
-                placeholder="Optional note for your specialist"
+                placeholder="Optional note for your provider"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 disabled={uploading}
@@ -291,11 +291,11 @@ export default function CustomerRecordsPage() {
               <FileHeart className="size-6" />
             </span>
             <h2 className="text-base font-semibold text-slate-900">
-              No medical records uploaded yet
+              No service documents uploaded yet
             </h2>
             <p className="max-w-md text-xs text-slate-500">
-              Upload your reports or prescriptions above so your Providers can
-              review them during consultations.
+              Upload your reports, receipts, or warranties above so your providers can
+              review them before or during service visits.
             </p>
           </CardContent>
         </Card>

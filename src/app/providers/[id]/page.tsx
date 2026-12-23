@@ -8,11 +8,12 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  BriefcaseMedical,
+  Briefcase,
   Building2,
   CalendarClock,
   CalendarDays,
   Check,
+  CheckCircle2,
   Clock,
   CreditCard,
   FileBadge,
@@ -20,10 +21,11 @@ import {
   Loader2,
   MapPin,
   MessageSquareText,
+  Package,
   ShieldCheck,
   Star,
-  Stethoscope,
   Video,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/components/dashboard/StatusBadge";
@@ -61,12 +63,13 @@ import type {
   ProviderReview,
   PaymentGateway,
   PublicProviderSlot,
+  ServicePackage,
 } from "@/types/auth";
 
 const getInitials = (name: string): string => {
-  const cleaned = name.replace(/^Dr\.?\s+/i, "").trim();
+  const cleaned = name.trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "SC";
+  if (parts.length === 0) return "HF";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
@@ -81,9 +84,11 @@ export default function ProviderProfilePage() {
 
   const [Provider, setProvider] = useState<Provider | null>(null);
   const [reviews, setReviews] = useState<ProviderReview[]>([]);
+  const [packages, setPackages] = useState<ServicePackage[]>([]);
+  const [selectedPackageId, setSelectedPackageId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(Boolean(ProviderId));
   const [error, setError] = useState<string | null>(
-    ProviderId ? null : "Specialist not found."
+    ProviderId ? null : "Provider not found."
   );
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
@@ -142,16 +147,22 @@ export default function ProviderProfilePage() {
       setIsLoading(true);
       setError(null);
       try {
-        const [ProviderRes, slotsRes, reviewsRes] = await Promise.all([
-          ProviderApi.getById(ProviderId),
-          ProviderApi.slots(ProviderId),
-          ProviderApi.reviews(ProviderId),
-        ]);
+        const [ProviderRes, slotsRes, reviewsRes, packagesRes] =
+          await Promise.all([
+            ProviderApi.getById(ProviderId),
+            ProviderApi.slots(ProviderId),
+            ProviderApi.reviews(ProviderId),
+            ProviderApi.packages(ProviderId).catch(() => ({
+              status: "ok" as const,
+              packages: [],
+            })),
+          ]);
 
         if (!active) return;
 
         setProvider(ProviderRes.Provider);
         setReviews(reviewsRes.reviews);
+        setPackages(packagesRes.packages || []);
         setAvailableDates(slotsRes.availableDates);
 
         if (slotsRes.availableDates.length > 0) {
@@ -169,7 +180,7 @@ export default function ProviderProfilePage() {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Could not load specialist profile."
+              : "Could not load provider profile."
           );
         }
       } finally {
@@ -237,6 +248,11 @@ export default function ProviderProfilePage() {
   };
 
   const selectedSlot = slots.find((s) => s.id === selectedSlotId) ?? null;
+  const selectedPackage =
+    packages.find((p) => p.id === selectedPackageId) ?? null;
+  const effectiveBookingAmount = selectedPackage
+    ? selectedPackage.price
+    : selectedSlot?.fee ?? Provider?.consultationFee ?? 0;
 
   const isValidBdPhone = (value: string): boolean => {
     const compact = value.replace(/[\s-]/g, "").trim();
@@ -257,13 +273,13 @@ export default function ProviderProfilePage() {
     if (!Provider) return;
 
     if (!user) {
-      toast.info("Please sign in as a Customer to book a consultation.");
+      toast.info("Please sign in as a customer to book a service.");
       router.push("/login");
       return;
     }
 
     if (user.role !== "Customer") {
-      toast.error("Only Customer accounts can book consultations.");
+      toast.error("Only customer accounts can book home services.");
       return;
     }
 
@@ -284,7 +300,7 @@ export default function ProviderProfilePage() {
     const cleanedReason = reason.trim();
     if (!cleanedReason || cleanedReason.length < 3) {
       nextErrors.reason =
-        "Please describe your symptoms or reason for visit (min 3 characters).";
+        "Please describe the service you need (min 3 characters).";
     }
 
     if (nextErrors.contactPhone || nextErrors.reason) {
@@ -317,6 +333,7 @@ export default function ProviderProfilePage() {
         ProviderId: Provider.id,
         date: selectedDate,
         slotId: selectedSlot.id,
+        ...(selectedPackage ? { packageId: selectedPackage.id } : {}),
         contactPhone: cleanedPhone,
         reason: cleanedReason,
         ...(medicalHistory.trim()
@@ -333,9 +350,9 @@ export default function ProviderProfilePage() {
             senderNumber: cleanedSender,
           });
           toast.success(
-            `${formatPaymentMethodLabel(gateway)} payment confirmed! Your Booking is now Confirmed.`
+            `${formatPaymentMethodLabel(gateway)} payment confirmed! Your booking is now Confirmed.`
           );
-          router.push("/dashboard/Customer/Bookings");
+          router.push("/dashboard/customer/bookings");
           return;
         } catch (mfsError) {
           toast.error(
@@ -395,11 +412,11 @@ export default function ProviderProfilePage() {
     <main className="flex-1 bg-slate-50/60 py-8 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
         <Link
-          href="/Providers"
+          href="/providers"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 transition-colors hover:text-teal-800"
         >
           <ArrowLeft className="size-4" />
-          Back to All Specialists
+          Back to All Providers
         </Link>
 
         {isLoading ? (
@@ -416,15 +433,15 @@ export default function ProviderProfilePage() {
           <Card className="rounded-2xl border-slate-200 bg-white">
             <CardContent className="flex flex-col items-center gap-3 p-12 text-center">
               <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
-                <Stethoscope className="size-7" />
+                <Wrench className="size-7" />
               </span>
               <h1 className="text-xl font-semibold text-slate-900">
-                {error || "Specialist not found"}
+                {error || "Provider not found"}
               </h1>
               <p className="max-w-md text-sm text-slate-600">
                 This profile may not exist or is awaiting verification.
               </p>
-              <Link href="/Providers" className="mt-2">
+              <Link href="/providers" className="mt-2">
                 <Button type="button" className="gap-1.5">
                   Browse All Providers
                   <ArrowRight className="size-4" />
@@ -458,7 +475,7 @@ export default function ProviderProfilePage() {
                           <span className="inline-flex size-20 items-center justify-center rounded-full border-2 border-teal-200 bg-white text-2xl font-bold text-teal-700 shadow-xs">
                             {getInitials(Provider.name)}
                           </span>
-                          <Stethoscope className="size-4 text-teal-600/60" />
+                          <Wrench className="size-4 text-teal-600/60" />
                         </div>
                       )}
                     </div>
@@ -478,9 +495,9 @@ export default function ProviderProfilePage() {
                               </span>
                             ) : null}
                           </div>
-                          {Provider.department ? (
+                          {Provider.category ? (
                             <p className="mt-1 text-sm font-semibold text-teal-700">
-                              {Provider.department}
+                              {Provider.category}
                             </p>
                           ) : null}
                         </div>
@@ -530,7 +547,7 @@ export default function ProviderProfilePage() {
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-800">
                           {typeof Provider.consultationFee === "number"
                             ? `৳${Provider.consultationFee.toLocaleString()} / visit`
-                            : "Contact clinic"}
+                            : "Contact provider"}
                         </span>
                       </div>
 
@@ -541,12 +558,12 @@ export default function ProviderProfilePage() {
                           {Provider.licenseNumber ? (
                             <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                               <FileBadge className="size-3.5 text-teal-600" />
-                              BMDC: {Provider.licenseNumber}
+                              License: {Provider.licenseNumber}
                             </span>
                           ) : null}
                           {typeof Provider.experienceYears === "number" ? (
                             <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                              <BriefcaseMedical className="size-3.5 text-teal-600" />
+                              <Briefcase className="size-3.5 text-teal-600" />
                               {Provider.experienceYears}{" "}
                               {Provider.experienceYears === 1
                                 ? "year"
@@ -570,7 +587,7 @@ export default function ProviderProfilePage() {
                             <Building2 className="mt-0.5 size-5 shrink-0 text-teal-600" />
                             <div>
                               <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                                Primary Clinic
+                                Service Area / Workshop
                               </p>
                               <p className="mt-0.5 text-sm font-semibold text-slate-900">
                                 {Provider.clinic}
@@ -609,6 +626,74 @@ export default function ProviderProfilePage() {
                 ) : null}
               </Card>
 
+              {/* Service Packages Card */}
+              {packages.length > 0 ? (
+                <Card
+                  id="service-packages"
+                  className="rounded-2xl border-slate-200 bg-white shadow-xs"
+                >
+                  <CardHeader className="border-b border-slate-100 pb-4">
+                    <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+                      <Package className="size-4.5 text-teal-600" />
+                      Service Packages
+                    </CardTitle>
+                    <CardDescription>
+                      Pick a fixed-price package below to include it with your
+                      booking.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-3.5 pt-5 sm:grid-cols-2">
+                    {packages.map((pkg) => {
+                      const isPicked = selectedPackageId === pkg.id;
+                      return (
+                        <button
+                          key={pkg.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedPackageId((prev) =>
+                              prev === pkg.id ? "" : pkg.id
+                            )
+                          }
+                          className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all ${
+                            isPicked
+                              ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20"
+                              : "border-slate-200 bg-slate-50/50 hover:border-teal-300 hover:bg-white"
+                          }`}
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="text-sm font-bold text-slate-900">
+                                {pkg.name}
+                              </h3>
+                              <span className="shrink-0 text-sm font-bold text-teal-700 tabular-nums">
+                                ৳{pkg.price.toLocaleString()}
+                              </span>
+                            </div>
+                            <p className="text-xs leading-relaxed text-slate-600">
+                              {pkg.description}
+                            </p>
+                            <ul className="space-y-1 pt-1">
+                              {pkg.includedItems.map((item, idx) => (
+                                <li
+                                  key={idx}
+                                  className="flex items-start gap-1.5 text-xs text-slate-700"
+                                >
+                                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="mt-3 pt-2 text-[11px] font-semibold text-teal-700">
+                            {isPicked ? "Selected for booking" : "Select package"}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              ) : null}
+
               {/* Customer Reviews Card */}
               <Card
                 id="Customer-reviews"
@@ -622,8 +707,8 @@ export default function ProviderProfilePage() {
                         Customer Reviews
                       </CardTitle>
                       <CardDescription>
-                        Verified feedback from Customers after completed
-                        consultations.
+                        Verified feedback from customers after completed
+                        bookings.
                       </CardDescription>
                     </div>
                     {Provider.reviewCount > 0 && Provider.averageRating !== null ? (
@@ -700,7 +785,7 @@ export default function ProviderProfilePage() {
                 <CardHeader className="border-b border-teal-100 bg-linear-to-r from-teal-50/80 via-white to-teal-50/40 pb-4">
                   <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
                     <CalendarDays className="size-5 text-teal-600" />
-                    Book Consultation
+                    Book Service
                   </CardTitle>
                   <CardDescription>
                     Reserve an open time slot and confirm via secure checkout.
@@ -755,10 +840,10 @@ export default function ProviderProfilePage() {
                         No upcoming slots published yet
                       </p>
                       <p className="text-xs text-slate-500">
-                        {Provider.name} hasn&apos;t opened consultation slots yet.
-                        Check back soon or browse other available specialists.
+                        {Provider.name} hasn&apos;t opened booking slots yet.
+                        Check back soon or browse other available providers.
                       </p>
-                      <Link href="/Providers" className="mt-2">
+                      <Link href="/providers" className="mt-2">
                         <Button
                           type="button"
                           size="sm"
@@ -883,7 +968,38 @@ export default function ProviderProfilePage() {
                         )}
                       </div>
 
-                      {/* Step 2: Customer Contact Phone (Required), Reason (Required), Medical History (Optional) */}
+                      {/* Optional Service Package Selector inside Booking Card */}
+                      {packages.length > 0 ? (
+                        <div className="space-y-2 border-t border-slate-100 pt-4">
+                          <Label
+                            htmlFor="booking-package"
+                            className="text-xs font-semibold text-slate-700"
+                          >
+                            Service Package{" "}
+                            <span className="font-normal text-slate-500">
+                              (Optional)
+                            </span>
+                          </Label>
+                          <select
+                            id="booking-package"
+                            value={selectedPackageId}
+                            onChange={(e) => setSelectedPackageId(e.target.value)}
+                            disabled={submittingBooking}
+                            className="flex h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          >
+                            <option value="">
+                              Standard visit (slot fee)
+                            </option>
+                            {packages.map((pkg) => (
+                              <option key={pkg.id} value={pkg.id}>
+                                {pkg.name} — ৳{pkg.price.toLocaleString()}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : null}
+
+                      {/* Step 2: Customer Contact Phone (Required), Service Details (Required), Additional Notes (Optional) */}
                       <div className="space-y-3.5 border-t border-slate-100 pt-4">
                         <div className="space-y-1.5">
                           <Label
@@ -897,7 +1013,7 @@ export default function ProviderProfilePage() {
                             id="booking-phone"
                             type="tel"
                             required
-                            placeholder="..."
+                            placeholder="+8801712345678"
                             value={contactPhone}
                             onChange={(e) => {
                               setContactPhone(e.target.value);
@@ -927,14 +1043,14 @@ export default function ProviderProfilePage() {
                             htmlFor="booking-reason"
                             className="text-xs font-semibold text-slate-700"
                           >
-                            Reason for Visit{" "}
+                            Service Details{" "}
                             <span className="text-rose-600">*</span>
                           </Label>
                           <Input
                             id="booking-reason"
                             type="text"
                             required
-                            placeholder="..."
+                            placeholder="e.g. Kitchen sink pipe leaking, AC gas refill..."
                             value={reason}
                             onChange={(e) => {
                               setReason(e.target.value);
@@ -960,7 +1076,7 @@ export default function ProviderProfilePage() {
                             htmlFor="booking-history"
                             className="text-xs font-semibold text-slate-700"
                           >
-                            Relevant Medical History{" "}
+                            Additional Address / Access Notes{" "}
                             <span className="font-normal text-slate-500">
                               (Optional)
                             </span>
@@ -968,15 +1084,14 @@ export default function ProviderProfilePage() {
                           <textarea
                             id="booking-history"
                             rows={3}
-                            placeholder="..."
+                            placeholder="Apartment number, gate instructions, or tools needed..."
                             value={medicalHistory}
                             onChange={(e) => setMedicalHistory(e.target.value)}
                             disabled={submittingBooking}
                             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                           />
                           <p className="text-[11px] text-slate-500">
-                            Allergies, current medications, or chronic
-                            conditions (visible to your Provider).
+                            Shared privately with your assigned provider.
                           </p>
                         </div>
                       </div>
@@ -998,7 +1113,7 @@ export default function ProviderProfilePage() {
                         {isMfsGateway(gateway) && selectedSlot ? (
                           <MfsPaymentFields
                             gateway={gateway}
-                            amount={selectedSlot.fee}
+                            amount={effectiveBookingAmount}
                             receivingNumber={
                               gateway === "bkash"
                                 ? paymentSettings.bkashNumber || ""
@@ -1024,6 +1139,11 @@ export default function ProviderProfilePage() {
                                 {formatDate(selectedDate)} ·{" "}
                                 {selectedSlot.startTime} ({selectedSlot.mode})
                               </p>
+                              {selectedPackage ? (
+                                <p className="mt-0.5 font-medium text-teal-800">
+                                  Package: {selectedPackage.name}
+                                </p>
+                              ) : null}
                               <p className="mt-0.5 text-slate-600">
                                 Pay via{" "}
                                 {isMfsGateway(gateway)
@@ -1032,7 +1152,7 @@ export default function ProviderProfilePage() {
                               </p>
                             </div>
                             <span className="text-lg font-bold text-teal-800">
-                              ৳{selectedSlot.fee.toLocaleString()}
+                              ৳{effectiveBookingAmount.toLocaleString()}
                             </span>
                           </div>
                         ) : (

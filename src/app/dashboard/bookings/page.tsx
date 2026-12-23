@@ -15,12 +15,12 @@ export default function DashboardBookingsRedirectPage() {
     }
 
     if (user.role === "Customer") {
-      router.replace("/dashboard/Customer/Bookings");
+      router.replace("/dashboard/customer/bookings");
       return;
     }
 
     if (user.role === "operator") {
-      router.replace("/dashboard/operator/Customers");
+      router.replace("/dashboard/operator/customers");
       return;
     }
 

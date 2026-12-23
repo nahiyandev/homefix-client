@@ -21,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HomeFix | Telehealth & Specialist Care Booking Platform",
+  title: "HomeFix | Home Service Booking Platform",
   description:
-    "Find verified medical specialists across Bangladesh, compare consultation fees, and coordinate telehealth or in-clinic care with HomeFix.",
+    "Find verified home service providers across Bangladesh for Cleaning, Electrical, Plumbing, AC Repair, and Painting. Compare packages and book online with HomeFix.",
 };
 
 const THEME_INIT_SCRIPT = `

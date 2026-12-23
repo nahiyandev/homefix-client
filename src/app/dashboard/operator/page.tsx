@@ -297,7 +297,7 @@ export default function OperatorOverviewPage() {
         role="operator"
         portalLabel="Provider Portal"
         userName={user?.name || "Provider"}
-        subtitle="Manage today's consultation timeline, open slots, and live practice earnings."
+        subtitle="Manage today's booking timeline, open slots, and live service earnings."
         actions={
           <Link href="/dashboard/operator/slots">
             <Button
@@ -388,7 +388,7 @@ export default function OperatorOverviewPage() {
               Today&apos;s Schedule Timeline
             </CardTitle>
             <Link
-              href="/dashboard/operator/Customers"
+              href="/dashboard/operator/customers"
               className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
             >
               Full queue
@@ -547,7 +547,7 @@ export default function OperatorOverviewPage() {
                               ) : (
                                 <Play className="size-3.5" />
                               )}
-                              Start Consultation
+                              Start Service
                             </Button>
                           ) : null}
 
@@ -730,7 +730,7 @@ export default function OperatorOverviewPage() {
               </p>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3 text-xs text-slate-600">
-              <span>Completed consultations</span>
+              <span>Completed bookings</span>
               <span className="font-semibold text-slate-900">
                 {analytics?.completedCount ?? 0}
               </span>
@@ -777,7 +777,7 @@ export default function OperatorOverviewPage() {
                 </p>
                 <p className="text-xs text-slate-500">
                   Customer ratings and written feedback will appear here after
-                  completed consultations.
+                  completed bookings.
                 </p>
               </div>
             ) : (
@@ -816,7 +816,7 @@ export default function OperatorOverviewPage() {
               Recent Activity
             </CardTitle>
             <Link
-              href="/dashboard/operator/Customers"
+              href="/dashboard/operator/customers"
               className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800"
             >
               View all
@@ -828,7 +828,7 @@ export default function OperatorOverviewPage() {
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
                 <Activity className="size-7 text-slate-400" />
                 <p className="text-xs text-slate-500">
-                  No recent bookings or consultations yet.
+                  No recent bookings yet.
                 </p>
               </div>
             ) : (

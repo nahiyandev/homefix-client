@@ -146,7 +146,7 @@ export default function AdminBookingsPage() {
             All Bookings
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Monitor every consultation booked across HomeFix with status,
+            Monitor every home service booking across HomeFix with status,
             schedule, and payment details.
           </p>
         </div>
@@ -217,7 +217,7 @@ export default function AdminBookingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="booking-Provider">Specialist</Label>
+              <Label htmlFor="booking-Provider">Provider</Label>
               <select
                 id="booking-Provider"
                 value={ProviderFilter}
@@ -227,7 +227,7 @@ export default function AdminBookingsPage() {
                 }}
                 className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="all">All Specialists</option>
+                <option value="all">All Providers</option>
                 {Providers.map((doc) => (
                   <option key={doc.id} value={doc.id}>
                     {doc.name}
@@ -237,7 +237,7 @@ export default function AdminBookingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="booking-date">Consultation Date</Label>
+              <Label htmlFor="booking-date">Booking Date</Label>
               <Input
                 id="booking-date"
                 type="date"
@@ -289,7 +289,7 @@ export default function AdminBookingsPage() {
             <p className="text-sm text-slate-500">
               {hasFilters
                 ? "No Bookings match your active filters."
-                : "Booked consultations will appear here automatically."}
+                : "Booked services will appear here automatically."}
             </p>
           </CardContent>
         </Card>
@@ -301,7 +301,7 @@ export default function AdminBookingsPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-5 py-3.5 font-semibold">Customer</th>
-                    <th className="px-5 py-3.5 font-semibold">Specialist</th>
+                    <th className="px-5 py-3.5 font-semibold">Provider</th>
                     <th className="px-5 py-3.5 font-semibold">Date</th>
                     <th className="px-5 py-3.5 font-semibold">Slot</th>
                     <th className="px-5 py-3.5 font-semibold">Fee</th>
@@ -324,11 +324,11 @@ export default function AdminBookingsPage() {
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-slate-900">
-                          {item.Provider?.name || "Unknown Specialist"}
+                          {item.Provider?.name || "Unknown Provider"}
                         </p>
-                        {item.Provider?.department ? (
+                        {item.Provider?.category ? (
                           <p className="text-xs text-teal-700">
-                            {item.Provider.department}
+                            {item.Provider.category}
                           </p>
                         ) : null}
                       </td>
