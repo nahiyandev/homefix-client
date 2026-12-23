@@ -42,6 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    const timeoutId = window.setTimeout(() => {
+      if (active) {
+        setIsLoading(false);
+      }
+    }, 6000);
 
     const restoreSession = async () => {
       const existingToken = getStoredToken();
@@ -61,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
         }
       } finally {
+        window.clearTimeout(timeoutId);
         if (active) {
           setIsLoading(false);
         }
@@ -71,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(timeoutId);
     };
   }, []);
 

@@ -677,7 +677,7 @@ export default function CustomerBookingsPage() {
             My Bookings
           </h1>
           <p className="text-sm text-slate-600">
-            Track scheduled visits, complete payments, download invoices, and
+            Track scheduled bookings, complete payments, download invoices, and
             join online sessions.
           </p>
         </div>

@@ -295,7 +295,7 @@ export default function CustomerRecordsPage() {
             </h2>
             <p className="max-w-md text-xs text-slate-500">
               Upload your reports, receipts, or warranties above so your providers can
-              review them before or during service visits.
+              review them before or during service bookings.
             </p>
           </CardContent>
         </Card>

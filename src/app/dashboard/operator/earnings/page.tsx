@@ -71,7 +71,7 @@ export default function OperatorEarningsPage() {
     {
       label: "Completed Bookings",
       value: String(analytics?.completedCount ?? 0),
-      note: "Total visits marked completed",
+      note: "Total bookings marked completed",
       icon: CalendarCheck,
       accent: "bg-sky-50 text-sky-700",
     },
@@ -86,7 +86,7 @@ export default function OperatorEarningsPage() {
       note:
         analytics && analytics.reviewCount > 0
           ? `Based on ${analytics.reviewCount} Customer ${analytics.reviewCount === 1 ? "review" : "reviews"}`
-          : "Reviews appear after Customers rate completed visits",
+          : "Reviews appear after customers rate completed bookings",
       icon: Star,
       accent: "bg-amber-50 text-amber-700",
     },

@@ -3,9 +3,9 @@
 import { motion } from "framer-motion";
 import {
   CalendarDays,
+  CheckCircle2,
   CreditCard,
   Search,
-  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,7 +28,7 @@ const STEPS: StepItem[] = [
     number: "02",
     title: "Pick Slot",
     description:
-      "Choose a convenient online or on-site booking window that fits your day.",
+      "Choose a convenient on-site booking window that fits your day.",
     icon: CalendarDays,
   },
   {
@@ -43,7 +43,7 @@ const STEPS: StepItem[] = [
     title: "Get Service Done",
     description:
       "Meet your provider on schedule, get the job completed, and leave a verified rating.",
-    icon: Video,
+    icon: CheckCircle2,
   },
 ];
 
@@ -61,7 +61,7 @@ export function HowItWorksSection() {
         className="mx-auto max-w-2xl text-center"
       >
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-          Simple Care Journey
+          Simple Booking Process
         </p>
         <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           How HomeFix Works

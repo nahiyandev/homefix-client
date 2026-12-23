@@ -28,42 +28,49 @@ export default function HomePage() {
     let active = true;
 
     const loadHomeData = async () => {
-      try {
-        const [featuredRes, categoriesRes, analyticsRes, reviewsRes] =
-          await Promise.all([
-            ProviderApi.featured(),
-            ProviderApi.categories(),
-            analyticsApi.public(),
-            reviewApi.publicList(),
-          ]);
+      const [featuredResult, categoriesResult, analyticsResult, reviewsResult] =
+        await Promise.allSettled([
+          ProviderApi.featured(),
+          ProviderApi.categories(),
+          analyticsApi.public(),
+          reviewApi.publicList(),
+        ]);
 
-        if (active) {
-          setProviders(featuredRes.Providers);
-          setLiveProviders(
-            featuredRes.liveProviders && featuredRes.liveProviders.length > 0
-              ? featuredRes.liveProviders
-              : featuredRes.liveProvider
-                ? [featuredRes.liveProvider]
-                : []
-          );
-          setAvailableProvidersNow(featuredRes.availableProvidersNow ?? 0);
-          setCategories(categoriesRes.categories);
-          setStats(analyticsRes.analytics);
-          setReviews(reviewsRes.reviews);
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Could not load featured providers right now."
-          );
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
+      if (!active) return;
+
+      if (featuredResult.status === "fulfilled") {
+        const featuredRes = featuredResult.value;
+        setProviders(featuredRes.Providers);
+        setLiveProviders(
+          featuredRes.liveProviders && featuredRes.liveProviders.length > 0
+            ? featuredRes.liveProviders
+            : featuredRes.liveProvider
+              ? [featuredRes.liveProvider]
+              : []
+        );
+        setAvailableProvidersNow(featuredRes.availableProvidersNow ?? 0);
+      } else {
+        const err = featuredResult.reason;
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not load featured providers right now."
+        );
       }
+
+      if (categoriesResult.status === "fulfilled") {
+        setCategories(categoriesResult.value.categories);
+      }
+
+      if (analyticsResult.status === "fulfilled") {
+        setStats(analyticsResult.value.analytics);
+      }
+
+      if (reviewsResult.status === "fulfilled") {
+        setReviews(reviewsResult.value.reviews);
+      }
+
+      setIsLoading(false);
     };
 
     void loadHomeData();

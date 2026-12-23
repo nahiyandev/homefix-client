@@ -63,7 +63,7 @@ export function TrustAndFeedbackSection({
     {
       label: "Customer Reviews",
       value: isLoading ? "—" : String(stats?.totalReviews ?? 0),
-      note: "Verified ratings submitted after completed visits",
+      note: "Verified ratings submitted after completed bookings",
       icon: MessageSquareHeart,
     },
   ];
@@ -159,7 +159,7 @@ export function TrustAndFeedbackSection({
                         {current.CustomerName}
                       </p>
                       <p className="text-xs text-slate-500">
-                        Consulted {current.ProviderName} &middot;{" "}
+                        Booked {current.ProviderName} &middot;{" "}
                         {current.category}
                       </p>
                     </div>

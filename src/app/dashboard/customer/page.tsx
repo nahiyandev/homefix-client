@@ -330,12 +330,12 @@ export default function CustomerOverviewPage() {
 
   const metricCards = [
     {
-      label: "Upcoming Visits",
+      label: "Upcoming Bookings",
       value: String(stats.upcomingCount),
       icon: CalendarClock,
     },
     {
-      label: "Completed Visits",
+      label: "Completed Bookings",
       value: String(stats.completedCount),
       icon: CalendarCheck,
     },
@@ -970,7 +970,7 @@ export default function CustomerOverviewPage() {
                       </p>
                     ) : null}
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Last visit:{" "}
+                      Last booking:{" "}
                       {formatDate(stats.lastCompletedWithProvider?.date || "")}
                     </p>
                   </div>
@@ -1000,7 +1000,7 @@ export default function CustomerOverviewPage() {
               <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center">
                 <RotateCcw className="size-7 text-slate-400" />
                 <p className="text-sm font-medium text-slate-700">
-                  No completed visits yet
+                  No completed bookings yet
                 </p>
                 <p className="text-xs text-slate-500">
                   Once you finish a booking, you can quickly re-book the

@@ -242,7 +242,7 @@ export default function AdminOverviewPage() {
     {
       label: "Active Bookings",
       value: String(analytics?.activeBookings ?? 0),
-      note: "Pending + Confirmed visits",
+      note: "Pending + Confirmed bookings",
       icon: CalendarClock,
     },
     {

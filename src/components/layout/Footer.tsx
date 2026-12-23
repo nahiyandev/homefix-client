@@ -27,6 +27,11 @@ export function Footer() {
     };
   }, []);
 
+  const facebookUrl =
+    settings.facebookUrl?.trim() || "https://www.facebook.com/Nahiyan24";
+  const linkedinUrl =
+    settings.linkedinUrl?.trim() || "https://www.linkedin.com/in/nahiyandev";
+
   const socialLinks = [
     settings.xUrl
       ? {
@@ -43,36 +48,32 @@ export function Footer() {
           ),
         }
       : null,
-    settings.facebookUrl
-      ? {
-          label: "Follow HomeFix on Facebook",
-          href: settings.facebookUrl,
-          icon: (
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-4 fill-current"
-            >
-              <path d="M13.5 21v-8.2h2.75l.41-3.2H13.5V7.55c0-.93.26-1.56 1.59-1.56h1.7V3.13c-.29-.04-1.3-.13-2.48-.13-2.45 0-4.13 1.5-4.13 4.24V9.6H7.4v3.2h2.78V21h3.32z" />
-            </svg>
-          ),
-        }
-      : null,
-    settings.linkedinUrl
-      ? {
-          label: "Follow HomeFix on LinkedIn",
-          href: settings.linkedinUrl,
-          icon: (
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-4 fill-current"
-            >
-              <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5A1.96 1.96 0 1 0 5.29 7.42 1.96 1.96 0 0 0 5.25 3.5ZM20.44 13.02C20.44 9.75 18.7 8.23 16.37 8.23C14.49 8.23 13.65 9.26 13.18 9.99V8.5H9.8C9.84 9.48 9.8 19.5 9.8 19.5H13.18V13.36C13.18 13.03 13.21 12.7 13.3 12.46C13.57 11.8 14.18 11.12 15.2 11.12C16.53 11.12 17.06 12.14 17.06 13.63V19.5H20.44V13.02Z" />
-            </svg>
-          ),
-        }
-      : null,
+    {
+      label: "Follow HomeFix on Facebook",
+      href: facebookUrl,
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-4 fill-current"
+        >
+          <path d="M13.5 21v-8.2h2.75l.41-3.2H13.5V7.55c0-.93.26-1.56 1.59-1.56h1.7V3.13c-.29-.04-1.3-.13-2.48-.13-2.45 0-4.13 1.5-4.13 4.24V9.6H7.4v3.2h2.78V21h3.32z" />
+        </svg>
+      ),
+    },
+    {
+      label: "Follow HomeFix on LinkedIn",
+      href: linkedinUrl,
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-4 fill-current"
+        >
+          <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5A1.96 1.96 0 1 0 5.29 7.42 1.96 1.96 0 0 0 5.25 3.5ZM20.44 13.02C20.44 9.75 18.7 8.23 16.37 8.23C14.49 8.23 13.65 9.26 13.18 9.99V8.5H9.8C9.84 9.48 9.8 19.5 9.8 19.5H13.18V13.36C13.18 13.03 13.21 12.7 13.3 12.46C13.57 11.8 14.18 11.12 15.2 11.12C16.53 11.12 17.06 12.14 17.06 13.63V19.5H20.44V13.02Z" />
+        </svg>
+      ),
+    },
     settings.youtubeUrl
       ? {
           label: "Watch HomeFix on YouTube",

@@ -434,7 +434,7 @@ export function HeroSection({
                               <div className="mt-4 flex items-center justify-between gap-3 border-t border-teal-100 pt-3">
                                 <div>
                                   <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                    Base Fee / Visit
+                                    Starting Fee
                                   </p>
                                   <p className="text-base font-bold text-teal-700">
                                     {typeof activeLiveProvider.consultationFee ===

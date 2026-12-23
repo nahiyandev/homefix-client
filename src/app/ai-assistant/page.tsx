@@ -37,10 +37,10 @@ interface ChatMessage {
 }
 
 const QUICK_START_CHIPS = [
-  "Headache and fever",
-  "Skin rash",
-  "Back pain",
-  "Stomach pain",
+  "AC not cooling properly",
+  "Kitchen sink pipe leaking",
+  "Switchboard sparking",
+  "Full apartment deep cleaning",
 ];
 
 const DISCLAIMER_TEXT =
@@ -172,8 +172,8 @@ export default function AiServiceAssistantPage() {
             HomeFix AI Service Assistant
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-            Describe your home issue in plain words to receive structured
-            non-diagnostic guidance, warning signs to watch for, and matching
+            Describe your home issue in plain words to receive practical
+            home-service guidance, safety signs to watch for, and matching
             verified providers you can book immediately.
           </p>
 
@@ -234,7 +234,8 @@ export default function AiServiceAssistantPage() {
                   </span>
                   <div className="space-y-1">
                     <p className="text-base font-semibold text-slate-900">
-                      How are you feeling today, {user.name.split(" ")[0]}?
+                      What home issue can I help with today,{" "}
+                      {user.name.split(" ")[0]}?
                     </p>
                     <p className="max-w-md text-sm text-slate-500">
                       Tell me what home issue you are noticing (e.g., AC not cooling, leaking sink, electrical switch fault),
